@@ -1,5 +1,62 @@
 # Milestone status
 
+## Milestone E0: identity (2026-11-30)
+
+**Result: exit criteria met against a local test provider.** Cross-user tests
+cover every route and account deletion works. **No hosted provider is connected,
+and the app is still not ready to deploy.**
+
+### Implemented
+
+- Sign-in with OpenID Connect (authorization code with PKCE); Dex as the local
+  provider.
+- Server-side sessions, sign-out, idle and absolute expiry.
+- Cross-site request protection, redirect-address validation, redaction of
+  sign-in codes in the API access log.
+- Account page with permanent account deletion.
+- A session lost while editing keeps the unsaved work: sign in in a new tab, then
+  save.
+- The development placeholder identity is gone. The blanket "no production"
+  interlock is replaced by a settings guard.
+- A local-only script moves rooms made before sign-in to a test account.
+
+### Verified
+
+| Check | Result |
+| --- | --- |
+| Backend tests | 297 passed, on repeated runs |
+| Sign-in attacks | forged, unsigned, algorithm-swapped, expired, wrong-issuer, wrong-audience and wrong-nonce tokens; state mismatch, replay, cross-browser callback, stolen code; all rejected |
+| Route protection | built from the API description, so a new route is covered automatically |
+| Test sensitivity | 22 protections removed one at a time; the tests caught every one |
+| End to end, real Dex | 21 passed on repeated runs, including two-user isolation, replayed cookie after sign-out, session loss mid-edit, deletion |
+| Web unit tests, lint, types | 130 passed, clean |
+| Clean copy | all of the above |
+| Manual | signed in on the development server; sign-in codes appear redacted in the API log |
+
+**CI:** Milestones A and B, committed as `731390f`, passed the workflow on GitHub.
+The E0 change to the end-to-end job (starting PostgreSQL and Dex with Compose)
+has **not** run there yet. This supersedes the "never run" notes further down.
+
+### Security review
+
+A review of these changes found nothing at its bar for a high or medium finding.
+It noted three weaker points, all now fixed, each with a test that failed first:
+the sign-in cookie could be planted by a sibling subdomain; a public deployment
+without `ROOMFIT_ENV=production` skipped the settings check; and the provider's
+sign-out address was not checked. This was a review by the author of the code,
+**not an independent security audit**.
+
+### Needed before public use
+
+- A hosted provider, tested for real: only Dex has been used.
+- Rate limits on sign-in and the API.
+- Scrub `/api/auth/callback` queries from web-server and proxy logs. Only the
+  API's own access log is redacted.
+- Data export, "sign out everywhere", and a recent sign-in before deletion.
+- Privacy policy; how deletion reaches backups; whether to delete the login at the
+  provider too.
+- An independent security review.
+
 ## Milestone B: fit engine (2026-11-30)
 
 **Result: exit criteria met for local development.** The PRD's bar (60 or more

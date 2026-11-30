@@ -12,7 +12,7 @@ import {
   useSyncExternalStore,
 } from "react";
 
-import { api, ApiError, messageOf } from "@/lib/api";
+import { api, ApiError, isSignedOut, messageOf, signInUrl } from "@/lib/api";
 import { findSpot } from "@/lib/scene/placement";
 import { initialState, isDirty, reducer } from "@/lib/scene/store";
 import { LIMITS, type Issue, type Item, type ProjectDetail } from "@/lib/scene/types";
@@ -64,7 +64,11 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
   const [snap, setSnap] = useState(true);
   const [tab, setTab] = useState<"furniture" | "room">("furniture");
   const [saving, setSaving] = useState(false);
-  const [saveError, setSaveError] = useState<{ message: string; stale: boolean } | null>(null);
+  const [saveError, setSaveError] = useState<{
+    message: string;
+    stale: boolean;
+    signedOut: boolean;
+  } | null>(null);
 
   const selected = scene.items.find((item) => item.id === selectedId) ?? null;
   const full = scene.items.length >= LIMITS.items;
@@ -125,6 +129,7 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
       setSaveError({
         message: messageOf(error),
         stale: error instanceof ApiError && error.code === "stale_revision",
+        signedOut: isSignedOut(error),
       });
     } finally {
       setSaving(false);
@@ -217,7 +222,17 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
 
       {saveError && (
         <div role="alert" className="flex flex-wrap items-center gap-3 bg-conflict-wash px-4 py-2 text-sm text-conflict">
-          <span>{saveError.message}</span>
+          <span>
+            {saveError.signedOut
+              ? "You’ve been signed out, so this isn’t saved. Your changes are still here. Sign in with the same account, then save again."
+              : saveError.message}
+          </span>
+          {saveError.signedOut && (
+            // A new tab, so this page and its unsaved changes stay as they are.
+            <a className="btn" href={signInUrl("/signed-in")} target="_blank" rel="noreferrer">
+              Sign in in a new tab
+            </a>
+          )}
           {saveError.stale && (
             <button type="button" className="btn"
               onClick={() => {

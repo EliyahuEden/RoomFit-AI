@@ -24,6 +24,7 @@ from roomfit.geometry.report import ValidationReport
 router = APIRouter(prefix="/api")
 
 INVALID: dict[int | str, dict[str, Any]] = {422: {"model": ErrorResponse}}
+UNAUTHORIZED: dict[int | str, dict[str, Any]] = {401: {"model": ErrorResponse}}
 NOT_FOUND: dict[int | str, dict[str, Any]] = {404: {"model": ErrorResponse}}
 CONFLICT: dict[int | str, dict[str, Any]] = {409: {"model": ErrorResponse}}
 
@@ -39,12 +40,12 @@ def furniture_templates() -> list[FurnitureTemplate]:
     return TEMPLATES
 
 
-@router.post("/v1/validate", operation_id="validateScene", responses=INVALID)
+@router.post("/v1/validate", operation_id="validateScene", responses=UNAUTHORIZED | INVALID)
 def validate(scene: SceneDocument, _user: uuid.UUID = Depends(current_user_id)) -> ValidationReport:
     return validate_scene(scene)
 
 
-@router.get("/v1/projects", operation_id="listProjects")
+@router.get("/v1/projects", operation_id="listProjects", responses=UNAUTHORIZED)
 def list_projects(
     session: Session = Depends(get_session), user: uuid.UUID = Depends(current_user_id)
 ) -> list[ProjectSummary]:
@@ -52,7 +53,10 @@ def list_projects(
 
 
 @router.post(
-    "/v1/projects", operation_id="createProject", status_code=201, responses=INVALID | CONFLICT
+    "/v1/projects",
+    operation_id="createProject",
+    status_code=201,
+    responses=UNAUTHORIZED | INVALID | CONFLICT,
 )
 def create_project(
     body: CreateProjectRequest,
@@ -65,7 +69,9 @@ def create_project(
     return _detail(project, body.scene)
 
 
-@router.get("/v1/projects/{project_id}", operation_id="getProject", responses=NOT_FOUND)
+@router.get(
+    "/v1/projects/{project_id}", operation_id="getProject", responses=UNAUTHORIZED | NOT_FOUND
+)
 def get_project(
     project_id: uuid.UUID,
     session: Session = Depends(get_session),
@@ -78,7 +84,7 @@ def get_project(
 @router.put(
     "/v1/projects/{project_id}/scene",
     operation_id="saveScene",
-    responses=NOT_FOUND | CONFLICT | INVALID,
+    responses=UNAUTHORIZED | NOT_FOUND | CONFLICT | INVALID,
 )
 def save_scene(
     project_id: uuid.UUID,

@@ -14,9 +14,11 @@ from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, make_url, text
+from sqlalchemy.dialects.postgresql import insert
 
-from roomfit.auth import current_user_id, ensure_user
+from roomfit.auth import current_user_id
 from roomfit.config import LOCAL_DATABASE_URL, Settings
+from roomfit.db.models import User
 from roomfit.main import create_app
 
 TEST_URL = os.environ.get(
@@ -45,20 +47,30 @@ def database_url() -> str:
     return TEST_URL
 
 
+ORIGIN = "http://testserver"
+
+
 @pytest.fixture
 def make_client(database_url: str) -> Iterator[Callable[..., TestClient]]:
     clients: list[TestClient] = []
 
     def build(user_id: uuid.UUID | None = None, **overrides: object) -> TestClient:
-        settings = Settings(
-            env="test", database_url=database_url, allowed_hosts=["testserver"], **overrides
-        )
-        app = create_app(settings)
+        options: dict[str, object] = {
+            "env": "test",
+            "database_url": database_url,
+            "allowed_hosts": ["testserver"],
+            "public_url": ORIGIN,
+            **overrides,
+        }
+        app = create_app(Settings(**options))  # type: ignore[arg-type]
         if user_id:
+            # Skips sign-in for tests about other things; test_auth.py covers sign-in.
             with app.state.session_factory() as session:
-                ensure_user(session, user_id)
+                session.execute(insert(User).values(id=user_id).on_conflict_do_nothing())
+                session.commit()
             app.dependency_overrides[current_user_id] = lambda: user_id
-        client = TestClient(app)
+        # Browsers send Origin on every state-changing request.
+        client = TestClient(app, headers={"origin": ORIGIN})
         clients.append(client)
         return client
 

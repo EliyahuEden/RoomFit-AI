@@ -17,5 +17,18 @@ services:
       interval: 2s
       timeout: 3s
       retries: 30
+  dex:
+    # Local test sign-in provider. See infra/dex/config.yaml.
+    image: ghcr.io/dexidp/dex:v2.46.1
+    command: ["dex", "serve", "/etc/dex/config.yaml"]
+    ports:
+      - "127.0.0.1:5556:5556"
+    volumes:
+      - ./infra/dex/config.yaml:/etc/dex/config.yaml:ro
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:5556/dex/.well-known/openid-configuration"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
 volumes:
   pgdata:

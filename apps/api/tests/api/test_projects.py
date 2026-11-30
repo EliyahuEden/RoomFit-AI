@@ -6,9 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
-from roomfit.config import Settings
 from roomfit.db.models import SceneRevision
-from roomfit.main import create_app
 from tests.api.conftest import create, desk, scene
 
 MakeClient = Callable[..., TestClient]
@@ -169,18 +167,3 @@ def test_oversized_body_is_rejected(make_client: MakeClient) -> None:
 
 def test_foreign_host_header_is_rejected(client: TestClient) -> None:
     assert client.get("/api/health", headers={"host": "evil.example"}).status_code == 400
-
-
-def test_refuses_to_start_in_production() -> None:
-    try:
-        create_app(Settings(env="production"))
-    except RuntimeError as error:
-        assert "authentication" in str(error)
-    else:
-        raise AssertionError("production start must be refused")
-
-
-def test_default_development_user_works(make_client: MakeClient) -> None:
-    client = make_client()
-    project = create(client, name="Dev room")
-    assert client.get(f"/api/v1/projects/{project['id']}").status_code == 200

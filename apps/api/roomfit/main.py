@@ -1,35 +1,60 @@
 import logging
 
+import httpx2
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import OperationalError
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from roomfit.api import auth_routes
 from roomfit.api.limits import BodyLimitMiddleware
 from roomfit.api.routes import router
-from roomfit.config import Settings, get_settings
+from roomfit.api.security import RedactAuthQuery, SameOriginMiddleware
+from roomfit.auth import NotSignedIn
+from roomfit.config import Settings, get_settings, production_problems, serves_the_public
 from roomfit.db import repository
 from roomfit.db.session import make_engine, make_session_factory
+from roomfit.oidc import OIDCClient
 
 logger = logging.getLogger("roomfit")
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
-    if settings.env == "production":
-        raise RuntimeError(
-            "RoomFit has no real authentication yet and must not run in production. "
-            "See roomfit/auth.py and docs/03-plan-and-risks.md (phase E0)."
-        )
+    public = serves_the_public(settings)
+    if public:
+        problems = production_problems(settings)
+        if problems:
+            raise RuntimeError("Unsafe production settings:\n- " + "\n- ".join(problems))
 
-    app = FastAPI(title="RoomFit API", version="0.1.0")
+    # Interactive API docs are a development aid only.
+    docs = not public
+    app = FastAPI(
+        title="RoomFit API",
+        version="0.2.0",
+        docs_url="/docs" if docs else None,
+        redoc_url=None,
+        openapi_url="/openapi.json" if docs else None,
+    )
     app.state.settings = settings
     app.state.engine = make_engine(settings.database_url)
     app.state.session_factory = make_session_factory(app.state.engine)
+    app.state.oidc = OIDCClient(
+        settings.oidc_issuer,
+        settings.oidc_client_id,
+        settings.oidc_client_secret.get_secret_value(),
+        httpx2.Client(timeout=10, follow_redirects=False),
+    )
+    access_log = logging.getLogger("uvicorn.access")
+    if not any(isinstance(f, RedactAuthQuery) for f in access_log.filters):
+        access_log.addFilter(RedactAuthQuery())
+    # Added last runs first: host check, then origin check, then the body limit.
     app.add_middleware(BodyLimitMiddleware, max_bytes=settings.max_request_bytes)
+    app.add_middleware(SameOriginMiddleware, origin=settings.public_origin)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.allowed_hosts)
     app.include_router(router)
+    app.include_router(auth_routes.router)
     _add_error_handlers(app)
     return app
 
@@ -48,6 +73,10 @@ def _add_error_handlers(app: FastAPI) -> None:
             reason = error["msg"].removeprefix("Value error, ")
             problems.append(f"{where}: {reason}" if where else reason)
         return _error(422, "invalid_request", "; ".join(problems))
+
+    @app.exception_handler(NotSignedIn)
+    async def not_signed_in(_: Request, __: NotSignedIn) -> JSONResponse:
+        return _error(401, "not_signed_in", "Sign in to continue.")
 
     @app.exception_handler(repository.ProjectNotFound)
     async def not_found(_: Request, __: repository.ProjectNotFound) -> JSONResponse:

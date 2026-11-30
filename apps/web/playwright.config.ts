@@ -1,6 +1,7 @@
 /**
- * End-to-end tests run the real stack: a production web build, the real API and
- * real PostgreSQL (a separate throwaway database). Start PostgreSQL first.
+ * End-to-end tests run the real stack: a production web build, the real API,
+ * real PostgreSQL (a separate throwaway database) and the local test sign-in
+ * provider. Start the last two first: docker compose up -d --wait
  */
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -29,10 +30,16 @@ export default defineConfig({
   },
   projects: [
     {
+      name: "setup",
+      testMatch: /auth\.setup\.ts/,
+      use: { channel: process.env.PW_CHANNEL },
+    },
+    {
       name: "desktop",
+      dependencies: ["setup"],
       // PW_CHANNEL=msedge or chrome uses an installed browser instead of Playwright's.
       use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 },
-        channel: process.env.PW_CHANNEL },
+        channel: process.env.PW_CHANNEL, storageState: "e2e/.auth/ana.json" },
     },
   ],
   webServer: [
@@ -42,6 +49,7 @@ export default defineConfig({
       reuseExistingServer: false,
       env: {
         ROOMFIT_ENV: "test",
+        ROOMFIT_PUBLIC_URL: `http://localhost:${WEB_PORT}`,
         ROOMFIT_DATABASE_URL:
           process.env.ROOMFIT_E2E_DATABASE_URL ??
           "postgresql+psycopg://roomfit:roomfit_local_only@127.0.0.1:5433/roomfit_e2e",

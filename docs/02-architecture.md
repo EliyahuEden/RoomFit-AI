@@ -1,7 +1,7 @@
 # Architecture
 
-Status key used in this document: **[A]** and **[B]** mark what exists as of
-Milestones A and B. Everything else is design, not code. Current verified state: [04-milestone-status.md](04-milestone-status.md).
+Status key used in this document: **[A]**, **[B]** and **[E0]** mark what
+exists as of those milestones. Everything else is design, not code. Current verified state: [04-milestone-status.md](04-milestone-status.md).
 
 ## 1. System overview
 
@@ -13,7 +13,7 @@ Browser (Next.js, React, TypeScript)
           │  same-origin /api/* (Next rewrite) [A]
           ▼
 FastAPI [A]
-  auth dependency → ownership-scoped repository → PostgreSQL [A]
+  OIDC sign-in, server sessions [E0] → ownership-scoped repository → PostgreSQL [A]
   geometry engine (pure Python, no I/O)  [A]
   layout generator, agent orchestrator   (Milestones C, D)
           │
@@ -47,6 +47,7 @@ RoomFit-AI/
         api/             routers, request/response schemas, error mapping
         db/              SQLAlchemy models, session, repository
         auth.py          current-user dependency
+        oidc.py          OpenID Connect client
         config.py        environment settings
         catalog.py       generic furniture templates
         main.py          app factory
@@ -62,6 +63,7 @@ RoomFit-AI/
         lib/             API client, generated types, units, footprint, scene store
       e2e/               Playwright
   contracts/             cross-language test vectors, OpenAPI snapshot
+  infra/dex/             local test sign-in provider
   docs/
   scripts/               developer and CI helpers
   compose.yaml           PostgreSQL for local development
@@ -106,6 +108,38 @@ background, charcoal ink, thin dimension lines, one accent colour for selection,
 and red reserved for hard conflicts. Status is never conveyed by colour alone.
 Motion is short and functional and respects `prefers-reduced-motion`.
 
+## Identity and access [E0]
+
+```text
+browser ──GET /api/auth/login──► API: new state, nonce, PKCE verifier
+                                  (held in a 10-minute HttpOnly cookie)
+        ◄──302──────────────────  to the provider
+provider: the user signs in there; RoomFit never sees a password
+        ──GET /api/auth/callback?code&state──► API
+             state must match this browser's cookie
+             code + verifier + client secret ──► provider ──► ID token
+             verify signature (RS256 or ES256 only), issuer, audience,
+             expiry, nonce
+             find or create the user by (issuer, subject)
+        ◄── session cookie: random, HttpOnly, SameSite=Lax
+```
+
+- **No tokens in the browser.** It holds an opaque session value; the database
+  holds its hash. Sign-out and account deletion revoke on the server. Sessions
+  end after 24 idle hours or 7 days. Provider tokens are not stored.
+- **Accounts are keyed on (issuer, subject), never email.**
+- **Cross-site requests:** every state-changing request must carry the site's own
+  `Origin`.
+- **On HTTPS** both cookies use the `__Host-` prefix and are `Secure`.
+- **Authorization:** every project query filters by owner; another user's room
+  answers 404, the same as a missing one.
+- **Start-up guard:** with a non-local public address, or `ROOMFIT_ENV=production`,
+  the API refuses to start on HTTP, loopback addresses, the test client or secret,
+  local database credentials, or local-only or wildcard allowed hosts.
+- Any standard provider can replace Dex through settings. Switching providers
+  later changes every (issuer, subject) pair, so existing accounts would need a
+  deliberate migration.
+
 ## 4. Database design
 
 ### Milestone A [A]
@@ -127,13 +161,26 @@ The validation report is **derived, never stored as truth**. It is recomputed on
 load, so an engine fix applies to old scenes. Later, candidate records store the
 report with its `engine_version` for audit.
 
+### Identity [E0]
+
+```text
+identities       id uuid PK · user_id FK→users CASCADE · issuer · subject
+                 email (display only) · created_at · UNIQUE (issuer, subject)
+user_sessions    token_hash PK · user_id FK→users CASCADE · created_at
+                 last_seen_at · expires_at
+```
+
+Deleting a user cascades to identities, sessions, projects and revisions. When
+projects gain collaborators (Phase F), `scene_revisions.created_by` must stop
+cascading, or one member's deletion would remove shared history.
+
 ### Later tables
 
 | Milestone | Tables |
 | --- | --- |
 | C | `agent_runs` (model, prompt, tool and schema versions, tokens, cost, status), `tool_call_logs` (typed args, result code, latency), `proposals` (base_revision, operations jsonb, report, engine_version, state, applied_revision, idempotency_key unique), `audit_events` |
 | D | `layout_runs` (outcome, search budget, constraints), `layout_candidates`, `evaluation_cases`, `evaluation_results` |
-| E | `identities` (issuer, subject), `project_members`, `share_links` (token_hash, revision pin, expires_at, revoked_at), `usage_counters` |
+| E | `project_members`, `share_links` (token_hash, revision pin, expires_at, revoked_at), `usage_counters` |
 | F | `assets` (owner, storage key, checksum, license, delete_after) |
 
 `Room`, `Wall`, `Opening`, and `FurnitureItem` stay **inside** the scene document

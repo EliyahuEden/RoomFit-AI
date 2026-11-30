@@ -15,6 +15,7 @@ node_modules/
 next-env.d.ts
 *.tsbuildinfo
 test-results/
+apps/web/e2e/.auth/
 playwright-report/
 
 # Secrets and local settings

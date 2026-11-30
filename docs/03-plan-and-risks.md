@@ -8,7 +8,7 @@ Gates, not dates. A phase is done when its exit criteria pass in CI.
 | --- | --- | --- |
 | **A – Geometry slice** (done) | Room, furniture, 2D editing, 3D view, basic collisions, save/reload | See §3 |
 | **B – Fit engine** (done) | Doors, windows, obstacles, access zones, reachability, elevation, tight fit | 60+ golden scenes; zero known hard overlap labelled valid; `valid` becomes reachable |
-| **E0 – Identity** (pulled forward) | Real auth, ownership tests, account deletion | Cross-user access tests on every route |
+| **E0 – Identity** (pulled forward; done against a local provider) | Real auth, ownership tests, account deletion | Cross-user access tests on every route |
 | **C – Agentic editing** | Operations, candidates, proposals, preview, apply, undo, traces, quotas | No path writes without approval; eval harness in CI |
 | **D – Layout alternatives** | Search, job queue, comparison, infeasibility reporting | Two or more distinct options on feasible seeds; correct outcome on infeasible seeds |
 | **E – Public beta** | Share links, project management, deployment, monitoring, backups, demo room | PRD §9 bar; restore drill done; privacy pages live |
@@ -45,7 +45,7 @@ Likelihood and impact: H, M, L.
 
 ### Dependencies and blockers ahead
 - B: nothing external.
-- E0: choice of identity provider and its credentials.
+- Before deployment: choice of a hosted identity provider and its credentials.
 - C: a model API key, a spending cap, and quota numbers.
 - E: hosting account, domain, managed PostgreSQL, error-tracking account, privacy
   policy text, and a licence decision for any visual assets.

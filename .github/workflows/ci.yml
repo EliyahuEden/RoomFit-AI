@@ -75,19 +75,10 @@ jobs:
     needs: [api, web]
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    services:
-      postgres:
-        image: postgres:17-alpine
-        env:
-          POSTGRES_USER: roomfit
-          POSTGRES_PASSWORD: roomfit_local_only
-          POSTGRES_DB: roomfit
-        ports: ["5433:5432"]
-        options: >-
-          --health-cmd "pg_isready -U roomfit -d roomfit"
-          --health-interval 2s --health-timeout 3s --health-retries 30
     steps:
       - uses: actions/checkout@v4
+      # PostgreSQL and the test sign-in provider, exactly as used locally.
+      - run: docker compose up -d --wait
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"

@@ -1,27 +1,42 @@
-"""DEVELOPMENT-ONLY identity. This is not authentication.
+"""Who is making a request.
 
-Every request is the same local user. The app factory refuses to start with
-ROOMFIT_ENV=production while this is the only implementation. Routes depend on
-`current_user_id`, so real token verification replaces this one function.
+Every protected route depends on `current_user_id`. It trusts nothing from the
+client except an opaque session cookie, which is looked up in the database.
 """
 
 import uuid
+from datetime import timedelta
 
-from fastapi import Depends
-from sqlalchemy.dialects.postgresql import insert
+from fastapi import Depends, Request
 from sqlalchemy.orm import Session
 
-from roomfit.db.models import User
+from roomfit.config import Settings
+from roomfit.db import accounts
 from roomfit.db.session import get_session
 
-DEV_USER_ID = uuid.UUID("00000000-0000-4000-8000-000000000001")
+
+class NotSignedIn(Exception):
+    pass
 
 
-def current_user_id(session: Session = Depends(get_session)) -> uuid.UUID:
-    ensure_user(session, DEV_USER_ID)
-    return DEV_USER_ID
+def session_cookie_name(settings: Settings) -> str:
+    # The __Host- prefix makes browsers reject the cookie unless it is Secure,
+    # host-only and path "/", so a sibling subdomain cannot plant one.
+    return "__Host-roomfit_session" if settings.secure_cookies else "roomfit_session"
 
 
-def ensure_user(session: Session, user_id: uuid.UUID) -> None:
-    session.execute(insert(User).values(id=user_id).on_conflict_do_nothing())
-    session.commit()
+def login_cookie_name(settings: Settings) -> str:
+    # The same protection: a planted sign-in attempt could put a visitor into an
+    # attacker's account.
+    return "__Host-roomfit_login" if settings.secure_cookies else "roomfit_login"
+
+
+def current_user_id(request: Request, db: Session = Depends(get_session)) -> uuid.UUID:
+    settings: Settings = request.app.state.settings
+    token = request.cookies.get(session_cookie_name(settings))
+    if not token or len(token) > 200:
+        raise NotSignedIn
+    user_id = accounts.session_user(db, token, timedelta(hours=settings.session_idle_hours))
+    if user_id is None:
+        raise NotSignedIn
+    return user_id

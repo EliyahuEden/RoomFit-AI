@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
-import { api, ApiError, messageOf } from "@/lib/api";
+import { SignInPrompt } from "@/features/account/SignInPrompt";
+import { api, ApiError, isSignedOut, messageOf } from "@/lib/api";
 import type { ProjectDetail } from "@/lib/scene/types";
 
 import { Studio } from "./Studio";
@@ -11,6 +12,7 @@ import { Studio } from "./Studio";
 export function StudioLoader({ projectId }: { projectId: string }) {
   const [project, setProject] = useState<ProjectDetail | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
+  const [signedOut, setSignedOut] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
@@ -23,6 +25,10 @@ export function StudioLoader({ projectId }: { projectId: string }) {
       },
       (error) => {
         if (!active) return;
+        if (isSignedOut(error)) {
+          setSignedOut(true);
+          return;
+        }
         const missing = error instanceof ApiError && [404, 422].includes(error.status);
         setFailure(missing ? "That room does not exist." : messageOf(error));
       },
@@ -40,6 +46,14 @@ export function StudioLoader({ projectId }: { projectId: string }) {
           setAttempt((n) => n + 1);
         }}
       />
+    );
+  }
+
+  if (signedOut) {
+    return (
+      <div className="mx-auto flex min-h-dvh max-w-md flex-col justify-center p-6">
+        <SignInPrompt returnTo={`/studio/${projectId}`} notice={null} />
+      </div>
     );
   }
 
