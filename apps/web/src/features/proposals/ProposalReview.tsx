@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { headline, TONE_CLASSES } from "@/features/studio/status";
+import { StatusBadge } from "@/components/StatusBadge";
+import { headline } from "@/features/studio/status";
 import type { ProposalDetail } from "@/lib/api";
 import type { DisplayUnit, Issue, Report } from "@/lib/scene/types";
 
@@ -33,10 +34,10 @@ export function ProposalReview(props: Props) {
   return (
     <section aria-labelledby="review-title" className="space-y-4" data-testid="proposal-review">
       <div>
-        <h2 id="review-title" ref={heading} tabIndex={-1} className="eyebrow">
-          Reviewing a suggestion
+        <h2 id="review-title" ref={heading} tabIndex={-1} className="text-lg font-semibold">
+          {proposal.title}
         </h2>
-        <p className="font-display mt-1 text-lg font-semibold">{proposal.title}</p>
+        <p className="mt-0.5 text-xs text-muted">Suggested change · preview only</p>
         {proposal.source === "assistant" && (
           <p className="text-xs text-muted">
             Suggested by the assistant. What changes and what fits are calculated by RoomFit;
@@ -50,9 +51,7 @@ export function ProposalReview(props: Props) {
         <ul className="space-y-1.5 text-sm">
           {proposal.changes.map((change) => (
             <li key={`${change.item_id}-${change.kind}`}
-              className={`rounded-md border-s-4 bg-sheet p-2 ${
-                change.kind === "removed" ? "border-conflict" : "border-accent"
-              }`}>
+              className="rounded-lg border border-line bg-sheet p-2">
               {describeChange(change, unit)}
               {proposal.notes[change.item_id] && (
                 <span className="mt-1 block text-xs text-muted" data-testid="assistant-reason">
@@ -76,9 +75,9 @@ export function ProposalReview(props: Props) {
         <dd data-testid="verdict-after"><Verdict report={proposal.candidate_report} /></dd>
       </dl>
 
-      <IssueList title="Fixes" tone="border-accent" issues={proposal.resolved}
+      <IssueList title="Fixes" tone="bg-valid-wash text-valid" issues={proposal.resolved}
         testId="resolved" />
-      <IssueList title="New problems" tone="border-conflict" issues={proposal.introduced}
+      <IssueList title="New problems" tone="bg-conflict-wash text-conflict" issues={proposal.introduced}
         testId="introduced" />
 
       <Unresolved report={proposal.candidate_report} />
@@ -128,14 +127,14 @@ function Unresolved({ report }: { report: Report }) {
       <ul className="space-y-1 text-sm">
         {open.map((issue, index) => (
           <li key={index}
-            className={`rounded-md border-s-4 bg-sheet p-2 ${
-              issue.severity === "error" ? "border-conflict" : "border-caution"
+            className={`rounded-lg p-2 ${
+              issue.severity === "error" ? "bg-conflict-wash text-conflict" : "bg-caution-wash text-caution"
             }`}>
             {issue.message}
           </li>
         ))}
         {report.checks_not_performed.map(({ check, reason }) => (
-          <li key={check} className="rounded-md border-s-4 border-line bg-sheet p-2 text-muted">
+          <li key={check} className="rounded-lg bg-wash p-2 text-muted">
             Not checked: {reason}
           </li>
         ))}
@@ -147,9 +146,7 @@ function Unresolved({ report }: { report: Report }) {
 function Verdict({ report }: { report: Report }) {
   const summary = headline(report, "current");
   return (
-    <span className={`inline-block rounded-full px-2 py-0.5 font-semibold ${TONE_CLASSES[summary.tone]}`}>
-      {summary.text}
-    </span>
+    <StatusBadge tone={summary.tone}>{summary.text}</StatusBadge>
   );
 }
 
@@ -172,7 +169,7 @@ function IssueList({
       </h3>
       <ul className="space-y-1 text-sm">
         {issues.map((issue, index) => (
-          <li key={index} className={`rounded-md border-s-4 bg-sheet p-2 ${tone}`}>
+          <li key={index} className={`rounded-lg p-2 ${tone}`}>
             {issue.message}
           </li>
         ))}

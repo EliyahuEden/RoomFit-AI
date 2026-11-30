@@ -44,7 +44,7 @@ export function Library({ unit, full, onAdd }: Props) {
     <div className="space-y-5">
       <CustomItemForm unit={unit} full={full} onAdd={onAdd} />
       <section aria-labelledby="templates-title">
-        <h2 id="templates-title" className="eyebrow mb-1">
+        <h2 id="templates-title" className="section-title mb-1">
           Generic sizes
         </h2>
         <p className="mb-2 text-xs text-muted">
@@ -129,7 +129,7 @@ function CustomItemForm({ unit, full, onAdd }: Props) {
 
   return (
     <form onSubmit={submit} noValidate aria-labelledby="custom-title" className="space-y-2">
-      <h2 id="custom-title" className="eyebrow">
+      <h2 id="custom-title" className="section-title">
         Your furniture
       </h2>
       <input

@@ -111,6 +111,24 @@ background, charcoal ink, thin dimension lines, one accent colour for selection,
 and red reserved for hard conflicts. Status is never conveyed by colour alone.
 Motion is short and functional and respects `prefers-reduced-motion`.
 
+**Stone & Wood tokens [M1]** live in `apps/web/src/app/globals.css` as Tailwind
+theme colours: paper, sheet, wash and line for surfaces; ink and muted for text;
+olive `accent` for selection and primary actions; `wood` for doors and warm
+detail; `conflict`, `caution` and `valid` for status, each with a wash. Every text
+pairing is checked for WCAG AA contrast by `src/lib/design-tokens.test.ts`.
+Shared pieces are in `src/components`: authored SVG icons (no text glyphs),
+`StatusBadge` (status always has an icon and words), ARIA `Tabs`, `SplitPane`,
+`ConfirmDialog` and `AppHeader`. One sans (Instrument Sans) runs the tool;
+Fraunces is used only for page titles outside the studio.
+
+**Studio layout [M1]:** left panel edits furniture or the room; the centre shows
+the plan, 3D or both side by side with a draggable, keyboard-operable divider; the
+right panel has Fit, Item, Suggestions and History tabs, all kept mounted so
+typed text survives switching. Previewing a suggestion and viewing an older
+version share one read-only "viewing" mode: the editor's own scene is untouched
+and editing is paused. Plan pan and zoom are view state (`lib/scene/camera.ts`),
+never saved.
+
 ## Identity and access [E0]
 
 ```text
@@ -163,6 +181,25 @@ Zero rows means a 409. Otherwise the revision row is inserted.
 The validation report is **derived, never stored as truth**. It is recomputed on
 load, so an engine fix applies to old scenes. Later, candidate records store the
 report with its `engine_version` for audit.
+
+### History [M1]
+
+`scene_revisions.origin` (migration 0005) records why each revision exists:
+`created`, `edit`, `suggestion`, `undo` or `restore`; rows from before 0005 are
+null and shown as "Saved". Restoring copies an older document forward as a new
+revision under the same `expected_revision` guard as a save, so nothing is ever
+rewritten or deleted. A restore retried after success returns the same result
+rather than writing twice. The history list returns the latest 200 revisions.
+Deleting a project is a hard delete that cascades to its revisions and proposals;
+duplicating copies only the current scene, as revision 1 of a new project.
+
+**Editing room measurements** happens in the browser as one undoable `setRoom`
+action and is saved like any other edit. Only outlines the app itself built
+(rectangle, or L with a known corner) can be resized, so wall numbers and the
+openings measured along them stay meaningful. Furniture never moves; anything
+now outside the walls shows up as a conflict. A size that would leave a door or
+window off its wall cannot be applied, and any change clears the "every door,
+window and obstacle is added" confirmation.
 
 ### Identity [E0]
 

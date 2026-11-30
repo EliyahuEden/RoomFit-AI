@@ -111,8 +111,8 @@ export function AssistantPanel({ projectId, revision, blocked, onSuggestion, onR
 
   return (
     <section aria-labelledby="assistant-title" className="space-y-2" data-testid="assistant">
-      <h2 id="assistant-title" className="eyebrow">
-        Ask the assistant · experimental
+      <h2 id="assistant-title" className="section-title">
+        Ask the assistant <span className="font-normal text-muted">· experimental</span>
       </h2>
       <p className="text-xs text-muted">
         Your request, room measurements and furniture names are sent to an AI model. It can only
@@ -163,7 +163,7 @@ export function AssistantPanel({ projectId, revision, blocked, onSuggestion, onR
           )}
           {run.status === "no_proposal" && (
             <>
-              <p className="eyebrow">The assistant’s reply · not a fit check</p>
+              <p className="text-xs font-medium text-muted">The assistant’s reply · not a fit check</p>
               <p className="mt-1 whitespace-pre-wrap">{run.reply || "No suggestion was made."}</p>
             </>
           )}

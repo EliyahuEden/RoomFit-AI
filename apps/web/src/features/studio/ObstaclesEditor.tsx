@@ -33,7 +33,7 @@ export function ObstaclesEditor({ room, obstacles, unit, onChange }: Props) {
 
   return (
     <section aria-labelledby="obstacles-title" className="space-y-2">
-      <h2 id="obstacles-title" className="eyebrow">
+      <h2 id="obstacles-title" className="section-title">
         Fixed obstacles
       </h2>
       <ul className="space-y-2">

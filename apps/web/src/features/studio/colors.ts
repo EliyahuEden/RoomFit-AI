@@ -2,20 +2,20 @@ import type { ItemKind } from "@/lib/scene/types";
 
 /** Muted fills shared by the plan and the 3D view, so an item looks like itself in both. */
 export const ITEM_FILLS: Record<ItemKind, string> = {
-  bed: "#cdd8d3",
-  wardrobe: "#d9ccb6",
-  desk: "#c9d3df",
-  chair: "#d6cfdc",
-  sofa: "#dccdc5",
-  table: "#d3d6bf",
-  storage: "#d5d1c6",
-  rug: "#c4a98f",
-  other: "#d9d6cd",
+  bed: "#d2d6c6",
+  wardrobe: "#d9c4a6",
+  desk: "#cdbfa8",
+  chair: "#d9cfc1",
+  sofa: "#c7ccb6",
+  table: "#d6c3a6",
+  storage: "#d8cfc2",
+  rug: "#cbab8b",
+  other: "#ddd5c8",
 };
 
-export const CONFLICT_COLOR = "#c8492c";
-export const ACCENT_COLOR = "#1d5a86";
-export const EDGE_COLOR = "#3b3d37";
-export const OBSTACLE_COLOR = "#8c8a80";
-export const DOOR_COLOR = "#8a6a45";
-export const WINDOW_COLOR = "#7fb3d5";
+export const CONFLICT_COLOR = "#c4553a";
+export const ACCENT_COLOR = "#55634a";
+export const EDGE_COLOR = "#303532";
+export const OBSTACLE_COLOR = "#9a958a";
+export const DOOR_COLOR = "#a17c57";
+export const WINDOW_COLOR = "#a9c3cf";

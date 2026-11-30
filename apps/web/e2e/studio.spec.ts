@@ -6,6 +6,7 @@ import {
   NO_COLLISIONS,
   outline,
   planItem,
+  openTab,
   status,
   typeInto,
 } from "./helpers";
@@ -142,6 +143,7 @@ test("when the check cannot run, no old result is shown as current", async ({ pa
   await expect(status(page)).toHaveText(/Can’t check right now/);
 
   await page.unroute("**/api/v1/validate");
+  await openTab(page, "Fit");
   await page.getByRole("button", { name: "Check again" }).click();
   await expect(status(page)).toHaveText(NO_COLLISIONS);
 });
@@ -167,15 +169,16 @@ test("a stale save is refused and overwrites nothing", async ({ page, context })
 });
 
 test("invalid room measurements are explained and nothing is created", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/new");
   await page.getByLabel("Room name").fill("E2E invalid");
   await page.getByLabel("Room width (cm)").fill("10");
   await page.getByRole("button", { name: "Create room" }).click();
 
   await expect(page.getByText("Use 30 to 10000 cm.")).toBeVisible();
   await expect(page.getByText("Enter a measurement.").first()).toBeVisible();
-  await expect(page).toHaveURL("/");
-  await expect(page.getByRole("link", { name: /E2E invalid/ })).toHaveCount(0);
+  await expect(page).toHaveURL("/new");
+  await page.goto("/");
+  await expect(page.locator('[data-testid=room-card][data-name="E2E invalid"]')).toHaveCount(0);
 });
 
 test("Ctrl+S saves a measurement that is still being typed", async ({ page }) => {

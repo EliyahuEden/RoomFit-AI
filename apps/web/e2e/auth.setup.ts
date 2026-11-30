@@ -4,6 +4,6 @@ import { ANA, ANA_STATE, signIn } from "./accounts";
 
 setup("sign in once for the room tests", async ({ page }) => {
   await signIn(page, ANA);
-  await expect(page.getByRole("heading", { name: "Measure a new room" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your rooms" })).toBeVisible();
   await page.context().storageState({ path: ANA_STATE });
 });

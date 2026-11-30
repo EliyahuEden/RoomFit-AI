@@ -1,27 +1,43 @@
 @import "tailwindcss";
 
-/* Design tokens: an architect's drafting sheet. Warm paper, charcoal ink, one
-   blueprint accent. Red is reserved for hard conflicts. */
+/* Stone & Wood. Warm ivory and plaster surfaces, charcoal ink, natural wood and
+   muted olive accents. Status colours are reserved for status and always come
+   with an icon. Text tokens meet 4.5:1 on paper and sheet: checked by
+   src/lib/design-tokens.test.ts. */
 @theme {
-  --color-paper: #f4f1ea;
-  --color-sheet: #fffdf8;
-  --color-wash: #ebe7dd;
-  --color-ink: #20221e;
-  --color-muted: #5b5e55;
-  --color-line: #d9d4c6;
-  --color-accent: #1d5a86;
-  --color-accent-wash: #e3edf4;
-  --color-conflict: #ad2f14;
-  --color-conflict-wash: #f9e6e0;
-  --color-caution: #7a5200;
-  --color-caution-wash: #f7ecd2;
+  --color-paper: #f5f1e9; /* warm ivory: page */
+  --color-sheet: #fcfaf5; /* panels, cards, plan paper */
+  --color-wash: #ece5da; /* hover, quiet fills */
+  --color-line: #d9ccbb; /* sandstone: borders */
+  --color-ink: #303532; /* charcoal: text, primary actions */
+  --color-muted: #5e625c; /* secondary text */
+
+  --color-accent: #55634a; /* olive ink: selection, focus, links */
+  --color-accent-wash: #e6eadf;
+  --color-olive: #7d8b70; /* fills and large text only */
+  --color-wood: #a17c57; /* fills and large text only */
+  --color-wood-ink: #7a5a3a;
+  --color-wood-wash: #efe5d8;
+
+  --color-conflict: #a3361f;
+  --color-conflict-wash: #f6e3dc;
+  --color-caution: #8a5a00;
+  --color-caution-wash: #f5ead3;
+  --color-valid: #2e6b45;
+  --color-valid-wash: #e1eee5;
 
   --font-sans: var(--font-instrument), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-bricolage), var(--font-instrument), sans-serif;
+  /* Editorial serif: page titles and marketing only, never controls or data. */
+  --font-display: var(--font-fraunces), Georgia, serif;
+
+  --shadow-float: 0 8px 24px -12px rgb(48 53 50 / 0.28), 0 2px 6px -2px rgb(48 53 50 / 0.12);
 }
 
 html {
   color-scheme: light;
+  accent-color: var(--color-accent);
+  caret-color: var(--color-accent);
+  scrollbar-color: var(--color-line) transparent;
 }
 
 body {
@@ -30,34 +46,53 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+::selection {
+  background: var(--color-accent-wash);
+  color: var(--color-ink);
+}
+
 :focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }
 
+a {
+  text-underline-offset: 0.2em;
+}
+
 @layer components {
   .btn {
-    @apply inline-flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-md border border-line bg-sheet px-3 text-sm font-medium transition-colors duration-150 hover:bg-wash disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-sheet;
+    @apply inline-flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-md border border-line bg-sheet px-3 text-sm font-medium transition-colors duration-150 hover:border-muted hover:bg-wash active:bg-line/60 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:border-line disabled:hover:bg-sheet;
   }
   .btn-primary {
-    @apply border-ink bg-ink text-sheet hover:bg-accent hover:border-accent disabled:hover:bg-ink disabled:hover:border-ink;
+    @apply border-ink bg-ink text-sheet hover:border-accent hover:bg-accent active:bg-accent disabled:hover:border-ink disabled:hover:bg-ink;
+  }
+  .btn-quiet {
+    @apply border-transparent bg-transparent hover:border-transparent;
+  }
+  .btn-icon {
+    @apply min-w-9 px-0;
   }
   .field {
-    @apply min-h-9 w-full rounded-md border border-line bg-sheet px-2.5 text-sm transition-colors duration-150 hover:border-muted aria-[invalid=true]:border-conflict;
+    @apply min-h-9 w-full rounded-md border border-line bg-sheet px-2.5 text-sm transition-colors duration-150 placeholder:text-muted hover:border-muted aria-[invalid=true]:border-conflict;
   }
   .label {
     @apply mb-1 block text-xs font-medium text-muted;
   }
-  .eyebrow {
-    @apply text-[11px] font-semibold tracking-[0.14em] text-muted uppercase;
+  /* A panel section's own heading. It is the heading, never a label above one. */
+  .section-title {
+    @apply text-sm font-semibold text-ink;
   }
   .segment {
-    @apply min-h-8 cursor-pointer rounded px-2.5 text-xs font-semibold text-muted transition-colors duration-150 hover:text-ink aria-pressed:bg-sheet aria-pressed:text-ink aria-pressed:shadow-sm;
+    @apply inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded px-2.5 text-xs font-semibold text-muted transition-colors duration-150 hover:text-ink disabled:cursor-not-allowed disabled:opacity-45 aria-pressed:bg-sheet aria-pressed:text-ink aria-pressed:shadow-sm;
+  }
+  .surface {
+    @apply rounded-xl border border-line bg-sheet;
   }
 }
 
 /* Plan drawing. Strokes keep a constant screen width at any zoom. */
-.plan :where(polygon, line, path, rect) {
+.plan :where(polygon, line, path, rect, polyline, circle) {
   vector-effect: non-scaling-stroke;
 }
 

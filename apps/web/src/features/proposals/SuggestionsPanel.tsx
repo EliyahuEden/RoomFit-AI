@@ -55,7 +55,7 @@ export function SuggestionsPanel(props: Props) {
   return (
     <section aria-labelledby="suggestions-title" className="space-y-2">
       <div className="flex items-baseline justify-between">
-        <h2 id="suggestions-title" className="eyebrow">
+        <h2 id="suggestions-title" className="section-title">
           Suggested changes
         </h2>
         <button type="button" className="cursor-pointer text-xs underline"

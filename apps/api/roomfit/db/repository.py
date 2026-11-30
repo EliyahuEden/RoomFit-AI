@@ -74,7 +74,7 @@ def create_project(
     project = Project(id=uuid.uuid4(), owner_id=owner_id, name=name, current_revision=1)
     session.add(project)
     session.flush()
-    session.add(_revision(project.id, 1, scene, owner_id))
+    session.add(_revision(project.id, 1, scene, owner_id, "created"))
     session.commit()
     session.refresh(project)
     return project
@@ -109,7 +109,7 @@ def save_scene(
             return project
         raise StaleRevision(project.current_revision)
 
-    session.add(_revision(project_id, next_revision, scene, owner_id))
+    session.add(_revision(project_id, next_revision, scene, owner_id, "edit"))
     session.commit()
     # Return the row as our UPDATE left it. Re-reading here could pick up a later
     # writer's revision and hand the client a number its scene doesn't match.
@@ -117,16 +117,132 @@ def save_scene(
 
 
 def add_revision(
-    session: Session, project: Project, scene: SceneDocument, author: uuid.UUID
+    session: Session,
+    project: Project,
+    scene: SceneDocument,
+    author: uuid.UUID,
+    origin: str,
 ) -> None:
     """Append the next revision. The caller must hold a row lock on `project`."""
     project.current_revision += 1
     project.updated_at = func.now()
-    session.add(_revision(project.id, project.current_revision, scene, author))
+    session.add(_revision(project.id, project.current_revision, scene, author, origin))
+
+
+def lock_project(session: Session, owner_id: uuid.UUID, project_id: uuid.UUID) -> Project:
+    """Row lock held until commit. Saves update this row, so they wait too."""
+    query = (
+        select(Project)
+        .where(Project.id == project_id, Project.owner_id == owner_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    project = session.scalars(query).first()
+    if project is None:
+        raise ProjectNotFound
+    return project
+
+
+# ---------------------------------------------------------------- history
+
+HISTORY_LIMIT = 200
+
+
+class RevisionNotFound(Exception):
+    pass
+
+
+def list_revisions(
+    session: Session, owner_id: uuid.UUID, project_id: uuid.UUID
+) -> tuple[Project, list[SceneRevision]]:
+    project, _ = get_project(session, owner_id, project_id)
+    query = (
+        select(SceneRevision)
+        .where(SceneRevision.project_id == project_id)
+        .order_by(SceneRevision.revision.desc())
+        .limit(HISTORY_LIMIT)
+    )
+    return project, list(session.scalars(query))
+
+
+def revision_scene(
+    session: Session, owner_id: uuid.UUID, project_id: uuid.UUID, revision: int
+) -> SceneDocument:
+    get_project(session, owner_id, project_id)  # ownership first
+    row = session.get(SceneRevision, (project_id, revision))
+    if row is None:
+        raise RevisionNotFound
+    return SceneDocument.model_validate(upgrade_document(row.document))
+
+
+def restore_revision(
+    session: Session,
+    owner_id: uuid.UUID,
+    project_id: uuid.UUID,
+    revision: int,
+    expected_revision: int,
+) -> Project:
+    """Copy an earlier revision forward as a NEW revision. Nothing is overwritten."""
+    project = lock_project(session, owner_id, project_id)
+    row = session.get(SceneRevision, (project_id, revision))
+    if row is None:
+        session.rollback()
+        raise RevisionNotFound
+    scene = SceneDocument.model_validate(upgrade_document(row.document))
+    if project.current_revision != expected_revision:
+        latest = session.get(SceneRevision, (project_id, project.current_revision))
+        # A retry of a restore that already succeeded is not a conflict.
+        if (
+            latest is not None
+            and project.current_revision == expected_revision + 1
+            and latest.origin == "restore"
+            and SceneDocument.model_validate(upgrade_document(latest.document)) == scene
+        ):
+            session.rollback()
+            return project
+        current = project.current_revision
+        session.rollback()
+        raise StaleRevision(current)
+    add_revision(session, project, scene, owner_id, "restore")
+    session.commit()
+    return project
+
+
+# ---------------------------------------------------------------- project management
+
+
+def rename_project(
+    session: Session, owner_id: uuid.UUID, project_id: uuid.UUID, name: str
+) -> Project:
+    project = lock_project(session, owner_id, project_id)
+    project.name = name
+    project.updated_at = func.now()
+    session.commit()
+    session.refresh(project)
+    return project
+
+
+def delete_project(session: Session, owner_id: uuid.UUID, project_id: uuid.UUID) -> None:
+    """Permanent. Revisions, proposals and assistant runs cascade with it."""
+    project = lock_project(session, owner_id, project_id)
+    session.delete(project)
+    session.commit()
+
+
+def duplicate_project(
+    session: Session, owner_id: uuid.UUID, project_id: uuid.UUID, name: str, limit: int
+) -> tuple[Project, SceneDocument]:
+    _, scene = get_project(session, owner_id, project_id)
+    session.rollback()
+    return create_project(session, owner_id, name, scene, limit), scene
 
 
 def _revision(
-    project_id: uuid.UUID, number: int, scene: SceneDocument, author: uuid.UUID
+    project_id: uuid.UUID,
+    number: int,
+    scene: SceneDocument,
+    author: uuid.UUID,
+    origin: str,
 ) -> SceneRevision:
     return SceneRevision(
         project_id=project_id,
@@ -134,4 +250,5 @@ def _revision(
         schema_version=scene.schema_version,
         document=scene.model_dump(mode="json"),
         created_by=author,
+        origin=origin,
     )

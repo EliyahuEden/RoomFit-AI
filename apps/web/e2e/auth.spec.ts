@@ -99,7 +99,7 @@ test("deleting an account removes its rooms and nobody else's", async ({ page, b
 
   // The provider login still exists; signing in again starts an empty account.
   await signIn(ben.page, BEN);
-  await expect(ben.page.getByText("No rooms yet.")).toBeVisible();
+  await expect(ben.page.getByRole("heading", { name: "Start with one room" })).toBeVisible();
   await ben.context.close();
 
   await page.goto("/");

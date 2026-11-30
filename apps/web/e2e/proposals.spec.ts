@@ -4,7 +4,7 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 
-import { addMeasured, createRoom, outline, planItem, status, typeInto } from "./helpers";
+import { addMeasured, createRoom, openTab, outline, planItem, status, typeInto } from "./helpers";
 
 type Operation = Record<string, unknown>;
 
@@ -26,6 +26,7 @@ async function suggest(page: Page, projectId: string, title: string, operations:
     data: { base_revision: 2, title, operations },
   });
   expect(response.status(), await response.text()).toBe(201);
+  await openTab(page, "Suggestions");
   await page.getByRole("button", { name: "Refresh" }).click();
 }
 
@@ -69,6 +70,7 @@ test("preview, apply, undo: nothing changes until approved", async ({ page }) =>
   await page.reload();
   expect(await outline(page, "Shelf")).toBe(MOVED);
 
+  await openTab(page, "Suggestions");
   await card(page, "Move the shelf").getByRole("button", { name: "Undo this change" }).click();
 
   await expect(page.getByTestId("save-state")).toHaveText("Saved · version 4");
@@ -82,6 +84,8 @@ test("a preview cannot be edited by mouse, keys or shortcuts", async ({ page }) 
   const { projectId, shelf } = await savedRoom(page, "E2E read only");
   await suggest(page, projectId, "Move it", [move(shelf, 2000, 2000)]);
   await card(page, "Move it").getByRole("button", { name: "Review" }).click();
+  // Opening a preview fetches it; until it arrives the room is still editable.
+  await expect(review(page)).toBeVisible();
 
   await planItem(page, "Shelf").focus();
   for (const key of ["ArrowRight", "r", "Delete", "Control+z", "Control+s"]) {
@@ -127,6 +131,7 @@ test("unsaved work blocks applying and survives the preview", async ({ page }) =
   await typeInto(page, "Centre from left (cm)", "120");
   const mine = await outline(page, "Shelf");
 
+  await openTab(page, "Suggestions");
   await card(page, "Move later").getByRole("button", { name: "Review" }).click();
 
   await expect(review(page)).toContainText("Save or undo your own changes first.");
@@ -153,6 +158,7 @@ test("a rejected suggestion stays rejected and changes nothing", async ({ page }
   await expect(review(page)).toHaveCount(0);
   await page.reload();
   expect(await outline(page, "Shelf")).toBe(ORIGINAL);
+  await openTab(page, "Suggestions");
   await expect(card(page, "No thanks")).toContainText("Rejected");
 });
 
@@ -188,7 +194,7 @@ test("opening a preview brings the review into view", async ({ page }) => {
 
   await start.click();
 
-  const heading = review(page).getByRole("heading", { name: "Reviewing a suggestion" });
+  const heading = review(page).getByRole("heading", { name: "Far down" });
   await expect(heading).toBeInViewport();
   // Keyboard and screen-reader users land at the start of the review.
   await expect(heading).toBeFocused();

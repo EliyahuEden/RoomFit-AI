@@ -50,7 +50,7 @@ export function OpeningsEditor({ room, unit, onChange }: Props) {
 
   return (
     <section aria-labelledby="openings-title" className="space-y-2">
-      <h2 id="openings-title" className="eyebrow">
+      <h2 id="openings-title" className="section-title">
         Doors and windows
       </h2>
 

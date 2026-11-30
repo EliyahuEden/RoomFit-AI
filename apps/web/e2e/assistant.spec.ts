@@ -5,7 +5,7 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 
-import { addMeasured, createRoom, outline, planItem } from "./helpers";
+import { addMeasured, createRoom, openTab, outline, planItem } from "./helpers";
 
 const ORIGINAL = "0,0 800,0 800,300 0,300";
 const MOVED = "1600,1850 2400,1850 2400,2150 1600,2150";
@@ -15,6 +15,7 @@ async function savedRoom(page: Page, name: string) {
   await addMeasured(page, "Shelf", "80", "30", "180");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByTestId("save-state")).toHaveText("Saved · version 2");
+  await openTab(page, "Suggestions");
 }
 
 const panel = (page: Page) => page.getByTestId("assistant");
@@ -92,6 +93,7 @@ test("unsaved changes block a request, and a locked item is saved", async ({ pag
   await savedRoom(page, "E2E assistant locked");
   await planItem(page, "Shelf").focus();
   await page.getByLabel("Keep as is in suggestions").check();
+  await openTab(page, "Suggestions");
 
   await panel(page).getByLabel("What would you like to change?").fill("Move the shelf");
   await expect(panel(page)).toContainText("Save or undo your changes first.");
@@ -114,6 +116,7 @@ test("no assistant controls exist when the server has none configured", async ({
   );
   // The room name must not contain the word being searched for.
   await createRoom(page, "E2E nothing configured");
+  await openTab(page, "Suggestions");
 
   await expect(page.getByRole("heading", { name: "Suggested changes" })).toBeVisible();
   await expect(panel(page)).toHaveCount(0);

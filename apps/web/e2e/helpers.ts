@@ -1,7 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 
 export async function createRoom(page: Page, name: string) {
-  await page.goto("/");
+  await page.goto("/new");
   await page.getByLabel("Room name").fill(name);
   await page.getByLabel("Room width (cm)").fill("400");
   await page.getByLabel("Room depth (cm)").fill("300");
@@ -35,3 +35,7 @@ export async function typeInto(page: Page, label: string, value: string) {
 
 export const status = (page: Page) => page.getByTestId("fit-status");
 export const NO_COLLISIONS = /No conflicts · partly checked/;
+
+/** The studio's right panel is tabbed: Fit, Item, Suggestions, History. */
+export const openTab = (page: Page, name: "Fit" | "Item" | "Suggestions" | "History") =>
+  page.getByRole("tab", { name }).click();

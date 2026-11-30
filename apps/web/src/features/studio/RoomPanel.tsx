@@ -8,11 +8,21 @@ import { DEFAULT_RULES, LIMITS, type DisplayUnit, type Rules, type Scene } from 
 import { LengthField } from "../LengthField";
 import { ObstaclesEditor } from "./ObstaclesEditor";
 import { OpeningsEditor } from "./OpeningsEditor";
+import { RoomSizeEditor } from "./RoomSizeEditor";
 
 export function RoomPanel({ scene, dispatch }: { scene: Scene; dispatch: Dispatch<Action> }) {
   const unit = scene.display_unit;
   return (
     <div className="space-y-6">
+      <RoomSizeEditor
+        // A new unit or new measurements start a fresh form.
+        key={`${unit}:${JSON.stringify(scene.room.vertices)}:${scene.room.ceiling_height_mm}`}
+        room={scene.room}
+        unit={unit}
+        onApply={(vertices, ceiling_height_mm) =>
+          dispatch({ type: "setRoom", vertices, ceiling_height_mm })
+        }
+      />
       <p className="text-xs text-muted">
         Walls are lettered on the plan. Measure along a wall from its left or top end.
       </p>
@@ -56,7 +66,7 @@ function RulesEditor({
 }) {
   return (
     <section aria-labelledby="rules-title" className="space-y-2">
-      <h2 id="rules-title" className="eyebrow">
+      <h2 id="rules-title" className="section-title">
         Your preferences
       </h2>
       <p className="text-xs text-muted">

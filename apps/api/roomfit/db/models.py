@@ -203,3 +203,5 @@ class SceneRevision(Base):
     document: Mapped[dict[str, Any]] = mapped_column(JSONB)
     created_by: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    # created | edit | suggestion | undo | restore. Null for revisions before 0005.
+    origin: Mapped[str | None] = mapped_column(String(20))

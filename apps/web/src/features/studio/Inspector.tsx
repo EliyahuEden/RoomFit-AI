@@ -5,6 +5,8 @@ import { useState } from "react";
 import { LIMITS, type DisplayUnit, type Item } from "@/lib/scene/types";
 import type { ItemPatch } from "@/lib/scene/store";
 
+import { CheckIcon, LockIcon, RotateLeftIcon, RotateRightIcon } from "@/components/icons";
+
 import { LengthField } from "../LengthField";
 import { AccessEditor } from "./AccessEditor";
 
@@ -25,7 +27,7 @@ export function Inspector({ item, unit, full, onChange, onDuplicate, onRemove }:
 
   return (
     <section aria-labelledby="inspector-title" className="space-y-3">
-      <h2 id="inspector-title" className="eyebrow">
+      <h2 id="inspector-title" className="section-title">
         Selected item
       </h2>
       <TextField label="Name" value={item.name} onCommit={(name) => onChange({ name })} />
@@ -34,7 +36,7 @@ export function Inspector({ item, unit, full, onChange, onDuplicate, onRemove }:
         <input type="checkbox" className="mt-1 accent-(--color-accent)" checked={item.locked}
           onChange={(event) => onChange({ locked: event.target.checked })} />
         <span>
-          Keep as is in suggestions
+          <span className="inline-flex items-center gap-1"><LockIcon size={14} /> Keep as is in suggestions</span>
           <span className="block text-xs text-muted">
             Suggested changes can’t move, turn, resize or remove it. You still can.
           </span>
@@ -68,7 +70,9 @@ export function Inspector({ item, unit, full, onChange, onDuplicate, onRemove }:
           </button>
         </div>
       ) : (
-        <p className="text-xs text-muted">✓ Sizes confirmed by you.</p>
+        <p className="flex items-center gap-1.5 text-xs text-muted">
+          <span className="text-valid"><CheckIcon size={14} /></span> Sizes confirmed by you.
+        </p>
       )}
 
       <div className="grid grid-cols-2 gap-1.5">
@@ -92,10 +96,10 @@ export function Inspector({ item, unit, full, onChange, onDuplicate, onRemove }:
           />
         </div>
         <button type="button" className="btn" onClick={() => turn(-90)} aria-label="Rotate 90° left">
-          ↺
+          <RotateLeftIcon />
         </button>
         <button type="button" className="btn" onClick={() => turn(90)} aria-label="Rotate 90° right">
-          ↻
+          <RotateRightIcon />
         </button>
       </div>
 

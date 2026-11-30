@@ -100,6 +100,10 @@ def _add_error_handlers(app: FastAPI) -> None:
     async def not_found(_: Request, __: repository.ProjectNotFound) -> JSONResponse:
         return _error(404, "project_not_found", "That room does not exist.")
 
+    @app.exception_handler(repository.RevisionNotFound)
+    async def no_revision(_: Request, __: repository.RevisionNotFound) -> JSONResponse:
+        return _error(404, "revision_not_found", "That version of the room does not exist.")
+
     @app.exception_handler(repository.StaleRevision)
     async def stale(_: Request, exc: repository.StaleRevision) -> JSONResponse:
         return _error(

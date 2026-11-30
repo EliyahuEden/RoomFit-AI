@@ -1,16 +1,24 @@
 import uuid
 from typing import Any
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Request, Response
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from roomfit.api.schemas import (
     CreateProjectRequest,
+    DuplicateRequest,
     ErrorResponse,
     Health,
+    PreviewItem,
+    ProjectCard,
     ProjectDetail,
+    ProjectPreview,
     ProjectSummary,
+    RenameRequest,
+    RestoreRequest,
+    RevisionDetail,
+    RevisionSummary,
     SaveSceneRequest,
 )
 from roomfit.auth import current_user_id
@@ -19,6 +27,8 @@ from roomfit.db import repository
 from roomfit.db.models import Project
 from roomfit.db.session import get_session
 from roomfit.geometry import ENGINE_VERSION, SceneDocument, validate_scene
+from roomfit.geometry.footprint import footprint
+from roomfit.geometry.models import DimensionSource
 from roomfit.geometry.report import ValidationReport
 
 router = APIRouter(prefix="/api")
@@ -48,8 +58,12 @@ def validate(scene: SceneDocument, _user: uuid.UUID = Depends(current_user_id)) 
 @router.get("/v1/projects", operation_id="listProjects", responses=UNAUTHORIZED)
 def list_projects(
     session: Session = Depends(get_session), user: uuid.UUID = Depends(current_user_id)
-) -> list[ProjectSummary]:
-    return [_summary(p) for p in repository.list_projects(session, user)]
+) -> list[ProjectCard]:
+    cards = []
+    for project in repository.list_projects(session, user):
+        _, scene = repository.get_project(session, user, project.id)
+        cards.append(_card(project, scene))
+    return cards
 
 
 @router.post(
@@ -96,6 +110,125 @@ def save_scene(
     # and the response says plainly that it does not fit.
     project = repository.save_scene(session, user, project_id, body.expected_revision, body.scene)
     return _detail(project, body.scene)
+
+
+@router.patch(
+    "/v1/projects/{project_id}",
+    operation_id="renameProject",
+    responses=UNAUTHORIZED | NOT_FOUND | INVALID,
+)
+def rename_project(
+    project_id: uuid.UUID,
+    body: RenameRequest,
+    session: Session = Depends(get_session),
+    user: uuid.UUID = Depends(current_user_id),
+) -> ProjectSummary:
+    return _summary(repository.rename_project(session, user, project_id, body.name))
+
+
+@router.delete(
+    "/v1/projects/{project_id}",
+    operation_id="deleteProject",
+    status_code=204,
+    responses=UNAUTHORIZED | NOT_FOUND,
+)
+def delete_project(
+    project_id: uuid.UUID,
+    session: Session = Depends(get_session),
+    user: uuid.UUID = Depends(current_user_id),
+) -> Response:
+    repository.delete_project(session, user, project_id)
+    return Response(status_code=204)
+
+
+@router.post(
+    "/v1/projects/{project_id}/duplicate",
+    operation_id="duplicateProject",
+    status_code=201,
+    responses=UNAUTHORIZED | NOT_FOUND | CONFLICT | INVALID,
+)
+def duplicate_project(
+    project_id: uuid.UUID,
+    body: DuplicateRequest,
+    request: Request,
+    session: Session = Depends(get_session),
+    user: uuid.UUID = Depends(current_user_id),
+) -> ProjectDetail:
+    limit = request.app.state.settings.max_projects_per_user
+    project, scene = repository.duplicate_project(session, user, project_id, body.name, limit)
+    return _detail(project, scene)
+
+
+@router.get(
+    "/v1/projects/{project_id}/revisions",
+    operation_id="listRevisions",
+    responses=UNAUTHORIZED | NOT_FOUND,
+)
+def list_revisions(
+    project_id: uuid.UUID,
+    session: Session = Depends(get_session),
+    user: uuid.UUID = Depends(current_user_id),
+) -> list[RevisionSummary]:
+    _, rows = repository.list_revisions(session, user, project_id)
+    return [
+        RevisionSummary(
+            revision=row.revision,
+            created_at=row.created_at,
+            origin=row.origin or ("created" if row.revision == 1 else "unknown"),
+            item_count=len(row.document.get("items", [])),
+        )
+        for row in rows
+    ]
+
+
+@router.get(
+    "/v1/projects/{project_id}/revisions/{revision}",
+    operation_id="getRevision",
+    responses=UNAUTHORIZED | NOT_FOUND,
+)
+def get_revision(
+    project_id: uuid.UUID,
+    revision: int,
+    session: Session = Depends(get_session),
+    user: uuid.UUID = Depends(current_user_id),
+) -> RevisionDetail:
+    scene = repository.revision_scene(session, user, project_id, revision)
+    return RevisionDetail(revision=revision, scene=scene, report=validate_scene(scene))
+
+
+@router.post(
+    "/v1/projects/{project_id}/revisions/{revision}/restore",
+    operation_id="restoreRevision",
+    responses=UNAUTHORIZED | NOT_FOUND | CONFLICT | INVALID,
+)
+def restore_revision(
+    project_id: uuid.UUID,
+    revision: int,
+    body: RestoreRequest,
+    session: Session = Depends(get_session),
+    user: uuid.UUID = Depends(current_user_id),
+) -> ProjectDetail:
+    repository.restore_revision(session, user, project_id, revision, body.expected_revision)
+    # One read, so the scene and its revision number always belong together.
+    project, scene = repository.get_project(session, user, project_id)
+    return _detail(project, scene)
+
+
+def _card(project: Project, scene: SceneDocument) -> ProjectCard:
+    return ProjectCard(
+        **_summary(project).model_dump(),
+        preview=ProjectPreview(
+            outline=[(v.x_mm, v.y_mm) for v in scene.room.vertices],
+            items=[
+                PreviewItem(kind=item.kind.value, corners=footprint(item)) for item in scene.items
+            ],
+        ),
+        status=validate_scene(scene).status,
+        item_count=len(scene.items),
+        unconfirmed_count=sum(
+            item.dimension_source is DimensionSource.UNCONFIRMED for item in scene.items
+        ),
+    )
 
 
 def _summary(project: Project) -> ProjectSummary:

@@ -5,7 +5,9 @@ Know what fits. Make your space work.
 Plan real furniture in a measured room, in 2D and 3D, with a deterministic
 geometry engine deciding what fits.
 
-> **Status: local development only.** Milestones A, B and E0 are done. Milestone
+> **Status: local development only.** Milestones A, B, E0 and product
+> Milestone 1 (design system, tabbed studio, history and restore, room resizing,
+> room management) are done. Milestone
 > C is built but **its AI path has never run against a real model**, and the
 > assistant is **off by default**. There is no layout generator yet. The fit
 > engine uses simplified models: see [what it

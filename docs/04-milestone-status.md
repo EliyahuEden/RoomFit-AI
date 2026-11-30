@@ -1,5 +1,64 @@
 # Milestone status
 
+## Product Milestone 1: design foundation and studio essentials (2026-11-30)
+
+**Result: built and tested locally. Not committed, so CI has not run on it.** No
+new services, dependencies or costs. The assistant is unchanged and still has
+never been run against a real model.
+
+### Implemented
+
+- **Stone & Wood design system:** colour tokens, one tool sans plus a display
+  serif for page titles, shared buttons and fields, authored SVG icons in place
+  of text glyphs, status badges that always pair an icon with words, tabs, a
+  confirm dialog, a split pane and an app header. Home, Account and every studio
+  panel use them.
+- **Studio:** split into a header, inventory and tab components. The right panel
+  has Fit, Item, Suggestions and History tabs (selecting furniture opens Item).
+  Split view has a draggable, keyboard-operable divider. The plan pans (drag
+  empty space) and zooms (wheel, + / − / 0 keys, on-screen controls); view state
+  only, never saved.
+- **History:** every revision records why it exists (migration 0005). The
+  History tab lists versions; viewing one is read-only with outlines showing
+  what would move; restoring writes a new version under the same revision guard
+  as a save, and is safe to retry.
+- **Room measurements can be edited** for rectangles and L-shapes the app built,
+  keeping the shape and cut-out corner so wall letters stay valid. Furniture
+  never moves. A size that would leave a door or window off its wall cannot be
+  applied and names the openings to move first. Any change clears the "every
+  door, window and obstacle is added" confirmation. One undo step.
+- **Dashboard:** room cards with a plan thumbnail, fit status, item and
+  unmeasured counts; rename, duplicate (current scene only) and delete (with
+  confirmation; permanent). Creating a room moved to `/new`.
+
+### Verified
+
+| Check | Result |
+| --- | --- |
+| Backend tests | 532 passed; ruff, format and mypy clean |
+| Restore safeguards | 4 removed one at a time (stale guard, retry check, origin, missing revision); the tests caught every one |
+| Web unit tests, lint, types | 182 passed (new: token contrast, room edits that leave openings off walls, camera maths), clean |
+| End to end (Edge) | 38 passed, three runs in a row after the race fix below (one earlier run hit it); 4 new tests cover the dashboard, history restore and its unsaved-work block, room resizing, pan and zoom |
+| Clean copy | web app from a fresh `npm ci`: types, lint and unit tests pass |
+| Manual | development app at 1440 px and 375 px: no horizontal scroll; dev database migrated to 0005 |
+
+### Defects found while testing
+
+- The right-panel tabs were clipped at 1440 px; icons were removed from the tabs
+  so all four labels fit.
+- A long-standing race in an end-to-end test: it pressed keys before a preview
+  had loaded, so on a slow run the keys edited the real room. The test now waits
+  for the preview. (The app itself was behaving correctly.)
+
+### Not done or not verified
+
+- No user testing of the new layout. No screen-reader pass beyond ARIA roles and
+  the automated tests.
+- Room editing does not cover outlines other than the app's own rectangle and
+  L-shape (none exist yet).
+- Deleting a room is permanent; there is no trash or undo for it.
+- CI has not run on this work (the last CI run, on `53af342`, passed).
+
 ## Milestone C, increments C-1 to C-5: agentic editing (2026-11-30)
 
 **Result: built and tested against a local stand-in for the model API.

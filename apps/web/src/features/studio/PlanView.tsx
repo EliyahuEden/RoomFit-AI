@@ -2,7 +2,9 @@
 
 import { useEffect, useRef, useState, type Dispatch } from "react";
 
+import { FitIcon, MinusIcon, PlusIcon } from "@/components/icons";
 import type { Ghost } from "@/features/proposals/describe";
+import { panBy, viewOf, zoomAbout, type Camera, type Frame } from "@/lib/scene/camera";
 
 import { footprint, itemBounds, roomBounds, walls, type Corner } from "@/lib/scene/footprint";
 import { gapsAround } from "@/lib/scene/gaps";
@@ -41,6 +43,17 @@ type Props = {
   ghosts?: Ghost[];
 };
 
+type Pan = {
+  pointerId: number;
+  startClient: Corner;
+  /** Millimetres per screen pixel when the pan began. */
+  scale: number;
+  last: Corner;
+  moving: boolean;
+};
+
+const ZOOM_STEP = 1.25;
+
 type Drag = {
   id: string;
   pointerId: number;
@@ -54,6 +67,9 @@ export function PlanView(props: Props) {
   const letters = wallInfos(scene.room).map((wall) => wall.letter);
   const svgRef = useRef<SVGSVGElement>(null);
   const drag = useRef<Drag | null>(null);
+  const pan = useRef<Pan | null>(null);
+  const [camera, setCamera] = useState<Camera | null>(null);
+  const [panning, setPanning] = useState(false);
   const [size, setSize] = useState({ width: 800, height: 600 });
 
   useEffect(() => {
@@ -77,14 +93,42 @@ export function PlanView(props: Props) {
     }),
     room,
   );
-  const view = {
+  const frame: Frame = {
     x: framed.minX - PADDING_MM,
     y: framed.minY - PADDING_MM,
     width: framed.maxX - framed.minX + PADDING_MM * 2,
     height: framed.maxY - framed.minY + PADDING_MM * 2,
   };
+  const view = viewOf(frame, camera);
   /** Millimetres per screen pixel; used to size text and handles consistently. */
   const px = Math.max(view.width / (size.width || 1), view.height / (size.height || 1));
+
+  // The wheel listener lives outside React (it must not be passive), so it reads
+  // the latest frame from here.
+  const frameRef = useRef(frame);
+  useEffect(() => {
+    frameRef.current = frame;
+  });
+
+  useEffect(() => {
+    const element = svgRef.current;
+    if (!element) return;
+    const onWheel = (event: WheelEvent) => {
+      event.preventDefault();
+      const matrix = element.getScreenCTM();
+      if (!matrix) return;
+      const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
+      const factor = Math.exp(-event.deltaY * 0.0015);
+      setCamera((current) => zoomAbout(frameRef.current, current, factor, [point.x, point.y]));
+    };
+    element.addEventListener("wheel", onWheel, { passive: false });
+    return () => element.removeEventListener("wheel", onWheel);
+  }, []);
+
+  const zoomBy = (factor: number) =>
+    setCamera((current) =>
+      zoomAbout(frame, current, factor, [view.x + view.width / 2, view.y + view.height / 2]),
+    );
 
   const toPlan = (clientX: number, clientY: number): Corner => {
     const matrix = svgRef.current!.getScreenCTM()!.inverse();
@@ -108,7 +152,38 @@ export function PlanView(props: Props) {
     svgRef.current?.setPointerCapture(event.pointerId);
   };
 
+  const startPan = (event: React.PointerEvent) => {
+    if (event.button !== 0 || drag.current) return;
+    pan.current = {
+      pointerId: event.pointerId,
+      startClient: [event.clientX, event.clientY],
+      scale: px,
+      last: [event.clientX, event.clientY],
+      moving: false,
+    };
+    svgRef.current?.setPointerCapture(event.pointerId);
+  };
+
+  const movePan = (event: React.PointerEvent) => {
+    const active = pan.current;
+    if (!active || event.pointerId !== active.pointerId) return;
+    if (!active.moving) {
+      const travelled = Math.hypot(
+        event.clientX - active.startClient[0],
+        event.clientY - active.startClient[1],
+      );
+      if (travelled < DRAG_PIXELS) return;
+      active.moving = true;
+      setPanning(true);
+    }
+    const dx = (active.last[0] - event.clientX) * active.scale;
+    const dy = (active.last[1] - event.clientY) * active.scale;
+    active.last = [event.clientX, event.clientY];
+    setCamera((current) => panBy(frame, current, dx, dy));
+  };
+
   const moveDrag = (event: React.PointerEvent) => {
+    if (pan.current) return movePan(event);
     const active = drag.current;
     if (!active || event.pointerId !== active.pointerId) return;
     if (!active.moving) {
@@ -135,6 +210,14 @@ export function PlanView(props: Props) {
   };
 
   const endDrag = (event: React.PointerEvent, cancelled: boolean) => {
+    const panned = pan.current;
+    if (panned && event.pointerId === panned.pointerId) {
+      pan.current = null;
+      setPanning(false);
+      // A press that never moved is a click on empty floor: clear the selection.
+      if (!panned.moving && !cancelled) onSelect(null);
+      return;
+    }
     const active = drag.current;
     if (!active || event.pointerId !== active.pointerId) return;
     drag.current = null;
@@ -186,9 +269,10 @@ export function PlanView(props: Props) {
   const unit = scene.display_unit;
 
   return (
+    <div className="relative h-full w-full">
     <svg
       ref={svgRef}
-      className="plan h-full w-full touch-none select-none"
+      className={`plan h-full w-full touch-none select-none ${panning ? "cursor-grabbing" : ""}`}
       // dir is fixed: a mirrored floor plan would be a wrong floor plan.
       direction="ltr"
       viewBox={`${view.x} ${view.y} ${view.width} ${view.height}`}
@@ -198,11 +282,14 @@ export function PlanView(props: Props) {
           ? "Floor plan preview of a suggested change. Editing is paused."
           : "Floor plan. Tab to a piece of furniture, arrow keys move it, R rotates it."
       }
-      onPointerDown={() => onSelect(null)}
+      onPointerDown={startPan}
       onPointerMove={moveDrag}
       onPointerUp={(event) => endDrag(event, false)}
       onPointerCancel={(event) => endDrag(event, true)}
       onKeyDown={(event) => {
+        if (event.key === "+" || event.key === "=") return zoomBy(ZOOM_STEP);
+        if (event.key === "-") return zoomBy(1 / ZOOM_STEP);
+        if (event.key === "0") return setCamera(null);
         if (event.key !== "Escape") return;
         if (drag.current?.moving) dispatch({ type: "gestureCancel" });
         else onSelect(null);
@@ -388,5 +475,24 @@ export function PlanView(props: Props) {
         })}
       </g>
     </svg>
+    <div className="absolute bottom-3 left-3 flex items-center gap-0.5 rounded-lg border border-line bg-sheet p-0.5 shadow-float"
+      role="group" aria-label="Plan zoom">
+      <button type="button" className="btn btn-quiet btn-icon min-h-8" aria-label="Zoom out"
+        disabled={camera === null} onClick={() => zoomBy(1 / ZOOM_STEP)}>
+        <MinusIcon />
+      </button>
+      <span className="min-w-11 text-center text-xs text-muted" aria-live="polite">
+        {Math.round((camera?.zoom ?? 1) * 100)}%
+      </span>
+      <button type="button" className="btn btn-quiet btn-icon min-h-8" aria-label="Zoom in"
+        disabled={(camera?.zoom ?? 1) >= 8} onClick={() => zoomBy(ZOOM_STEP)}>
+        <PlusIcon />
+      </button>
+      <button type="button" className="btn btn-quiet btn-icon min-h-8" aria-label="Fit room to view"
+        title="Fit room to view (0)" disabled={camera === null} onClick={() => setCamera(null)}>
+        <FitIcon />
+      </button>
+    </div>
+    </div>
   );
 }

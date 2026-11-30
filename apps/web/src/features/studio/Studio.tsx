@@ -1,7 +1,6 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import Link from "next/link";
 import {
   useCallback,
   useEffect,
@@ -12,7 +11,13 @@ import {
   useSyncExternalStore,
 } from "react";
 
+import { CubeIcon, PlanIcon, SplitIcon } from "@/components/icons";
+import { SplitPane } from "@/components/SplitPane";
+import { Tabs } from "@/components/Tabs";
 import { AssistantPanel } from "@/features/assistant/AssistantPanel";
+import { ghostsBetween } from "@/features/history/ghosts";
+import { HistoryPanel } from "@/features/history/HistoryPanel";
+import { RevisionReview } from "@/features/history/RevisionReview";
 import { ghostsOf } from "@/features/proposals/describe";
 import { ProposalReview } from "@/features/proposals/ProposalReview";
 import { SuggestionsPanel } from "@/features/proposals/SuggestionsPanel";
@@ -24,6 +29,7 @@ import {
   signInUrl,
   type ProposalDetail,
   type ProposalSummary,
+  type RevisionDetail,
 } from "@/lib/api";
 import { findSpot } from "@/lib/scene/placement";
 import { initialState, isDirty, reducer } from "@/lib/scene/store";
@@ -31,10 +37,12 @@ import { LIMITS, type Issue, type Item, type ProjectDetail } from "@/lib/scene/t
 
 import { FitPanel } from "./FitPanel";
 import { Inspector } from "./Inspector";
+import { Inventory } from "./Inventory";
 import { Library, type NewItem } from "./Library";
 import { PlanView } from "./PlanView";
 import { RoomPanel } from "./RoomPanel";
-import { headline, TONE_CLASSES, TONE_MARKS } from "./status";
+import { headline } from "./status";
+import { StudioHeader } from "./StudioHeader";
 import { useLiveValidation } from "./useLiveValidation";
 
 // three.js is large and needs a browser, so it loads only when a 3D view is shown.
@@ -44,6 +52,12 @@ const RoomView3D = dynamic(() => import("./RoomView3D"), {
 });
 
 type ViewMode = "plan" | "split" | "3d";
+type RightTab = "fit" | "item" | "suggestions" | "history";
+
+/** Something shown instead of the editor's own scene. It never changes the editor. */
+type Viewing =
+  | { kind: "proposal"; detail: ProposalDetail }
+  | { kind: "revision"; detail: RevisionDetail };
 
 const WIDE_QUERY = "(min-width: 1280px)";
 
@@ -61,6 +75,12 @@ function useIsWide() {
 
 const newId = () => crypto.randomUUID();
 
+const VIEW_MODES = [
+  { value: "plan", label: "Plan", Icon: PlanIcon },
+  { value: "split", label: "Split", Icon: SplitIcon },
+  { value: "3d", label: "3D", Icon: CubeIcon },
+] as const;
+
 export function Studio({ project, onReload }: { project: ProjectDetail; onReload: () => void }) {
   const [state, dispatch] = useReducer(reducer, project, (p) =>
     initialState(p.scene, p.revision),
@@ -69,32 +89,44 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
   const dirty = isDirty(state);
   const live = useLiveValidation(editorScene, project.report);
 
-  // A preview lives beside the editor and never touches it: the user's own scene,
-  // history and unsaved changes are exactly as they left them when it closes.
-  const [preview, setPreview] = useState<ProposalDetail | null>(null);
+  const [viewing, setViewing] = useState<Viewing | null>(null);
   const [deciding, setDeciding] = useState(false);
   const [decisionError, setDecisionError] = useState<string | null>(null);
   const [suggestionsVersion, setSuggestionsVersion] = useState(0);
-  const previewing = preview !== null;
+  const previewing = viewing !== null;
 
   const scene = useMemo(
     () =>
-      preview
-        ? { ...preview.candidate_scene, display_unit: editorScene.display_unit }
+      viewing
+        ? {
+            ...(viewing.kind === "proposal"
+              ? viewing.detail.candidate_scene
+              : viewing.detail.scene),
+            display_unit: editorScene.display_unit,
+          }
         : editorScene,
-    [preview, editorScene],
+    [viewing, editorScene],
   );
-  const report = preview ? preview.candidate_report : live.report;
-  const freshness = preview ? "current" : live.freshness;
-  const retry = live.retry;
-  const ghosts = useMemo(() => (preview ? ghostsOf(preview.changes) : undefined), [preview]);
+  const report = viewing
+    ? viewing.kind === "proposal"
+      ? viewing.detail.candidate_report
+      : viewing.detail.report
+    : live.report;
+  const freshness = viewing ? "current" : live.freshness;
+  const ghosts = useMemo(() => {
+    if (!viewing) return undefined;
+    return viewing.kind === "proposal"
+      ? ghostsOf(viewing.detail.changes)
+      : ghostsBetween(editorScene.items, viewing.detail.scene.items);
+  }, [viewing, editorScene.items]);
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [chosenView, setView] = useState<ViewMode | null>(null);
   const wide = useIsWide();
   const view = chosenView ?? (wide ? "split" : "plan");
   const [snap, setSnap] = useState(true);
-  const [tab, setTab] = useState<"furniture" | "room">("furniture");
+  const [leftTab, setLeftTab] = useState<"furniture" | "room">("furniture");
+  const [rightTab, setRightTab] = useState<RightTab>("fit");
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<{
     message: string;
@@ -119,11 +151,18 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
     [errors],
   );
 
+  /** Choosing an item on the plan, in 3D or in the list opens its details. */
+  const selectItem = (id: string | null) => {
+    setSelectedId(id);
+    if (id && !previewing) setRightTab("item");
+  };
+
   const showIssue = (issue: Issue) => {
     const item = issue.item_ids[0];
+    // Stays on the Fit tab: the plan highlights the item, the message stays readable.
     if (item) setSelectedId(item);
     // Problems with only a door or obstacle are fixed on the Room tab.
-    else setTab("room");
+    else setLeftTab("room");
   };
   const summary = headline(report, freshness);
 
@@ -139,15 +178,20 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
     };
     const item = { ...draft, ...findSpot(scene, draft) };
     dispatch({ type: "add", item });
-    setSelectedId(item.id);
+    selectItem(item.id);
   };
 
   const duplicate = (source: Item) => {
     // A copy starts unlocked: locking is a choice about one particular item.
-    const draft = { ...source, locked: false, id: newId(), name: `${source.name} copy`.slice(0, LIMITS.nameLength) };
+    const draft = {
+      ...source,
+      locked: false,
+      id: newId(),
+      name: `${source.name} copy`.slice(0, LIMITS.nameLength),
+    };
     const item = { ...draft, ...findSpot(scene, draft) };
     dispatch({ type: "add", item });
-    setSelectedId(item.id);
+    selectItem(item.id);
   };
 
   const dragging = state.gestureStart !== null;
@@ -170,7 +214,7 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
     }
   }, [saving, dragging, dirty, previewing, editorScene, project.id, state.revision]);
 
-  /** Run one request about a suggestion, reporting failure beside it. */
+  /** Run one request about a suggestion or version, reporting failure beside it. */
   const decide = async (work: () => Promise<void>) => {
     setDeciding(true);
     setDecisionError(null);
@@ -188,35 +232,54 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
     }
   };
 
-  const review = (proposal: Pick<ProposalSummary, "id">) =>
-    void decide(async () => {
-      setPreview(await api.proposal(project.id, proposal.id));
-      setSelectedId(null);
-    });
-
-  const closePreview = () => {
-    setPreview(null);
+  const closeViewing = () => {
+    setViewing(null);
     setDecisionError(null);
     setSelectedId(null);
   };
 
-  const applyPreview = (acceptConflicts: boolean) => {
-    if (!preview || dirty) return;
+  const review = (proposal: Pick<ProposalSummary, "id">) =>
     void decide(async () => {
-      const result = await api.applyProposal(
-        project.id, preview.id, state.revision, acceptConflicts,
-      );
+      setViewing({ kind: "proposal", detail: await api.proposal(project.id, proposal.id) });
+      setSelectedId(null);
+    });
+
+  const viewRevision = (revision: number) =>
+    void decide(async () => {
+      setViewing({ kind: "revision", detail: await api.revision(project.id, revision) });
+      setSelectedId(null);
+    });
+
+  /** The server wrote a new revision; the editor adopts it as one undoable step. */
+  const adopt = (detail: ProjectDetail) =>
+    dispatch({ type: "applied", scene: detail.scene, revision: detail.revision });
+
+  const applyPreview = (acceptConflicts: boolean) => {
+    if (viewing?.kind !== "proposal" || dirty) return;
+    const { id } = viewing.detail;
+    void decide(async () => {
+      const result = await api.applyProposal(project.id, id, state.revision, acceptConflicts);
       // The scene and revision come from one server read, so they belong together.
-      dispatch({ type: "applied", scene: result.project.scene, revision: result.project.revision });
-      closePreview();
+      adopt(result.project);
+      closeViewing();
     });
   };
 
   const rejectPreview = () => {
-    if (!preview) return;
+    if (viewing?.kind !== "proposal") return;
+    const { id } = viewing.detail;
     void decide(async () => {
-      await api.rejectProposal(project.id, preview.id);
-      closePreview();
+      await api.rejectProposal(project.id, id);
+      closeViewing();
+    });
+  };
+
+  const restore = () => {
+    if (viewing?.kind !== "revision" || dirty) return;
+    const { revision } = viewing.detail;
+    void decide(async () => {
+      adopt(await api.restoreRevision(project.id, revision, state.revision));
+      closeViewing();
     });
   };
 
@@ -224,7 +287,7 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
     if (dirty) return;
     void decide(async () => {
       const result = await api.undoProposal(project.id, proposal.id, state.revision);
-      dispatch({ type: "applied", scene: result.project.scene, revision: result.project.revision });
+      adopt(result.project);
       setSelectedId(null);
     });
   };
@@ -272,57 +335,63 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
 
-  const saveState = saving ? "Saving…" : dirty ? "Unsaved changes" : `Saved · version ${state.revision}`;
+  const saveState = previewing
+    ? "Previewing"
+    : saving
+      ? "Saving…"
+      : dirty
+        ? "Unsaved changes"
+        : `Saved · version ${state.revision}`;
+
+  const plan = (
+    <div className="absolute inset-0">
+      <PlanView
+        scene={scene}
+        frameScene={state.gestureStart ?? scene}
+        readOnly={previewing}
+        ghosts={ghosts}
+        selectedId={selectedId}
+        conflictIds={conflictIds}
+        conflicts={freshness === "current" ? errors : []}
+        snap={snap}
+        dispatch={dispatch}
+        onSelect={selectItem}
+        onShowRoom={() => setLeftTab("room")}
+      />
+    </div>
+  );
+  const threeD = (
+    <div className="absolute inset-0">
+      <RoomView3D scene={scene} selectedId={selectedId} conflictIds={conflictIds}
+        onSelect={selectItem} />
+    </div>
+  );
+
+  const fitPanel = (
+    <FitPanel report={report} freshness={freshness} onRetry={live.retry}
+      onSelect={previewing ? (issue) => setSelectedId(issue.item_ids[0] ?? null) : showIssue} />
+  );
 
   return (
     <div className="flex min-h-dvh flex-col lg:h-dvh">
-      <header className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line bg-sheet px-4 py-2.5">
-        <Link
-          href="/"
-          className="btn"
-          onClick={(event) => {
-            if (dirty && !window.confirm("Leave without saving your changes?")) {
-              event.preventDefault();
-            }
-          }}
-        >
-          ← Rooms
-        </Link>
-        <h1 className="font-display min-w-0 truncate text-lg font-semibold">{project.name}</h1>
-        <p
-          role="status"
-          data-testid="fit-status"
-          className={`rounded-full px-3 py-1 text-xs font-semibold ${TONE_CLASSES[summary.tone]}`}
-        >
-          <span aria-hidden="true" className="me-1.5">
-            {TONE_MARKS[summary.tone]}
-          </span>
-          {summary.text}
-        </p>
+      <StudioHeader
+        name={project.name}
+        status={summary}
+        saveState={saveState}
+        dirty={dirty}
+        canUndo={state.past.length > 0 && !dragging && !previewing}
+        canRedo={state.future.length > 0 && !dragging && !previewing}
+        canSave={dirty && !saving && !previewing}
+        onUndo={() => dispatch({ type: "undo" })}
+        onRedo={() => dispatch({ type: "redo" })}
+        onSave={() => void save()}
+      />
 
-        <div className="ms-auto flex flex-wrap items-center gap-2">
-          <span className="text-xs text-muted" data-testid="save-state">
-            {previewing ? "Previewing" : saveState}
-          </span>
-          <button type="button" className="btn" disabled={!state.past.length || dragging || previewing}
-            title="Undo (Ctrl+Z)" onClick={() => dispatch({ type: "undo" })}>
-            Undo
-          </button>
-          <button type="button" className="btn" disabled={!state.future.length || dragging || previewing}
-            title="Redo (Ctrl+Shift+Z)" onClick={() => dispatch({ type: "redo" })}>
-            Redo
-          </button>
-          <button type="button" className="btn btn-primary" disabled={!dirty || saving || previewing}
-            title="Save (Ctrl+S)" onClick={() => void save()}>
-            Save
-          </button>
-        </div>
-      </header>
-
-      {previewing && (
+      {viewing && (
         <p role="note" className="bg-accent-wash px-4 py-2 text-sm font-medium text-accent">
-          Preview of a suggested change. Your room has not changed, and editing is paused.
-          Dashed outlines show where things were.
+          {viewing.kind === "proposal"
+            ? "Preview of a suggested change. Your room has not changed, and editing is paused. Dashed outlines show where things were."
+            : `Viewing version ${viewing.detail.revision}. Your room has not changed, and editing is paused. Dashed outlines show where things are now.`}
         </p>
       )}
 
@@ -355,38 +424,38 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
         </div>
       )}
 
-      <div className="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[17rem_minmax(0,1fr)_19rem] lg:grid-rows-[minmax(0,1fr)]">
-        <aside className="order-2 overflow-y-auto border-line p-4 lg:order-1 lg:border-e" aria-label="Furniture and room">
+      <div className="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[17rem_minmax(0,1fr)_21rem] lg:grid-rows-[minmax(0,1fr)]">
+        <aside className="order-2 overflow-y-auto border-line bg-sheet p-4 lg:order-1 lg:border-e" aria-label="Furniture and room">
           {previewing && (
             <p className="text-sm text-muted">Close the preview to edit furniture or the room.</p>
           )}
           {/* Hidden, not removed, so half-filled forms survive a preview. */}
           <div hidden={previewing}>
-          <div className="mb-4 grid grid-cols-2 rounded-md bg-wash p-0.5" role="group" aria-label="Edit">
-            {(["furniture", "room"] as const).map((value) => (
-              <button key={value} type="button" className="segment" aria-pressed={tab === value}
-                onClick={() => setTab(value)}>
-                {value === "furniture" ? "Furniture" : "Room"}
-              </button>
-            ))}
-          </div>
-          {/* Both stay mounted, so switching tabs doesn't discard a half-filled form. */}
-          <div hidden={tab !== "furniture"}>
-            <Library unit={scene.display_unit} full={full} onAdd={add} />
-          </div>
-          <div hidden={tab !== "room"}>
-            <RoomPanel scene={editorScene} dispatch={dispatch} />
-          </div>
+            <div className="mb-4 grid grid-cols-2 rounded-md bg-wash p-0.5" role="group" aria-label="Edit">
+              {(["furniture", "room"] as const).map((value) => (
+                <button key={value} type="button" className="segment justify-center"
+                  aria-pressed={leftTab === value} onClick={() => setLeftTab(value)}>
+                  {value === "furniture" ? "Furniture" : "Room"}
+                </button>
+              ))}
+            </div>
+            {/* Both stay mounted, so switching tabs doesn't discard a half-filled form. */}
+            <div hidden={leftTab !== "furniture"}>
+              <Library unit={scene.display_unit} full={full} onAdd={add} />
+            </div>
+            <div hidden={leftTab !== "room"}>
+              <RoomPanel scene={editorScene} dispatch={dispatch} />
+            </div>
           </div>
         </aside>
 
         <main className="order-1 flex min-h-[70dvh] flex-col lg:order-2 lg:min-h-0">
           <div className="flex flex-wrap items-center gap-3 border-b border-line px-3 py-2">
             <div className="inline-flex rounded-md bg-wash p-0.5" role="group" aria-label="View">
-              {(["plan", "split", "3d"] as const).map((mode) => (
-                <button key={mode} type="button" className="segment" aria-pressed={view === mode}
-                  onClick={() => setView(mode)}>
-                  {mode === "plan" ? "Plan" : mode === "3d" ? "3D" : "Split"}
+              {VIEW_MODES.map(({ value, label, Icon }) => (
+                <button key={value} type="button" className="segment" aria-pressed={view === value}
+                  onClick={() => setView(value)}>
+                  <Icon size={14} /> {label}
                 </button>
               ))}
             </div>
@@ -402,128 +471,138 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
               ))}
             </div>
             <label className="flex items-center gap-1.5 text-xs font-medium" title="Hold Alt while dragging to skip snapping">
-              <input type="checkbox" className="accent-(--color-accent)" checked={snap}
-                onChange={(event) => setSnap(event.target.checked)} />
+              <input type="checkbox" checked={snap} onChange={(event) => setSnap(event.target.checked)} />
               Snap
             </label>
           </div>
 
-          <div className={`grid min-h-0 flex-1 ${view === "split" ? "grid-rows-2 xl:grid-cols-2 xl:grid-rows-1" : ""}`}>
-            {view !== "3d" && (
-              <div className="relative min-h-72 border-line xl:border-e">
-                <div className="absolute inset-0">
-                  <PlanView
-                    scene={scene}
-                    frameScene={state.gestureStart ?? scene}
-                    readOnly={previewing}
-                    ghosts={ghosts}
-                    selectedId={selectedId}
-                    conflictIds={conflictIds}
-                    conflicts={freshness === "current" ? errors : []}
-                    snap={snap}
-                    dispatch={dispatch}
-                    onSelect={setSelectedId}
-                    onShowRoom={() => setTab("room")}
-                  />
-                </div>
-              </div>
-            )}
-            {view !== "plan" && (
-              <div className="relative min-h-72">
-                <div className="absolute inset-0">
-                  <RoomView3D scene={scene} selectedId={selectedId} conflictIds={conflictIds}
-                    onSelect={setSelectedId} />
-                </div>
-              </div>
+          <div className="relative min-h-0 flex-1">
+            {view === "split" ? (
+              <SplitPane horizontal={wide} label="Resize plan and 3D view" first={plan} second={threeD} />
+            ) : (
+              <div className="absolute inset-0">{view === "plan" ? plan : threeD}</div>
             )}
           </div>
         </main>
 
-        <aside className="order-3 space-y-6 overflow-y-auto border-line p-4 lg:border-s" aria-label="Details">
-          {preview && (
-            <ProposalReview
-              key={preview.id}
-              proposal={preview}
-              unit={scene.display_unit}
-              busy={deciding}
-              failure={decisionError}
-              applyBlocked={
-                dirty
-                  ? "Save or undo your own changes first. Applying would replace them."
-                  : preview.base_revision !== state.revision
-                    ? "This suggestion was made for an earlier version of the room."
-                    : null
-              }
-              onApply={applyPreview}
-              onReject={rejectPreview}
-              onClose={closePreview}
-            />
-          )}
-          <FitPanel report={report} freshness={freshness} onRetry={retry}
-            onSelect={previewing ? (issue) => setSelectedId(issue.item_ids[0] ?? null) : showIssue} />
-          {!preview && decisionError && (
-            <p role="alert" className="text-sm text-conflict">{decisionError}</p>
-          )}
-          {/* Hidden, not removed, so a finished request is still there after a preview. */}
-          <div hidden={previewing}>
-            <AssistantPanel
-              projectId={project.id}
-              revision={state.revision}
-              blocked={dirty ? "Save or undo your changes first." : null}
-              onSuggestion={() => setSuggestionsVersion((n) => n + 1)}
-              onReview={(id) => review({ id })}
-            />
-          </div>
-          {!preview && (
-            <SuggestionsPanel
-              projectId={project.id}
-              revision={state.revision}
-              version={suggestionsVersion}
-              busy={deciding}
-              undoBlocked={dirty ? "Save or discard your own changes first." : null}
-              onReview={review}
-              onUndo={undoSuggestion}
-            />
-          )}
-          {previewing ? null : selected ? (
-            <Inspector
-              // A new unit starts fresh fields: typed text never changes meaning.
-              key={`${selected.id}:${scene.display_unit}`}
-              item={selected}
-              unit={scene.display_unit}
-              full={full}
-              onChange={(patch) => dispatch({ type: "update", id: selected.id, patch })}
-              onDuplicate={() => duplicate(selected)}
-              onRemove={() => {
-                dispatch({ type: "remove", id: selected.id });
-                setSelectedId(null);
+        <aside className="order-3 flex min-h-0 flex-col border-line bg-sheet lg:border-s" aria-label="Details">
+          {viewing ? (
+            <div className="min-h-0 flex-1 space-y-6 overflow-y-auto p-4">
+              {viewing.kind === "proposal" ? (
+                <ProposalReview
+                  key={viewing.detail.id}
+                  proposal={viewing.detail}
+                  unit={scene.display_unit}
+                  busy={deciding}
+                  failure={decisionError}
+                  applyBlocked={
+                    dirty
+                      ? "Save or undo your own changes first. Applying would replace them."
+                      : viewing.detail.base_revision !== state.revision
+                        ? "This suggestion was made for an earlier version of the room."
+                        : null
+                  }
+                  onApply={applyPreview}
+                  onReject={rejectPreview}
+                  onClose={closeViewing}
+                />
+              ) : (
+                <RevisionReview
+                  key={viewing.detail.revision}
+                  detail={viewing.detail}
+                  busy={deciding}
+                  failure={decisionError}
+                  blocked={dirty ? "Save or undo your own changes first. Restoring would replace them." : null}
+                  onRestore={restore}
+                  onClose={closeViewing}
+                />
+              )}
+              {fitPanel}
+            </div>
+          ) : null}
+          {/* Kept mounted while viewing, so a half-typed request or list survives. */}
+          <div className={viewing ? "hidden" : "flex min-h-0 flex-1 flex-col *:flex-1"}>
+            <Tabs<RightTab>
+              label="Details"
+              value={rightTab}
+              onChange={setRightTab}
+              tabs={[
+                {
+                  value: "fit",
+                  label: "Fit",
+                  badge:
+                    freshness === "current" && errors.length > 0 ? (
+                      <span className="rounded-full bg-conflict-wash px-1.5 text-xs text-conflict">
+                        {errors.length}
+                      </span>
+                    ) : undefined,
+                },
+                { value: "item", label: "Item" },
+                { value: "suggestions", label: "Suggestions" },
+                { value: "history", label: "History" },
+              ]}
+              panels={{
+                fit: fitPanel,
+                item: (
+                  <div className="space-y-6">
+                    {selected ? (
+                      <Inspector
+                        // A new unit starts fresh fields: typed text never changes meaning.
+                        key={`${selected.id}:${scene.display_unit}`}
+                        item={selected}
+                        unit={scene.display_unit}
+                        full={full}
+                        onChange={(patch) => dispatch({ type: "update", id: selected.id, patch })}
+                        onDuplicate={() => duplicate(selected)}
+                        onRemove={() => {
+                          dispatch({ type: "remove", id: selected.id });
+                          setSelectedId(null);
+                        }}
+                      />
+                    ) : (
+                      <p className="text-sm text-muted">
+                        Select a piece of furniture on the plan, in 3D or below to edit it.
+                      </p>
+                    )}
+                    <Inventory items={scene.items} selectedId={selectedId}
+                      conflictIds={conflictIds} onSelect={selectItem} />
+                  </div>
+                ),
+                suggestions: (
+                  <div className="space-y-6">
+                    {decisionError && (
+                      <p role="alert" className="text-sm text-conflict">{decisionError}</p>
+                    )}
+                    <AssistantPanel
+                      projectId={project.id}
+                      revision={state.revision}
+                      blocked={dirty ? "Save or undo your changes first." : null}
+                      onSuggestion={() => setSuggestionsVersion((n) => n + 1)}
+                      onReview={(id) => review({ id })}
+                    />
+                    <SuggestionsPanel
+                      projectId={project.id}
+                      revision={state.revision}
+                      version={suggestionsVersion}
+                      busy={deciding}
+                      undoBlocked={dirty ? "Save or discard your own changes first." : null}
+                      onReview={review}
+                      onUndo={undoSuggestion}
+                    />
+                  </div>
+                ),
+                history: (
+                  <div className="space-y-3">
+                    {decisionError && (
+                      <p role="alert" className="text-sm text-conflict">{decisionError}</p>
+                    )}
+                    <HistoryPanel projectId={project.id} revision={state.revision}
+                      busy={deciding} onView={viewRevision} />
+                  </div>
+                ),
               }}
             />
-          ) : (
-            <p className="text-sm text-muted">Select a piece of furniture to edit its sizes and position.</p>
-          )}
-          {scene.items.length > 0 && (
-            <section aria-labelledby="inventory-title">
-              <h2 id="inventory-title" className="eyebrow mb-2">
-                In this room ({scene.items.length})
-              </h2>
-              <ul className="divide-y divide-line border-y border-line">
-                {scene.items.map((item) => (
-                  <li key={item.id}>
-                    <button type="button"
-                      className="flex w-full cursor-pointer justify-between gap-2 px-1 py-2 text-start text-sm hover:bg-wash aria-pressed:bg-accent-wash"
-                      aria-pressed={item.id === selectedId}
-                      onClick={() => setSelectedId(item.id)}>
-                      <span className="truncate">{item.name}</span>
-                      {conflictIds.has(item.id) && (
-                        <span className="shrink-0 text-xs font-semibold text-conflict">✕ conflict</span>
-                      )}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
+          </div>
         </aside>
       </div>
     </div>

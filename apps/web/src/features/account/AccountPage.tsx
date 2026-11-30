@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 
+import { AppHeader } from "@/components/AppHeader";
 import { api, messageOf } from "@/lib/api";
 
 import { SignInPrompt } from "./SignInPrompt";
@@ -14,11 +14,10 @@ export function AccountPage() {
   const { state, retry } = useSession();
 
   return (
-    <div className="mx-auto max-w-2xl px-5 py-8 sm:px-8 sm:py-12">
-      <Link href="/" className="btn mb-8">
-        ← Your rooms
-      </Link>
-      <h1 className="font-display mb-8 text-3xl font-semibold tracking-tight">Account</h1>
+    <div className="min-h-dvh">
+      <AppHeader email={state.status === "signed-in" ? state.email : undefined} />
+      <main className="mx-auto max-w-2xl px-5 py-10 sm:px-8">
+      <h1 className="font-display mb-8 text-4xl font-medium tracking-[-0.02em]">Account</h1>
 
       {state.status === "loading" && <p className="text-muted">Loading…</p>}
       {state.status === "error" && (
@@ -35,7 +34,7 @@ export function AccountPage() {
       {state.status === "signed-in" && (
         <div className="space-y-10">
           <section aria-labelledby="signed-in-as" className="space-y-3">
-            <h2 id="signed-in-as" className="eyebrow">
+            <h2 id="signed-in-as" className="section-title">
               Signed in as
             </h2>
             <p>{state.email ?? "An account without an email address"}</p>
@@ -46,6 +45,7 @@ export function AccountPage() {
           <DeleteAccount />
         </div>
       )}
+      </main>
     </div>
   );
 }
@@ -72,8 +72,8 @@ function DeleteAccount() {
   };
 
   return (
-    <section aria-labelledby="delete-title" className="rounded-lg border border-conflict p-5">
-      <h2 id="delete-title" className="font-display text-lg font-semibold">
+    <section aria-labelledby="delete-title" className="surface p-5">
+      <h2 id="delete-title" className="text-lg font-semibold">
         Delete your account
       </h2>
       <p className="mt-2 text-sm text-muted">

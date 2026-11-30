@@ -492,7 +492,11 @@ def api_operations(client: TestClient) -> list[tuple[str, str]]:
     return [
         (
             method.upper(),
-            re.sub(r"\{[a-z_]+\}", lambda _: str(uuid.uuid4()), path),
+            re.sub(
+                r"\{[a-z_]+\}",
+                lambda m: "1" if m.group() == "{revision}" else str(uuid.uuid4()),
+                path,
+            ),
         )
         for path, operations in paths.items()
         for method in operations
@@ -504,7 +508,7 @@ def test_every_other_route_requires_sign_in(browser: Callable[..., TestClient]) 
     """Built from the API description, so a new route cannot be forgotten."""
     client = browser()
     operations = api_operations(client)
-    assert len(operations) >= 17
+    assert len(operations) >= 23
 
     for method, path in operations:
         response = client.request(method, path, json={})
@@ -529,16 +533,22 @@ def test_one_user_cannot_reach_anothers_rooms(
     runs = "/api/v1/projects/{project_id}/assistant-runs"
     # Proposal and assistant routes are checked across users in test_proposals.py
     # and test_assistant.py.
+    # History and room management are checked across users in test_history.py.
+    history = "/api/v1/projects/{project_id}/revisions"
     assert sorted(scoped) == [
         "/api/v1/projects/{project_id}",
         runs,
         runs + "/{run_id}",
         runs + "/{run_id}/cancel",
+        "/api/v1/projects/{project_id}/duplicate",
         proposals,
         proposals + "/{proposal_id}",
         proposals + "/{proposal_id}/apply",
         proposals + "/{proposal_id}/reject",
         proposals + "/{proposal_id}/undo",
+        history,
+        history + "/{revision}",
+        history + "/{revision}/restore",
         "/api/v1/projects/{project_id}/scene",
     ]
 

@@ -2,7 +2,7 @@
  * The single in-memory scene with undo history. The 2D plan and the 3D view both
  * render `present`; neither keeps positions of its own.
  */
-import type { DisplayUnit, Item, Obstacle, Opening, Rules, Scene } from "./types";
+import type { DisplayUnit, Item, Obstacle, Opening, Point, Rules, Scene } from "./types";
 
 export const HISTORY_LIMIT = 100;
 
@@ -28,6 +28,8 @@ export type Action =
   | { type: "setObstacles"; obstacles: Obstacle[] }
   | { type: "setRules"; rules: Rules }
   | { type: "setFeaturesConfirmed"; confirmed: boolean }
+  /** New room measurements. Openings and furniture keep their positions. */
+  | { type: "setRoom"; vertices: Point[]; ceiling_height_mm: number }
   | { type: "gestureBegin" }
   | { type: "gestureMove"; id: string; x_mm: number; y_mm: number }
   | { type: "gestureEnd" }
@@ -111,6 +113,16 @@ export function reducer(state: EditorState, action: Action): EditorState {
     }
     case "setOpenings":
       return replace(state, { room: { ...state.present.room, openings: action.openings } });
+    case "setRoom":
+      return replace(state, {
+        room: {
+          ...state.present.room,
+          vertices: action.vertices,
+          ceiling_height_mm: action.ceiling_height_mm,
+          // New measurements need a fresh look at what is in the room.
+          features_confirmed: false,
+        },
+      });
     case "setFeaturesConfirmed":
       return replace(state, {
         room: { ...state.present.room, features_confirmed: action.confirmed },

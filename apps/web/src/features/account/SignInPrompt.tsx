@@ -4,11 +4,11 @@ export function SignInPrompt({ returnTo, notice }: { returnTo: string; notice: s
   return (
     <div className="max-w-md space-y-4">
       {notice && (
-        <p role="alert" className="rounded-md bg-caution-wash p-3 text-sm text-caution">
+        <p role="alert" className="rounded-lg bg-caution-wash p-3 text-sm text-caution">
           {notice}
         </p>
       )}
-      <h2 className="font-display text-xl font-semibold">Sign in to plan your rooms</h2>
+      <h2 className="text-lg font-semibold">Sign in to plan your rooms</h2>
       <p className="text-sm text-muted">
         Your rooms are private to your account. You sign in with a separate sign-in service, so
         RoomFit never sees your password.

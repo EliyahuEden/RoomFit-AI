@@ -1,8 +1,10 @@
 "use client";
 
+import { CautionIcon, CheckIcon, ConflictIcon, PendingIcon } from "@/components/icons";
+import { StatusBadge } from "@/components/StatusBadge";
 import type { Issue, Report } from "@/lib/scene/types";
 
-import { CHECK_LABELS, headline, TONE_CLASSES, TONE_MARKS } from "./status";
+import { CHECK_LABELS, headline } from "./status";
 import type { Freshness } from "./useLiveValidation";
 
 type Props = {
@@ -25,15 +27,12 @@ export function FitPanel({ report, freshness, onRetry, onSelect }: Props) {
 
   return (
     <section aria-labelledby="fit-title" className="space-y-3">
-      <h2 id="fit-title" className="eyebrow">
+      <h2 id="fit-title" className="section-title">
         Fit check
       </h2>
-      <p className={`rounded-md px-3 py-2 text-sm font-semibold ${TONE_CLASSES[summary.tone]}`}>
-        <span aria-hidden="true" className="me-2">
-          {TONE_MARKS[summary.tone]}
-        </span>
+      <StatusBadge tone={summary.tone} size="md">
         {summary.text}
-      </p>
+      </StatusBadge>
 
       {freshness === "unavailable" && (
         <div className="text-xs text-muted">
@@ -46,20 +45,29 @@ export function FitPanel({ report, freshness, onRetry, onSelect }: Props) {
 
       {current && report.issues.length > 0 && (
         <ul className="space-y-1.5" data-testid="issue-list">
-          {report.issues.map((issue, index) => (
-            <li key={`${issue.code}-${index}`}>
-              <button
-                type="button"
-                className={`w-full cursor-pointer rounded-md border-s-4 bg-sheet p-2.5 text-start text-sm transition-colors duration-150 hover:bg-wash ${
-                  issue.severity === "error" ? "border-conflict" : "border-caution"
-                }`}
-                onClick={() => onSelect(issue)}
-              >
-                <span className="eyebrow block">{kindOf(issue)}</span>
-                {issue.message}
-              </button>
-            </li>
-          ))}
+          {report.issues.map((issue, index) => {
+            const error = issue.severity === "error";
+            const Icon = error ? ConflictIcon : CautionIcon;
+            return (
+              <li key={`${issue.code}-${index}`}>
+                <button
+                  type="button"
+                  className="flex w-full cursor-pointer gap-2.5 rounded-lg border border-line bg-sheet p-2.5 text-start text-sm transition-colors duration-150 hover:border-muted hover:bg-wash"
+                  onClick={() => onSelect(issue)}
+                >
+                  <span className={`mt-0.5 shrink-0 ${error ? "text-conflict" : "text-caution"}`}>
+                    <Icon />
+                  </span>
+                  <span>
+                    <span className={`block text-xs font-semibold ${error ? "text-conflict" : "text-caution"}`}>
+                      {kindOf(issue)}
+                    </span>
+                    {issue.message}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
         </ul>
       )}
 
@@ -67,7 +75,10 @@ export function FitPanel({ report, freshness, onRetry, onSelect }: Props) {
         <summary className="cursor-pointer font-semibold">What this check covers</summary>
         <ul className="mt-2 space-y-1">
           {report.checks_performed.map((check) => (
-            <li key={check}>✓ {CHECK_LABELS[check]}</li>
+            <li key={check} className="flex items-center gap-1.5">
+              <span className="text-valid"><CheckIcon size={14} /></span>
+              {CHECK_LABELS[check]}
+            </li>
           ))}
         </ul>
         {report.checks_not_performed.length > 0 && (
@@ -75,9 +86,12 @@ export function FitPanel({ report, freshness, onRetry, onSelect }: Props) {
             <p className="mt-3 font-semibold text-caution">Not checked yet</p>
             <ul className="mt-1 space-y-1.5 text-muted" data-testid="skipped-checks">
               {report.checks_not_performed.map(({ check, reason }) => (
-                <li key={check}>
-                  ○ {CHECK_LABELS[check]}
-                  <span className="block ps-4">{reason}</span>
+                <li key={check} className="flex gap-1.5">
+                  <span className="mt-px shrink-0"><PendingIcon size={14} /></span>
+                  <span>
+                    {CHECK_LABELS[check]}
+                    <span className="block">{reason}</span>
+                  </span>
                 </li>
               ))}
             </ul>

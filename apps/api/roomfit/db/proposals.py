@@ -76,7 +76,7 @@ def create(
     agent_run_id: uuid.UUID | None = None,
 ) -> tuple[Proposal, Project]:
     # Locking the project serialises creation, so the limits cannot be raced past.
-    project = _lock_project(db, owner_id, project_id)
+    project = repository.lock_project(db, owner_id, project_id)
     if project.current_revision != base_revision:
         raise ProposalStale(project.current_revision)
     counts = db.execute(
@@ -144,7 +144,7 @@ def apply(
     expected_revision: int,
     accept_conflicts: bool,
 ) -> Proposal:
-    project = _lock_project(db, owner_id, project_id)
+    project = repository.lock_project(db, owner_id, project_id)
     proposal = _lock_proposal(db, project_id, proposal_id)
 
     if proposal.state == "applied" and proposal.base_revision == expected_revision:
@@ -163,7 +163,7 @@ def apply(
     if errors and not accept_conflicts:
         raise HasConflicts(errors)
 
-    repository.add_revision(db, project, candidate, owner_id)
+    repository.add_revision(db, project, candidate, owner_id, "suggestion")
     proposal.state = "applied"
     proposal.applied_revision = project.current_revision
     proposal.decided_at = datetime.now(UTC)
@@ -174,7 +174,7 @@ def apply(
 def reject(
     db: Session, owner_id: uuid.UUID, project_id: uuid.UUID, proposal_id: uuid.UUID
 ) -> Proposal:
-    _lock_project(db, owner_id, project_id)
+    repository.lock_project(db, owner_id, project_id)
     proposal = _lock_proposal(db, project_id, proposal_id)
     if proposal.state == "rejected":
         db.rollback()
@@ -199,7 +199,7 @@ def undo(
     Only while the applied revision is still the latest: otherwise "undo" would
     silently throw away work saved afterwards.
     """
-    project = _lock_project(db, owner_id, project_id)
+    project = repository.lock_project(db, owner_id, project_id)
     proposal = _lock_proposal(db, project_id, proposal_id)
     if proposal.state == "undone" and proposal.applied_revision == expected_revision:
         db.rollback()
@@ -209,7 +209,8 @@ def undo(
     if not (proposal.applied_revision == expected_revision == project.current_revision):
         raise UndoUnavailable
 
-    repository.add_revision(db, project, scene_at(db, project_id, proposal.base_revision), owner_id)
+    base = scene_at(db, project_id, proposal.base_revision)
+    repository.add_revision(db, project, base, owner_id, "undo")
     proposal.state = "undone"
     proposal.decided_at = datetime.now(UTC)
     db.commit()
@@ -221,20 +222,6 @@ _OPERATIONS: TypeAdapter[list[Operation]] = TypeAdapter(list[Operation])
 
 def stored_operations(proposal: Proposal) -> list[Operation]:
     return _OPERATIONS.validate_python(proposal.operations)
-
-
-def _lock_project(db: Session, owner_id: uuid.UUID, project_id: uuid.UUID) -> Project:
-    """Row lock held until commit. Saves update this row, so they wait too."""
-    query = (
-        select(Project)
-        .where(Project.id == project_id, Project.owner_id == owner_id)
-        .with_for_update()
-        .execution_options(populate_existing=True)
-    )
-    project = db.scalars(query).first()
-    if project is None:
-        raise repository.ProjectNotFound
-    return project
 
 
 def _lock_proposal(db: Session, project_id: uuid.UUID, proposal_id: uuid.UUID) -> Proposal:

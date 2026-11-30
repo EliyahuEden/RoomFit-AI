@@ -13,7 +13,9 @@ export const CHECK_LABELS: Record<CheckName, string> = {
   windows_and_fixed_obstacles: "All doors, windows and fixed obstacles entered",
 };
 
-export type Tone = "conflict" | "caution" | "ok" | "neutral";
+import type { Tone } from "@/components/StatusBadge";
+
+export type { Tone };
 
 /** One headline for the report. It never claims more than the checks support. */
 export function headline(report: Report, freshness: Freshness): { text: string; tone: Tone } {
@@ -35,16 +37,3 @@ export function headline(report: Report, freshness: Freshness): { text: string; 
   }
 }
 
-export const TONE_CLASSES: Record<Tone, string> = {
-  conflict: "bg-conflict-wash text-conflict",
-  caution: "bg-caution-wash text-caution",
-  ok: "bg-accent-wash text-accent",
-  neutral: "bg-wash text-muted",
-};
-
-export const TONE_MARKS: Record<Tone, string> = {
-  conflict: "✕",
-  caution: "!",
-  ok: "✓",
-  neutral: "…",
-};

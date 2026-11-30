@@ -1,6 +1,10 @@
 import type { components } from "./api-types";
 import type { ProjectDetail, ProjectSummary, Report, Scene, Template } from "./scene/types";
 
+export type ProjectCard = components["schemas"]["ProjectCard"];
+export type RevisionSummary = components["schemas"]["RevisionSummary"];
+export type RevisionDetail = components["schemas"]["RevisionDetail"];
+
 export type Me = components["schemas"]["Me"];
 type SignedOut = components["schemas"]["SignedOut"];
 export type Change = components["schemas"]["Change"];
@@ -73,7 +77,25 @@ export const api = {
   deleteAccount: () =>
     request<void>("/v1/account", json("DELETE", { confirm: "delete my account" })),
   templates: () => request<Template[]>("/v1/furniture-templates"),
-  projects: () => request<ProjectSummary[]>("/v1/projects"),
+  projects: () => request<ProjectCard[]>("/v1/projects"),
+  renameProject: (id: string, name: string) =>
+    request<ProjectSummary>(`/v1/projects/${encodeURIComponent(id)}`, json("PATCH", { name })),
+  deleteProject: (id: string) =>
+    request<void>(`/v1/projects/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  duplicateProject: (id: string, name: string) =>
+    request<ProjectDetail>(
+      `/v1/projects/${encodeURIComponent(id)}/duplicate`,
+      json("POST", { name }),
+    ),
+  revisions: (id: string) =>
+    request<RevisionSummary[]>(`/v1/projects/${encodeURIComponent(id)}/revisions`),
+  revision: (id: string, revision: number) =>
+    request<RevisionDetail>(`/v1/projects/${encodeURIComponent(id)}/revisions/${revision}`),
+  restoreRevision: (id: string, revision: number, expectedRevision: number) =>
+    request<ProjectDetail>(
+      `/v1/projects/${encodeURIComponent(id)}/revisions/${revision}/restore`,
+      json("POST", { expected_revision: expectedRevision }),
+    ),
   project: (id: string) => request<ProjectDetail>(`/v1/projects/${encodeURIComponent(id)}`),
   createProject: (name: string, scene: Scene) =>
     request<ProjectDetail>("/v1/projects", json("POST", { name, scene })),
