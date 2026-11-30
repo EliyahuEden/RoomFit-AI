@@ -3,6 +3,20 @@ import type { ProjectDetail, ProjectSummary, Report, Scene, Template } from "./s
 
 export type Me = components["schemas"]["Me"];
 type SignedOut = components["schemas"]["SignedOut"];
+export type Change = components["schemas"]["Change"];
+export type ProposalSummary = components["schemas"]["ProposalSummary"];
+export type ProposalDetail = components["schemas"]["ProposalDetail"];
+export type DecisionResult = components["schemas"]["DecisionResult"];
+export type AssistantInfo = components["schemas"]["AssistantInfo"];
+export type AssistantRun = components["schemas"]["AssistantRun"];
+
+const runPath = (projectId: string, runId?: string) =>
+  `/v1/projects/${encodeURIComponent(projectId)}/assistant-runs` +
+  (runId ? `/${encodeURIComponent(runId)}` : "");
+
+const proposalPath = (projectId: string, proposalId?: string) =>
+  `/v1/projects/${encodeURIComponent(projectId)}/proposals` +
+  (proposalId ? `/${encodeURIComponent(proposalId)}` : "");
 
 export class ApiError extends Error {
   constructor(
@@ -68,6 +82,31 @@ export const api = {
       `/v1/projects/${encodeURIComponent(id)}/scene`,
       json("PUT", { expected_revision: expectedRevision, scene }),
     ),
+  proposals: (projectId: string) => request<ProposalSummary[]>(proposalPath(projectId)),
+  proposal: (projectId: string, id: string) =>
+    request<ProposalDetail>(proposalPath(projectId, id)),
+  applyProposal: (projectId: string, id: string, expectedRevision: number, accept: boolean) =>
+    request<DecisionResult>(
+      `${proposalPath(projectId, id)}/apply`,
+      json("POST", { expected_revision: expectedRevision, accept_conflicts: accept }),
+    ),
+  rejectProposal: (projectId: string, id: string) =>
+    request<DecisionResult>(`${proposalPath(projectId, id)}/reject`, { method: "POST" }),
+  undoProposal: (projectId: string, id: string, expectedRevision: number) =>
+    request<DecisionResult>(
+      `${proposalPath(projectId, id)}/undo`,
+      json("POST", { expected_revision: expectedRevision }),
+    ),
+  assistant: () => request<AssistantInfo>("/v1/assistant"),
+  startAssistantRun: (projectId: string, baseRevision: number, text: string) =>
+    request<AssistantRun>(
+      runPath(projectId),
+      json("POST", { base_revision: baseRevision, request: text }),
+    ),
+  assistantRun: (projectId: string, runId: string) =>
+    request<AssistantRun>(runPath(projectId, runId)),
+  cancelAssistantRun: (projectId: string, runId: string) =>
+    request<AssistantRun>(`${runPath(projectId, runId)}/cancel`, { method: "POST" }),
   validate: (scene: Scene, signal: AbortSignal) =>
     request<Report>("/v1/validate", json("POST", scene, signal)),
 };

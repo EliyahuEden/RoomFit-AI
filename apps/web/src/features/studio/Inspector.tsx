@@ -30,6 +30,17 @@ export function Inspector({ item, unit, full, onChange, onDuplicate, onRemove }:
       </h2>
       <TextField label="Name" value={item.name} onCommit={(name) => onChange({ name })} />
 
+      <label className="flex items-start gap-2 text-sm">
+        <input type="checkbox" className="mt-1 accent-(--color-accent)" checked={item.locked}
+          onChange={(event) => onChange({ locked: event.target.checked })} />
+        <span>
+          Keep as is in suggestions
+          <span className="block text-xs text-muted">
+            Suggested changes can’t move, turn, resize or remove it. You still can.
+          </span>
+        </span>
+      </label>
+
       <div className="grid grid-cols-3 gap-1.5">
         <LengthField label="Width" unit={unit} range={LIMITS.footprint} valueMm={item.width_mm}
           onCommit={(width_mm) => onChange({ width_mm })} />

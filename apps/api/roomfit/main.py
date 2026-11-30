@@ -1,4 +1,7 @@
 import logging
+from collections.abc import AsyncIterator
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import asynccontextmanager
 
 import httpx2
 from fastapi import FastAPI, Request
@@ -7,15 +10,17 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.exc import OperationalError
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from roomfit.api import auth_routes
+from roomfit.agent.factory import build_provider, why_disabled
+from roomfit.api import assistant_routes, auth_routes, proposal_routes
 from roomfit.api.limits import BodyLimitMiddleware
 from roomfit.api.routes import router
 from roomfit.api.security import RedactAuthQuery, SameOriginMiddleware
 from roomfit.auth import NotSignedIn
 from roomfit.config import Settings, get_settings, production_problems, serves_the_public
-from roomfit.db import repository
+from roomfit.db import agent_runs, budget, proposals, repository
 from roomfit.db.session import make_engine, make_session_factory
 from roomfit.oidc import OIDCClient
+from roomfit.proposals.operations import InvalidOperation
 
 logger = logging.getLogger("roomfit")
 
@@ -30,7 +35,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     # Interactive API docs are a development aid only.
     docs = not public
+
+    @asynccontextmanager
+    async def lifespan(running: FastAPI) -> AsyncIterator[None]:
+        yield
+        running.state.agent_executor.shutdown(wait=False, cancel_futures=True)
+
     app = FastAPI(
+        lifespan=lifespan,
         title="RoomFit API",
         version="0.2.0",
         docs_url="/docs" if docs else None,
@@ -46,6 +58,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         settings.oidc_client_secret.get_secret_value(),
         httpx2.Client(timeout=10, follow_redirects=False),
     )
+    app.state.model_provider = build_provider(settings)
+    if app.state.model_provider is None:
+        logger.info("assistant disabled: %s", why_disabled(settings))
+    app.state.agent_executor = ThreadPoolExecutor(max_workers=4, thread_name_prefix="assistant")
     access_log = logging.getLogger("uvicorn.access")
     if not any(isinstance(f, RedactAuthQuery) for f in access_log.filters):
         access_log.addFilter(RedactAuthQuery())
@@ -55,6 +71,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.allowed_hosts)
     app.include_router(router)
     app.include_router(auth_routes.router)
+    app.include_router(proposal_routes.router)
+    app.include_router(assistant_routes.router)
     _add_error_handlers(app)
     return app
 
@@ -94,6 +112,68 @@ def _add_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(repository.ProjectLimitReached)
     async def too_many(_: Request, __: repository.ProjectLimitReached) -> JSONResponse:
         return _error(409, "project_limit", "You have reached the limit on saved rooms.")
+
+    @app.exception_handler(InvalidOperation)
+    async def bad_operation(_: Request, exc: InvalidOperation) -> JSONResponse:
+        return _error(422, "invalid_operation", str(exc))
+
+    @app.exception_handler(proposals.ProposalNotFound)
+    async def no_proposal(_: Request, __: proposals.ProposalNotFound) -> JSONResponse:
+        return _error(404, "proposal_not_found", "That suggestion does not exist.")
+
+    @app.exception_handler(proposals.ProposalStale)
+    async def stale_proposal(_: Request, exc: proposals.ProposalStale) -> JSONResponse:
+        return _error(
+            409,
+            "proposal_stale",
+            "The room has changed since this suggestion was made. Nothing was changed.",
+            current_revision=exc.current_revision,
+        )
+
+    @app.exception_handler(proposals.ProposalClosed)
+    async def closed(_: Request, __: proposals.ProposalClosed) -> JSONResponse:
+        return _error(409, "proposal_closed", "This suggestion has already been decided.")
+
+    @app.exception_handler(proposals.HasConflicts)
+    async def conflicts(_: Request, exc: proposals.HasConflicts) -> JSONResponse:
+        noun = "conflict" if exc.count == 1 else "conflicts"
+        return _error(
+            409,
+            "has_conflicts",
+            f"The result would still have {exc.count} {noun}. Accept that to apply it.",
+        )
+
+    @app.exception_handler(proposals.UndoUnavailable)
+    async def no_undo(_: Request, __: proposals.UndoUnavailable) -> JSONResponse:
+        return _error(
+            409,
+            "undo_unavailable",
+            "The room has been saved since this change, so undoing it would lose that work.",
+        )
+
+    @app.exception_handler(proposals.TooManyProposals)
+    async def too_many_proposals(_: Request, __: proposals.TooManyProposals) -> JSONResponse:
+        return _error(409, "proposal_limit", "This room has too many suggestions waiting.")
+
+    @app.exception_handler(assistant_routes.AssistantDisabled)
+    async def disabled(_: Request, __: assistant_routes.AssistantDisabled) -> JSONResponse:
+        return _error(409, "assistant_disabled", "The assistant is not enabled on this server.")
+
+    @app.exception_handler(agent_runs.RunNotFound)
+    async def no_run(_: Request, __: agent_runs.RunNotFound) -> JSONResponse:
+        return _error(404, "run_not_found", "That assistant request does not exist.")
+
+    @app.exception_handler(agent_runs.RunAlreadyActive)
+    async def busy(_: Request, __: agent_runs.RunAlreadyActive) -> JSONResponse:
+        return _error(409, "run_active", "The assistant is already working on a request.")
+
+    @app.exception_handler(budget.QuotaExceeded)
+    async def over_quota(_: Request, __: budget.QuotaExceeded) -> JSONResponse:
+        return _error(
+            429,
+            "quota_exceeded",
+            "You've reached today's assistant limit. It resets at midnight UTC.",
+        )
 
     @app.exception_handler(OperationalError)
     async def database_down(_: Request, exc: OperationalError) -> JSONResponse:

@@ -1,4 +1,5 @@
 /** Doors, windows, obstacles and access zones on the floor plan. */
+import type { Ghost } from "@/features/proposals/describe";
 import { zonesOf } from "@/lib/scene/access";
 import { footprint, type Corner } from "@/lib/scene/footprint";
 import { doorGeometry, onWall, wallInfos, type WallInfo } from "@/lib/scene/openings";
@@ -135,6 +136,27 @@ export function Obstacles({
         );
       })}
     </>
+  );
+}
+
+/** Old outlines, drawn above the furniture so they stay visible, with the way each went. */
+export function Ghosts({ ghosts, px }: { ghosts: Ghost[]; px: number }) {
+  return (
+    <g className="pointer-events-none">
+      {ghosts.map(({ before, after }) => (
+        <g key={before.id} data-testid="ghost">
+          <polygon points={points(footprint(before))} className="fill-none stroke-accent"
+            strokeWidth={1.75} strokeDasharray="7 5" />
+          {after && (before.x_mm !== after.x_mm || before.y_mm !== after.y_mm) && (
+            <>
+              <line x1={before.x_mm} y1={before.y_mm} x2={after.x_mm} y2={after.y_mm}
+                className="stroke-accent" strokeWidth={1.75} />
+              <circle cx={after.x_mm} cy={after.y_mm} r={px * 4} className="fill-accent" />
+            </>
+          )}
+        </g>
+      ))}
+    </g>
   );
 }
 

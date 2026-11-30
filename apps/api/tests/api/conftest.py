@@ -88,7 +88,7 @@ def client(make_client: Callable[..., TestClient]) -> TestClient:
 def scene(*items: dict, unit: str = "cm") -> dict:
     corners = [(0, 0), (4000, 0), (4000, 3000), (0, 3000)]
     return {
-        "schema_version": 2,
+        "schema_version": 3,
         "display_unit": unit,
         "room": {
             "vertices": [{"x_mm": x, "y_mm": y} for x, y in corners],
@@ -116,6 +116,7 @@ def desk(item_id: str = "desk", **overrides: object) -> dict:
         "dimension_source": "user_confirmed",
         "elevation_mm": 0,
         "access": [],
+        "locked": False,
         **overrides,
     }
 

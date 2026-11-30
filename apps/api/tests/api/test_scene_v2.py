@@ -20,7 +20,8 @@ def version_1_document() -> dict:
     document["schema_version"] = 1
     del document["obstacles"], document["rules"]
     del document["room"]["openings"], document["room"]["features_confirmed"]
-    del document["items"][0]["elevation_mm"], document["items"][0]["access"]
+    for key in ("elevation_mm", "access", "locked"):
+        del document["items"][0][key]
     return document
 
 
@@ -46,7 +47,7 @@ def test_a_stored_version_1_room_opens_upgraded_without_being_rewritten(
 
     assert response.status_code == 200, response.text
     loaded = response.json()
-    assert loaded["scene"]["schema_version"] == 2
+    assert loaded["scene"]["schema_version"] == 3
     assert loaded["scene"]["items"][0]["x_mm"] == old["items"][0]["x_mm"]
     assert loaded["scene"]["room"]["features_confirmed"] is False
     assert loaded["report"]["status"] == "partially_verified"
@@ -65,7 +66,7 @@ def test_saving_an_upgraded_room_adds_a_version_2_revision(client: TestClient) -
     assert response.status_code == 200, response.text
     documents = stored_documents(client, project_id)
     assert documents[1] == old
-    assert documents[2]["schema_version"] == 2
+    assert documents[2]["schema_version"] == 3
 
 
 def test_clients_must_send_the_current_schema(client: TestClient) -> None:

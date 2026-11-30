@@ -101,7 +101,7 @@ export function RoomForm() {
     setFailure(null);
     try {
       const project = await api.createProject(name.trim(), {
-        schema_version: 2,
+        schema_version: 3,
         display_unit: unit,
         room: {
           vertices: outline,

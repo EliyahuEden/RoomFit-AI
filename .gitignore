@@ -18,6 +18,9 @@ test-results/
 apps/web/e2e/.auth/
 playwright-report/
 
+# Evaluation reports from real model runs
+apps/api/evals/results/
+
 # Secrets and local settings
 .env
 .env.*

@@ -22,6 +22,7 @@ const item = (id: string, patch: Partial<Item> = {}): Item => ({
   dimension_source: "user_confirmed",
   elevation_mm: 0,
   access: [],
+  locked: false,
   ...patch,
 });
 
@@ -33,7 +34,7 @@ const emptyRoom = (vertices = rectangle(4000, 3000)) => ({
 });
 
 const scene = (...items: Item[]): Scene => ({
-  schema_version: 2,
+  schema_version: 3,
   display_unit: "cm",
   room: emptyRoom(),
   items,

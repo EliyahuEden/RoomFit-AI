@@ -5,11 +5,12 @@ Know what fits. Make your space work.
 Plan real furniture in a measured room, in 2D and 3D, with a deterministic
 geometry engine deciding what fits.
 
-> **Status: Milestones A, B and E0, local development only.** Sign-in works
-> against a **local test provider**; no real provider is connected and nothing is
-> deployed. There are **no AI features** yet. The fit engine uses simplified
-> models. See [what it assumes](docs/02-architecture.md#modelling-decisions) and
-> the [milestone status](docs/04-milestone-status.md).
+> **Status: local development only.** Milestones A, B and E0 are done. Milestone
+> C is built but **its AI path has never run against a real model**, and the
+> assistant is **off by default**. There is no layout generator yet. The fit
+> engine uses simplified models: see [what it
+> assumes](docs/02-architecture.md#modelling-decisions) and the [milestone
+> status](docs/04-milestone-status.md).
 
 ## Run it locally
 
@@ -66,6 +67,43 @@ account, sign in with it once, then run:
 
 ```powershell
 apps/api/.venv/Scripts/python scripts/claim_dev_rooms.py --email ana@example.test
+```
+
+### Trying suggested changes
+
+The assistant is off by default. To try the review, apply, reject and undo screens with a
+suggestion **written by hand**, sign in once, then run:
+
+```powershell
+apps/api/.venv/Scripts/python scripts/example_suggestion.py --email ana@example.test
+```
+
+It creates a new room and prints its address.
+
+### The assistant (off by default)
+
+**Turning it on spends money and sends room data to the model provider.** It
+needs all three of `ROOMFIT_LLM_PROVIDER=anthropic`, `ROOMFIT_LLM_API_KEY` and
+`ROOMFIT_LLM_MONTHLY_COST_CAP_USD` above zero. Set them as environment variables
+for the API process and never commit the key. Only `ROOMFIT_LLM_*` is read: the
+machine's own `ANTHROPIC_*` credentials and base URL are ignored, and the
+assistant stays off if `ANTHROPIC_CUSTOM_HEADERS` is set. Other limits are in
+[.env.example](.env.example).
+
+The app's cap is an estimate based on a price table dated in
+`roomfit/agent/pricing.py`. Also set a spending limit in the provider's console.
+
+**Evaluating it.** In `apps/api`, this replays hand-written solutions. It is free
+and tests the harness only, **not any model**:
+
+```powershell
+.venv/Scripts/python -m evals.run
+```
+
+This calls a **real, paid** model and stops at the amount given:
+
+```powershell
+.venv/Scripts/python -m evals.run --live --max-cost-usd 3.00
 ```
 
 ### Using a hosted provider
@@ -127,3 +165,4 @@ CI fails if either generated file is stale.
 2. [Architecture](docs/02-architecture.md): structure, database, AI agent and geometry design
 3. [Plan and risks](docs/03-plan-and-risks.md): phases, risk assessment, first milestone
 4. [Milestone status](docs/04-milestone-status.md): implemented, verified, incomplete, blocked
+5. [Milestones C and D plan](docs/05-milestones-c-d-plan.md): evidence, decisions, risks, increments

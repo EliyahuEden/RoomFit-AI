@@ -27,9 +27,19 @@ def upgrade_document(document: dict[str, Any]) -> dict[str, Any]:
     if version == 1:
         result = _from_v1(result)
         version = 2
+    if version == 2:
+        result = _from_v2(result)
+        version = 3
     if version != SCHEMA_VERSION:
         raise UnknownSchemaVersion(f"Unsupported scene schema version: {version!r}")
     return result
+
+
+def _from_v2(document: dict[str, Any]) -> dict[str, Any]:
+    document["schema_version"] = 3
+    for item in document["items"]:
+        item["locked"] = False
+    return document
 
 
 def _from_v1(document: dict[str, Any]) -> dict[str, Any]:

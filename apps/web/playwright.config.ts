@@ -10,6 +10,8 @@ import { defineConfig, devices } from "@playwright/test";
 
 const API_PORT = 8110;
 const WEB_PORT = 3110;
+// A local stand-in for the model API. No real model is ever called by these tests.
+const STUB_MODEL_PORT = 8111;
 const root = fileURLToPath(new URL("../..", import.meta.url));
 
 const venvPython = `${root}apps/api/.venv/${process.platform === "win32" ? "Scripts/python.exe" : "bin/python"}`;
@@ -44,11 +46,26 @@ export default defineConfig({
   ],
   webServer: [
     {
+      command: `"${python}" -m tests.agent.stub_server ${STUB_MODEL_PORT}`,
+      cwd: `${root}apps/api`,
+      url: `http://127.0.0.1:${STUB_MODEL_PORT}`,
+      reuseExistingServer: false,
+    },
+    {
       command: `"${python}" "${root}scripts/reset_e2e_db.py" && "${python}" -m uvicorn roomfit.main:create_app --factory --app-dir "${root}apps/api" --host 127.0.0.1 --port ${API_PORT}`,
       url: `http://127.0.0.1:${API_PORT}/api/health`,
       reuseExistingServer: false,
       env: {
         ROOMFIT_ENV: "test",
+        // The real model client, pointed at the stub. The key is fake. Every
+        // value is set here so nothing from the machine's own setup is used.
+        ROOMFIT_LLM_PROVIDER: "anthropic",
+        ROOMFIT_LLM_API_KEY: "stub-key-not-a-real-credential",
+        ROOMFIT_LLM_BASE_URL: `http://127.0.0.1:${STUB_MODEL_PORT}`,
+        ROOMFIT_LLM_MODEL: "claude-opus-5-5",
+        ROOMFIT_LLM_MONTHLY_COST_CAP_USD: "100",
+        ROOMFIT_LLM_USER_DAILY_COST_CAP_USD: "100",
+        ROOMFIT_LLM_USER_DAILY_RUNS: "200",
         ROOMFIT_PUBLIC_URL: `http://localhost:${WEB_PORT}`,
         ROOMFIT_DATABASE_URL:
           process.env.ROOMFIT_E2E_DATABASE_URL ??

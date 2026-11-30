@@ -28,6 +28,254 @@
         "title": "AccessRequirement",
         "type": "object"
       },
+      "AddItem": {
+        "additionalProperties": false,
+        "properties": {
+          "item": {
+            "$ref": "#/components/schemas/NewItem"
+          },
+          "op": {
+            "const": "add_item",
+            "title": "Op",
+            "type": "string"
+          }
+        },
+        "required": [
+          "op",
+          "item"
+        ],
+        "title": "AddItem",
+        "type": "object"
+      },
+      "ApplyRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "accept_conflicts": {
+            "default": false,
+            "title": "Accept Conflicts",
+            "type": "boolean"
+          },
+          "expected_revision": {
+            "maximum": 2000000000.0,
+            "minimum": 1.0,
+            "title": "Expected Revision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "expected_revision"
+        ],
+        "title": "ApplyRequest",
+        "type": "object"
+      },
+      "AssistantInfo": {
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "max_request_chars": {
+            "title": "Max Request Chars",
+            "type": "integer"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "runs_left_today": {
+            "title": "Runs Left Today",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "enabled",
+          "model",
+          "runs_left_today",
+          "max_request_chars"
+        ],
+        "title": "AssistantInfo",
+        "type": "object"
+      },
+      "AssistantRun": {
+        "properties": {
+          "cost_microusd": {
+            "title": "Cost Microusd",
+            "type": "integer"
+          },
+          "failure_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failure Code"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "input_tokens": {
+            "title": "Input Tokens",
+            "type": "integer"
+          },
+          "latency_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latency Ms"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "model_calls": {
+            "title": "Model Calls",
+            "type": "integer"
+          },
+          "output_tokens": {
+            "title": "Output Tokens",
+            "type": "integer"
+          },
+          "proposal_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proposal Id"
+          },
+          "reply": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reply"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/RunStep"
+            },
+            "title": "Steps",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "failure_code",
+          "message",
+          "reply",
+          "proposal_id",
+          "model",
+          "steps",
+          "model_calls",
+          "input_tokens",
+          "output_tokens",
+          "cost_microusd",
+          "latency_ms"
+        ],
+        "title": "AssistantRun",
+        "type": "object"
+      },
+      "Change": {
+        "properties": {
+          "after": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FurnitureItem"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "before": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FurnitureItem"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "item_id": {
+            "title": "Item Id",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ChangeKind"
+          },
+          "loses_confirmation": {
+            "default": false,
+            "title": "Loses Confirmation",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "item_id",
+          "name",
+          "before",
+          "after",
+          "loses_confirmation"
+        ],
+        "title": "Change",
+        "type": "object"
+      },
+      "ChangeKind": {
+        "enum": [
+          "added",
+          "removed",
+          "moved",
+          "resized"
+        ],
+        "title": "ChangeKind",
+        "type": "string"
+      },
       "Check": {
         "enum": [
           "item_overlap",
@@ -60,6 +308,77 @@
           "scene"
         ],
         "title": "CreateProjectRequest",
+        "type": "object"
+      },
+      "CreateProposalRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "base_revision": {
+            "maximum": 2000000000.0,
+            "minimum": 1.0,
+            "title": "Base Revision",
+            "type": "integer"
+          },
+          "operations": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "add_item": "#/components/schemas/AddItem",
+                  "move_item": "#/components/schemas/MoveItem",
+                  "remove_item": "#/components/schemas/RemoveItem",
+                  "set_dimensions": "#/components/schemas/SetDimensions"
+                },
+                "propertyName": "op"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/MoveItem"
+                },
+                {
+                  "$ref": "#/components/schemas/AddItem"
+                },
+                {
+                  "$ref": "#/components/schemas/RemoveItem"
+                },
+                {
+                  "$ref": "#/components/schemas/SetDimensions"
+                }
+              ]
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Operations",
+            "type": "array"
+          },
+          "title": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "base_revision",
+          "title",
+          "operations"
+        ],
+        "title": "CreateProposalRequest",
+        "type": "object"
+      },
+      "DecisionResult": {
+        "properties": {
+          "project": {
+            "$ref": "#/components/schemas/ProjectDetail"
+          },
+          "proposal": {
+            "$ref": "#/components/schemas/ProposalSummary"
+          }
+        },
+        "required": [
+          "proposal",
+          "project"
+        ],
+        "title": "DecisionResult",
         "type": "object"
       },
       "DeleteAccountRequest": {
@@ -287,6 +606,10 @@
           "kind": {
             "$ref": "#/components/schemas/ItemKind"
           },
+          "locked": {
+            "title": "Locked",
+            "type": "boolean"
+          },
           "name": {
             "maxLength": 80,
             "minLength": 1,
@@ -332,7 +655,8 @@
           "y_mm",
           "rotation_deg",
           "dimension_source",
-          "access"
+          "access",
+          "locked"
         ],
         "title": "FurnitureItem",
         "type": "object"
@@ -463,6 +787,137 @@
           "email"
         ],
         "title": "Me",
+        "type": "object"
+      },
+      "MoveItem": {
+        "additionalProperties": false,
+        "properties": {
+          "item_id": {
+            "pattern": "^[A-Za-z0-9_-]{1,64}$",
+            "title": "Item Id",
+            "type": "string"
+          },
+          "op": {
+            "const": "move_item",
+            "title": "Op",
+            "type": "string"
+          },
+          "rotation_deg": {
+            "maximum": 359.0,
+            "minimum": 0.0,
+            "title": "Rotation Deg",
+            "type": "integer"
+          },
+          "x_mm": {
+            "maximum": 200000.0,
+            "minimum": -100000.0,
+            "multipleOf": 0.5,
+            "title": "X Mm",
+            "type": "number"
+          },
+          "y_mm": {
+            "maximum": 200000.0,
+            "minimum": -100000.0,
+            "multipleOf": 0.5,
+            "title": "Y Mm",
+            "type": "number"
+          }
+        },
+        "required": [
+          "op",
+          "item_id",
+          "x_mm",
+          "y_mm",
+          "rotation_deg"
+        ],
+        "title": "MoveItem",
+        "type": "object"
+      },
+      "NewItem": {
+        "additionalProperties": false,
+        "description": "A new piece of furniture. There is deliberately no dimension_source.",
+        "properties": {
+          "access": {
+            "items": {
+              "$ref": "#/components/schemas/AccessRequirement"
+            },
+            "maxItems": 6,
+            "title": "Access",
+            "type": "array"
+          },
+          "depth_mm": {
+            "maximum": 20000.0,
+            "minimum": 10.0,
+            "title": "Depth Mm",
+            "type": "integer"
+          },
+          "elevation_mm": {
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "Elevation Mm",
+            "type": "integer"
+          },
+          "height_mm": {
+            "maximum": 10000.0,
+            "minimum": 10.0,
+            "title": "Height Mm",
+            "type": "integer"
+          },
+          "id": {
+            "pattern": "^[A-Za-z0-9_-]{1,64}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ItemKind"
+          },
+          "name": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "rotation_deg": {
+            "maximum": 359.0,
+            "minimum": 0.0,
+            "title": "Rotation Deg",
+            "type": "integer"
+          },
+          "width_mm": {
+            "maximum": 20000.0,
+            "minimum": 10.0,
+            "title": "Width Mm",
+            "type": "integer"
+          },
+          "x_mm": {
+            "maximum": 200000.0,
+            "minimum": -100000.0,
+            "multipleOf": 0.5,
+            "title": "X Mm",
+            "type": "number"
+          },
+          "y_mm": {
+            "maximum": 200000.0,
+            "minimum": -100000.0,
+            "multipleOf": 0.5,
+            "title": "Y Mm",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "width_mm",
+          "depth_mm",
+          "height_mm",
+          "elevation_mm",
+          "x_mm",
+          "y_mm",
+          "rotation_deg",
+          "access"
+        ],
+        "title": "NewItem",
         "type": "object"
       },
       "Obstacle": {
@@ -644,6 +1099,200 @@
         "title": "ProjectSummary",
         "type": "object"
       },
+      "ProposalDetail": {
+        "properties": {
+          "applied_revision": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Applied Revision"
+          },
+          "base_report": {
+            "$ref": "#/components/schemas/ValidationReport"
+          },
+          "base_revision": {
+            "title": "Base Revision",
+            "type": "integer"
+          },
+          "can_undo": {
+            "title": "Can Undo",
+            "type": "boolean"
+          },
+          "candidate_report": {
+            "$ref": "#/components/schemas/ValidationReport"
+          },
+          "candidate_scene": {
+            "$ref": "#/components/schemas/SceneDocument"
+          },
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/Change"
+            },
+            "title": "Changes",
+            "type": "array"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "introduced": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationIssue"
+            },
+            "title": "Introduced",
+            "type": "array"
+          },
+          "notes": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "object"
+          },
+          "resolved": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationIssue"
+            },
+            "title": "Resolved",
+            "type": "array"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "stale": {
+            "title": "Stale",
+            "type": "boolean"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "source",
+          "state",
+          "base_revision",
+          "applied_revision",
+          "created_at",
+          "decided_at",
+          "stale",
+          "can_undo",
+          "changes",
+          "notes",
+          "candidate_scene",
+          "candidate_report",
+          "base_report",
+          "introduced",
+          "resolved"
+        ],
+        "title": "ProposalDetail",
+        "type": "object"
+      },
+      "ProposalSummary": {
+        "properties": {
+          "applied_revision": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Applied Revision"
+          },
+          "base_revision": {
+            "title": "Base Revision",
+            "type": "integer"
+          },
+          "can_undo": {
+            "title": "Can Undo",
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "stale": {
+            "title": "Stale",
+            "type": "boolean"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "source",
+          "state",
+          "base_revision",
+          "applied_revision",
+          "created_at",
+          "decided_at",
+          "stale",
+          "can_undo"
+        ],
+        "title": "ProposalSummary",
+        "type": "object"
+      },
       "RegionPoint": {
         "properties": {
           "x_mm": {
@@ -660,6 +1309,27 @@
           "y_mm"
         ],
         "title": "RegionPoint",
+        "type": "object"
+      },
+      "RemoveItem": {
+        "additionalProperties": false,
+        "properties": {
+          "item_id": {
+            "pattern": "^[A-Za-z0-9_-]{1,64}$",
+            "title": "Item Id",
+            "type": "string"
+          },
+          "op": {
+            "const": "remove_item",
+            "title": "Op",
+            "type": "string"
+          }
+        },
+        "required": [
+          "op",
+          "item_id"
+        ],
+        "title": "RemoveItem",
         "type": "object"
       },
       "Room": {
@@ -754,6 +1424,24 @@
         "title": "Rules",
         "type": "object"
       },
+      "RunStep": {
+        "properties": {
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "tool": {
+            "title": "Tool",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tool",
+          "ok"
+        ],
+        "title": "RunStep",
+        "type": "object"
+      },
       "SaveSceneRequest": {
         "additionalProperties": false,
         "properties": {
@@ -803,7 +1491,7 @@
             "$ref": "#/components/schemas/Rules"
           },
           "schema_version": {
-            "const": 2,
+            "const": 3,
             "title": "Schema Version",
             "type": "integer"
           }
@@ -817,6 +1505,48 @@
           "rules"
         ],
         "title": "SceneDocument",
+        "type": "object"
+      },
+      "SetDimensions": {
+        "additionalProperties": false,
+        "properties": {
+          "depth_mm": {
+            "maximum": 20000.0,
+            "minimum": 10.0,
+            "title": "Depth Mm",
+            "type": "integer"
+          },
+          "height_mm": {
+            "maximum": 10000.0,
+            "minimum": 10.0,
+            "title": "Height Mm",
+            "type": "integer"
+          },
+          "item_id": {
+            "pattern": "^[A-Za-z0-9_-]{1,64}$",
+            "title": "Item Id",
+            "type": "string"
+          },
+          "op": {
+            "const": "set_dimensions",
+            "title": "Op",
+            "type": "string"
+          },
+          "width_mm": {
+            "maximum": 20000.0,
+            "minimum": 10.0,
+            "title": "Width Mm",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "op",
+          "item_id",
+          "width_mm",
+          "depth_mm",
+          "height_mm"
+        ],
+        "title": "SetDimensions",
         "type": "object"
       },
       "Severity": {
@@ -864,6 +1594,29 @@
         "title": "SkippedCheck",
         "type": "object"
       },
+      "StartRunRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "base_revision": {
+            "maximum": 2000000000.0,
+            "minimum": 1.0,
+            "title": "Base Revision",
+            "type": "integer"
+          },
+          "request": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Request",
+            "type": "string"
+          }
+        },
+        "required": [
+          "base_revision",
+          "request"
+        ],
+        "title": "StartRunRequest",
+        "type": "object"
+      },
       "SwingDirection": {
         "enum": [
           "inward",
@@ -871,6 +1624,22 @@
         ],
         "title": "SwingDirection",
         "type": "string"
+      },
+      "UndoRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "expected_revision": {
+            "maximum": 2000000000.0,
+            "minimum": 1.0,
+            "title": "Expected Revision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "expected_revision"
+        ],
+        "title": "UndoRequest",
+        "type": "object"
       },
       "ValidationError": {
         "properties": {
@@ -1227,6 +1996,34 @@
         "summary": "Delete Account"
       }
     },
+    "/api/v1/assistant": {
+      "get": {
+        "operationId": "assistantInfo",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          }
+        },
+        "summary": "Assistant Info"
+      }
+    },
     "/api/v1/furniture-templates": {
       "get": {
         "operationId": "listFurnitureTemplates",
@@ -1395,6 +2192,768 @@
           }
         },
         "summary": "Get Project"
+      }
+    },
+    "/api/v1/projects/{project_id}/assistant-runs": {
+      "post": {
+        "operationId": "startAssistantRun",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartRunRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantRun"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Start Run"
+      }
+    },
+    "/api/v1/projects/{project_id}/assistant-runs/{run_id}": {
+      "get": {
+        "operationId": "getAssistantRun",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantRun"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Get Run"
+      }
+    },
+    "/api/v1/projects/{project_id}/assistant-runs/{run_id}/cancel": {
+      "post": {
+        "operationId": "cancelAssistantRun",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantRun"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Cancel Run"
+      }
+    },
+    "/api/v1/projects/{project_id}/proposals": {
+      "get": {
+        "operationId": "listProposals",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ProposalSummary"
+                  },
+                  "title": "Response Listproposals",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "List Proposals"
+      },
+      "post": {
+        "operationId": "createProposal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateProposalRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProposalDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Create Proposal"
+      }
+    },
+    "/api/v1/projects/{project_id}/proposals/{proposal_id}": {
+      "get": {
+        "operationId": "getProposal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "proposal_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Proposal Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProposalDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Get Proposal"
+      }
+    },
+    "/api/v1/projects/{project_id}/proposals/{proposal_id}/apply": {
+      "post": {
+        "operationId": "applyProposal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "proposal_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Proposal Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DecisionResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Apply Proposal"
+      }
+    },
+    "/api/v1/projects/{project_id}/proposals/{proposal_id}/reject": {
+      "post": {
+        "operationId": "rejectProposal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "proposal_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Proposal Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DecisionResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Reject Proposal"
+      }
+    },
+    "/api/v1/projects/{project_id}/proposals/{proposal_id}/undo": {
+      "post": {
+        "operationId": "undoProposal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "proposal_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Proposal Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UndoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DecisionResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Undo Proposal"
       }
     },
     "/api/v1/projects/{project_id}/scene": {

@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState, type Dispatch } from "react";
 
+import type { Ghost } from "@/features/proposals/describe";
+
 import { footprint, itemBounds, roomBounds, walls, type Corner } from "@/lib/scene/footprint";
 import { gapsAround } from "@/lib/scene/gaps";
 import { wallInfos } from "@/lib/scene/openings";
@@ -11,7 +13,7 @@ import type { Issue, Item, Scene } from "@/lib/scene/types";
 import { formatLength, withUnit } from "@/lib/scene/units";
 
 import { ITEM_FILLS } from "./colors";
-import { AccessZones, Obstacles, Openings, points } from "./PlanFeatures";
+import { AccessZones, Ghosts, Obstacles, Openings, points } from "./PlanFeatures";
 
 const PADDING_MM = 450;
 const GRID_MM = 500;
@@ -33,6 +35,10 @@ type Props = {
   onSelect: (id: string | null) => void;
   /** Doors, windows and obstacles are edited on the Room tab. */
   onShowRoom: () => void;
+  /** Previewing: items can be selected but nothing can be changed. */
+  readOnly?: boolean;
+  /** Where changed items were before, drawn faintly. */
+  ghosts?: Ghost[];
 };
 
 type Drag = {
@@ -90,6 +96,7 @@ export function PlanView(props: Props) {
     if (event.button !== 0 || drag.current) return;
     event.stopPropagation();
     onSelect(item.id);
+    if (props.readOnly) return;
     const [x, y] = toPlan(event.clientX, event.clientY);
     drag.current = {
       id: item.id,
@@ -135,6 +142,13 @@ export function PlanView(props: Props) {
   };
 
   const keyOnItem = (event: React.KeyboardEvent, item: Item) => {
+    if (props.readOnly) {
+      if (event.key === "Enter" || event.key === " ") {
+        onSelect(item.id);
+        event.preventDefault();
+      }
+      return;
+    }
     const step = event.shiftKey ? 100 : event.altKey ? 1 : 10;
     const moves: Record<string, Corner> = {
       ArrowLeft: [-step, 0],
@@ -179,7 +193,11 @@ export function PlanView(props: Props) {
       direction="ltr"
       viewBox={`${view.x} ${view.y} ${view.width} ${view.height}`}
       role="group"
-      aria-label="Floor plan. Tab to a piece of furniture, arrow keys move it, R rotates it."
+      aria-label={
+        props.readOnly
+          ? "Floor plan preview of a suggested change. Editing is paused."
+          : "Floor plan. Tab to a piece of furniture, arrow keys move it, R rotates it."
+      }
       onPointerDown={() => onSelect(null)}
       onPointerMove={moveDrag}
       onPointerUp={(event) => endDrag(event, false)}
@@ -311,6 +329,8 @@ export function PlanView(props: Props) {
           </g>
         );
       })}
+
+      {props.ghosts && <Ghosts ghosts={props.ghosts} px={px} />}
 
       <Obstacles obstacles={scene.obstacles} conflictIds={conflictIds} px={px}
         onShowRoom={props.onShowRoom} />

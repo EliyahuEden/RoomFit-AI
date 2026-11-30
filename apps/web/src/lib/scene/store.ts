@@ -35,6 +35,8 @@ export type Action =
   | { type: "undo" }
   | { type: "redo" }
   | { type: "saved"; scene: Scene; revision: number }
+  /** The server wrote a new revision for an approved (or undone) suggestion. */
+  | { type: "applied"; scene: Scene; revision: number }
   | { type: "load"; scene: Scene; revision: number };
 
 const ALLOWED_DURING_GESTURE = new Set<Action["type"]>([
@@ -168,6 +170,10 @@ export function reducer(state: EditorState, action: Action): EditorState {
     case "saved":
       // `present` is left alone: the user may have kept editing during the save.
       return { ...state, saved: action.scene, revision: action.revision };
+    case "applied":
+      // Recorded as an editor step too, so Ctrl+Z goes back to the earlier layout.
+      // It is saved already; undoing it here is an unsaved edit like any other.
+      return { ...commit(state, action.scene), saved: action.scene, revision: action.revision };
     case "load":
       return initialState(action.scene, action.revision);
   }

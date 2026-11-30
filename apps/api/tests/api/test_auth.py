@@ -5,6 +5,7 @@ import hashlib
 import hmac
 import json
 import logging
+import re
 import time
 import uuid
 from collections.abc import Callable
@@ -21,7 +22,7 @@ from sqlalchemy import func, select, update
 from roomfit.api.auth_routes import safe_return_path
 from roomfit.api.security import RedactAuthQuery
 from roomfit.config import Settings, production_problems
-from roomfit.db.models import Identity, Project, SceneRevision, User, UserSession
+from roomfit.db.models import Identity, Project, Proposal, SceneRevision, User, UserSession
 from roomfit.main import create_app
 from roomfit.oidc import OIDCClient
 from tests.api.conftest import ORIGIN, create, desk, scene
@@ -489,7 +490,10 @@ PUBLIC_API = {"/api/health", "/api/v1/furniture-templates", "/api/auth/logout"}
 def api_operations(client: TestClient) -> list[tuple[str, str]]:
     paths = client.app.openapi()["paths"]  # type: ignore[attr-defined]
     return [
-        (method.upper(), path.replace("{project_id}", str(uuid.uuid4())))
+        (
+            method.upper(),
+            re.sub(r"\{[a-z_]+\}", lambda _: str(uuid.uuid4()), path),
+        )
         for path, operations in paths.items()
         for method in operations
         if path not in PUBLIC_API
@@ -500,7 +504,7 @@ def test_every_other_route_requires_sign_in(browser: Callable[..., TestClient]) 
     """Built from the API description, so a new route cannot be forgotten."""
     client = browser()
     operations = api_operations(client)
-    assert len(operations) >= 7
+    assert len(operations) >= 17
 
     for method, path in operations:
         response = client.request(method, path, json={})
@@ -521,8 +525,20 @@ def test_one_user_cannot_reach_anothers_rooms(
         if "{project_id}" in path
     ]
     # If a route is added under a project, it must be added to the checks below.
+    proposals = "/api/v1/projects/{project_id}/proposals"
+    runs = "/api/v1/projects/{project_id}/assistant-runs"
+    # Proposal and assistant routes are checked across users in test_proposals.py
+    # and test_assistant.py.
     assert sorted(scoped) == [
         "/api/v1/projects/{project_id}",
+        runs,
+        runs + "/{run_id}",
+        runs + "/{run_id}/cancel",
+        proposals,
+        proposals + "/{proposal_id}",
+        proposals + "/{proposal_id}/apply",
+        proposals + "/{proposal_id}/reject",
+        proposals + "/{proposal_id}/undo",
         "/api/v1/projects/{project_id}/scene",
     ]
 
@@ -583,6 +599,7 @@ def rows_for(client: TestClient, user: uuid.UUID) -> dict[str, int]:
         "revisions": select(func.count())
         .select_from(SceneRevision)
         .where(SceneRevision.created_by == user),
+        "proposals": select(func.count()).select_from(Proposal).where(Proposal.created_by == user),
     }
     with client.app.state.session_factory() as db:  # type: ignore[attr-defined]
         return {name: db.scalar(query) or 0 for name, query in queries.items()}
@@ -601,8 +618,18 @@ def test_account_deletion_removes_everything_of_that_user_only(
     sign_in(leaver, provider, subject=leaver_id)
     sign_in(second_device, provider, subject=leaver_id)
     sign_in(stayer, provider, subject=stayer_id)
-    create(leaver, body=scene(desk()))
-    kept = create(stayer)
+    for client in (leaver, stayer):
+        project = create(client, body=scene(desk()))
+        suggestion = {
+            "base_revision": 1,
+            "title": "move",
+            "operations": [
+                {"op": "move_item", "item_id": "desk", "x_mm": 900, "y_mm": 900, "rotation_deg": 0}
+            ],
+        }
+        url = f"/api/v1/projects/{project['id']}/proposals"
+        assert client.post(url, json=suggestion).status_code == 201
+    kept = project
     leaver_user, stayer_user = user_id_of(leaver, leaver_id), user_id_of(stayer, stayer_id)
     stayer_rows = rows_for(stayer, stayer_user)
 

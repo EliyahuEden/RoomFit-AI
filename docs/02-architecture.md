@@ -1,7 +1,7 @@
 # Architecture
 
-Status key used in this document: **[A]**, **[B]** and **[E0]** mark what
-exists as of those milestones. Everything else is design, not code. Current verified state: [04-milestone-status.md](04-milestone-status.md).
+Status key used in this document: **[A]**, **[B]**, **[E0]** and **[C]** mark
+what exists as of those milestones. [C] has not run against a real model. Everything else is design, not code. Current verified state: [04-milestone-status.md](04-milestone-status.md).
 
 ## 1. System overview
 
@@ -45,7 +45,10 @@ RoomFit-AI/
           checks/        one module per check: basic, doors, access, walkway, tight fit
           upgrade.py     stored documents from older schema versions
         api/             routers, request/response schemas, error mapping
-        db/              SQLAlchemy models, session, repository
+        db/              SQLAlchemy models, session, repository, accounts, proposals
+        proposals/       allowed operations and before/after comparison (pure)
+        agent/           tools, loop, provider interface, Claude provider, prices
+      evals/             authored scenarios and the evaluation harness
         auth.py          current-user dependency
         oidc.py          OpenID Connect client
         config.py        environment settings
@@ -178,7 +181,6 @@ cascading, or one member's deletion would remove shared history.
 
 | Milestone | Tables |
 | --- | --- |
-| C | `agent_runs` (model, prompt, tool and schema versions, tokens, cost, status), `tool_call_logs` (typed args, result code, latency), `proposals` (base_revision, operations jsonb, report, engine_version, state, applied_revision, idempotency_key unique), `audit_events` |
 | D | `layout_runs` (outcome, search budget, constraints), `layout_candidates`, `evaluation_cases`, `evaluation_results` |
 | E | `project_members`, `share_links` (token_hash, revision pin, expires_at, revoked_at), `usage_counters` |
 | F | `assets` (owner, storage key, checksum, license, delete_after) |
@@ -187,11 +189,11 @@ cascading, or one member's deletion would remove shared history.
 rather than as tables, so a revision is always self-consistent. Walls are derived
 from the room polygon; openings reference a wall by edge index plus offset.
 
-### Scene document, schema version 2 [B]
+### Scene document, schema version 3 [C]
 
 ```json
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "display_unit": "cm",
   "room": {
     "vertices": [{"x_mm":0,"y_mm":0},{"x_mm":4000,"y_mm":0},
@@ -210,7 +212,8 @@ from the room polygon; openings reference a wall by edge index plus offset.
     "width_mm": 1400, "depth_mm": 2000, "height_mm": 500, "elevation_mm": 0,
     "x_mm": 700, "y_mm": 1000, "rotation_deg": 0,
     "dimension_source": "user_confirmed",
-    "access": [{"faces": ["left","right"], "depth_mm": 600}]
+    "access": [{"faces": ["left","right"], "depth_mm": 600}],
+    "locked": false
   }],
   "obstacles": [],
   "rules": {"walkway_width_mm": 600, "fit_margin_mm": 10, "window_clearance_mm": 100}
@@ -224,12 +227,13 @@ from above. In 3D, plan x maps to world X, plan y to world Z, height to Y, and t
 three.js Y rotation is the negated plan rotation. An opening's `offset_mm` is
 measured from the wall's left or top end, whatever order the corners are listed in.
 
-**Upgrades:** stored revisions are never rewritten. Version 1 documents are
-upgraded each time they are read, and the upgrade invents nothing: no openings,
+**Upgrades:** stored revisions are never rewritten. Version 2 added doors,
+obstacles and access; version 3 added `locked`, which suggestions cannot override
+and the engine ignores. Older documents are upgraded each time they are read, and the upgrade invents nothing: no openings,
 no obstacles, no access settings, and features unconfirmed. A schema change needs
 a new version and a tested upgrader.
 
-## 5. AI agent architecture (Milestones C and D, not built)
+## 5. AI agent architecture (built; not yet run against a real model)
 
 ### Principles
 - One supervisor with typed tools. No multi-agent split without measured benefit.
@@ -252,45 +256,116 @@ request ─► create agent_run (quota + cost check)
         ─► Undo = commit the base document as a further revision
 ```
 
-### Operations, not documents
-Tools emit a small closed set of operations: `move_item`, `add_item`,
-`remove_item`, `set_dimensions`, `set_material`. A proposal is an operation list,
-which makes diffs, audit, and replay straightforward.
+### Operations, not documents [C]
+A suggestion is a list from a closed set: `move_item`, `add_item`, `remove_item`,
+`set_dimensions`. (`set_material` waits until materials exist.) They **can only
+change furniture**:
 
-### Tools
+- Nothing can touch the room, openings, obstacles, preferences, display unit or
+  the "everything is entered" confirmation.
+- An existing item's access space cannot change.
+- Nothing can mark a size as confirmed. Added or resized items are unconfirmed.
+- A new item cannot reuse the id of any item that was there before, so swapping
+  one out always shows as a removal plus an addition.
 
-| Tool | Effect | Guards |
-| --- | --- | --- |
-| `get_room_scene` | read | project bound from the session |
-| `get_furniture_spec` | read | |
-| `move_furniture` | candidate only | item exists, ranges, locked items |
-| `add_furniture` | candidate only | item cap; marked unconfirmed |
-| `set_furniture_dimensions` | candidate only | stays unconfirmed until the user confirms |
-| `set_surface_material` | candidate only | material allowlist |
-| `generate_layout_candidates` | job | search budget, quota |
-| `validate_scene` | read | |
-| `compare_scene_revisions` | read | |
-| `apply_scene_proposal` | **not exposed to the model** | user HTTP action only |
+Without these limits a suggestion could make a layout "pass" by weakening what is
+checked. All operations apply or none do, and the result is validated as a whole.
 
-Two deliberate changes from the PRD's table: `apply_scene_proposal` is a user
-action, not a model tool, so approval cannot be talked around; and `project_id` is
-injected by the server, so the model cannot name another user's project.
+### Approval workflow [C]
 
-### Safety, tracing, evaluation
-- Strict JSON schema per tool; structured errors the model can recover from.
-- Per-run limits: tool calls, wall time, tokens. Cancellation is honoured between
-  steps.
-- User text (names, notes) is passed as data and cannot grant permissions; the
-  tool layer enforces authorisation regardless of what the model asks.
-- Traces record versions, tool arguments, result codes, tokens, latency. No home
-  photos or account details go to third-party tracing.
-- Evals: authored tasks with **invariants** checked in code (expected items
-  touched, units correct, no apply, engine status, no invented success). CI runs
-  recorded-response tests on every change; live-model evals run on demand and
-  before release, with cost and pass-rate tracked per version.
-- Model provider sits behind a small adapter. Model choice is made in Milestone C
-  against the eval set. Nothing in Milestone A calls a model, and the UI contains
-  no AI controls.
+```text
+pending ──apply──► applied ──undo──► undone
+   └─────reject──► rejected
+```
+
+| Guarantee | How |
+| --- | --- |
+| Proposing changes nothing | Only apply and undo write a scene revision |
+| The user approves what they saw | Apply takes the revision under review; it must equal the proposal's base and the room's current revision |
+| Nothing from the client is written | Apply rebuilds the scene from stored operations and re-validates with the current engine |
+| Conflicts are never applied quietly | Remaining errors need `accept_conflicts: true`, a real boolean |
+| One decision wins | Row locks on the project and proposal; saves wait on the same row |
+| Retries are safe | Repeating apply, reject or undo changes nothing more |
+| Undo never discards later work | Only while the applied revision is still the latest; it writes a new revision |
+| The summary can't mislead | "What changes", "fixes" and "new problems" are computed from the two scenes and engine reports |
+
+`source` and `state` are set only by the server. Proposals record who, when, the
+operations, the engine version and the status at creation. The status shown is
+always recomputed.
+
+In the editor a preview sits **beside** the user's scene and never modifies it.
+Editing, saving and shortcuts are paused, and unsaved changes block applying.
+
+Storage: `proposals` (id, project_id, created_by, title, source, operations jsonb,
+base_revision, applied_revision, engine_version, status_at_creation, state,
+created_at, decided_at). Limits: 50 operations each, 20 waiting per room version,
+500 per room.
+
+Routes under `/api/v1/projects/{id}/proposals`: create, list, get, `apply`,
+`reject`, `undo`.
+
+### Tools [C]
+
+| Tool | Effect |
+| --- | --- |
+| `get_room_scene` | read the draft; furniture as aliases `f1`, `f2`; no ids, project name or user details |
+| `check_fit` | run the engine on the draft; includes what the draft fixes and introduces |
+| `move_furniture`, `rotate_furniture` | change the draft only; locked items refused |
+| `add_furniture` | at most 5; sizes unconfirmed |
+| `start_over` | discard the draft |
+| `submit_proposal` | create a pending proposal; a reason is required for each changed item |
+
+There is **no remove, resize, apply or save tool**, unlike the PRD's table: a
+model could otherwise solve a room by deleting or shrinking real furniture, and
+approval must not be something a model can reach. Definitions use `strict: true`.
+Strict schemas cannot express numeric or length limits, so every argument is also
+validated by the server. Bad calls return a structured error the model can act on.
+
+### Provider and spending [C]
+
+- One narrow interface (`complete(system, tools, messages, timeout)`) and one
+  implementation, the official SDK. Key and base URL are always explicit.
+  No forced tool choice, no `thinking`, no `temperature`, no automatic retries.
+  Assistant turns are echoed back unchanged.
+- **On only with** provider, key, a monthly cap above zero, positive user limits,
+  a model with a known price, and no `ANTHROPIC_CUSTOM_HEADERS`.
+- Before each call the **worst case** is reserved under an advisory lock: input
+  bounded by its byte count, plus all output tokens. Then it is settled from
+  reported usage. Timeouts, dropped connections and 5xx keep the reservation;
+  4xx and 529 release it (an assumption about billing, to confirm on the first
+  real invoice). Integer micro-dollars.
+- Per run: model calls (8), tool calls (24), input size, output tokens, per-call
+  and whole-run deadlines, 4 consecutive bad calls. Per user: runs and dollars
+  per day, one active run. Global: dollars per calendar month (UTC).
+
+### Runs, traces and privacy [C]
+
+```text
+agent_runs      request, reply, status, failure_code, proposal_id, model and
+                prompt/tools/engine/schema versions, calls, tokens, cost, latency
+tool_call_logs  run, order, tool, ok, error code, validated arguments, latency
+llm_calls       cost ledger: reserved, final, tokens, outcome, latency, request id
+```
+
+Runs execute on a background thread; the browser polls and can cancel. A run
+older than its deadline plus a minute is shown as interrupted. Application logs
+carry ids, outcomes and numbers only. Request text and replies are stored in the
+database (the user's data) and deleted with the room or account. Ledger rows stay,
+with the user link removed. Routes: `GET /api/v1/assistant`, and under a project
+`POST assistant-runs`, `GET .../{run}`, `POST .../{run}/cancel`.
+
+### Safety
+Defence against prompt injection is **structural**: the tools cannot save, delete
+or reach another project, whatever the text says. The prompt also says that names
+in room data are data, but nothing relies on that. Model text is shown as plain
+text, marked as unverified, and is never used as a fit result.
+
+### Evaluation [C]
+`apps/api/evals`: 13 authored scenarios (moves, unit conversion, missing sizes,
+locked items, things it must decline, a planted instruction) with rules checked in
+code. Each has a hand-written reference that the real engine accepts. Reference
+runs test the harness only. `--live` runs a real model under a cost ceiling and
+writes a report. **No live run has happened.**
 
 ### Layout generation (Milestone D)
 The model turns language into constraints and preferences. A deterministic search

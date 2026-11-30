@@ -35,7 +35,8 @@ def test_fixtures_are_present() -> None:
 @pytest.mark.parametrize("path", GOLDEN, ids=lambda p: p.stem)
 def test_golden_scene(path: Path) -> None:
     case = load(path)
-    report = validate_scene(SceneDocument.model_validate(case["scene"]))
+    # The scenes are stored as schema 2, so this also exercises that upgrade.
+    report = validate_scene(SceneDocument.model_validate(upgrade_document(case["scene"])))
 
     actual = [{field: i.model_dump(mode="json")[field] for field in FIELDS} for i in report.issues]
     expected = case["expected"]
@@ -80,11 +81,21 @@ def test_upgrade_invents_nothing() -> None:
 
 
 def test_upgrade_leaves_current_documents_alone() -> None:
-    current = load(GOLDEN[0])["scene"]
+    current = upgrade_document(load(GOLDEN[0])["scene"])
     assert upgrade_document(current) == current
 
 
-@pytest.mark.parametrize("version", [0, 3, None, "2"])
+def test_version_2_upgrade_locks_nothing() -> None:
+    stored = load(FIXTURES / "golden" / "valid_complete_bedroom.json")["scene"]
+    upgraded = upgrade_document(stored)
+
+    assert stored["schema_version"] == 2 and upgraded["schema_version"] == 3
+    assert [item["locked"] for item in upgraded["items"]] == [False, False]
+    without = [{k: v for k, v in item.items() if k != "locked"} for item in upgraded["items"]]
+    assert without == stored["items"]
+
+
+@pytest.mark.parametrize("version", [0, 4, None, "2"])
 def test_upgrade_rejects_unknown_versions(version: object) -> None:
     with pytest.raises(UnknownSchemaVersion):
         upgrade_document({"schema_version": version})
@@ -100,6 +111,7 @@ def test_footprint_contract(case: dict) -> None:
         elevation_mm=0,
         dimension_source="user_confirmed",
         access=[],
+        locked=False,
         **{k: float(v) if k in ("x_mm", "y_mm") else v for k, v in case["item"].items()},
     )
     actual = [coordinate for corner in footprint(item) for coordinate in corner]

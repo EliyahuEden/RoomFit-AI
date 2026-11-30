@@ -1,4 +1,4 @@
-"""Canonical scene model, schema version 2.
+"""Canonical scene model, schema version 3.
 
 Lengths are millimetres and rotations integer degrees. Sizes are whole
 millimetres; centre positions may be half millimetres, so that an odd-sized item
@@ -14,7 +14,7 @@ from typing import Annotated, Literal, Self
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 from shapely.geometry import Polygon
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 MAX_ITEMS = 200
 MAX_OPENINGS = 20
 MAX_OBSTACLES = 50
@@ -240,6 +240,9 @@ class FurnitureItem(_Model):
     rotation_deg: Rotation
     dimension_source: DimensionSource
     access: list[AccessRequirement] = Field(max_length=MAX_ACCESS_REQUIREMENTS)
+    # The user's instruction that suggested changes must leave this item alone.
+    # The user can still edit it directly. The engine ignores it.
+    locked: Annotated[bool, Field(strict=True)]
 
     @model_validator(mode="after")
     def _rugs_are_flat(self) -> Self:
@@ -281,7 +284,7 @@ class Rules(_Model):
 
 
 class SceneDocument(_Model):
-    schema_version: Literal[2]
+    schema_version: Literal[3]
     display_unit: DisplayUnit
     room: Room
     items: list[FurnitureItem] = Field(max_length=MAX_ITEMS)

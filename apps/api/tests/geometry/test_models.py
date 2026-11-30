@@ -63,13 +63,14 @@ def item_dict(**overrides: object) -> dict:
         "dimension_source": "user_confirmed",
         "elevation_mm": 0,
         "access": [],
+        "locked": False,
         **overrides,
     }
 
 
 def scene_dict(*items: dict) -> dict:
     return {
-        "schema_version": 2,
+        "schema_version": 3,
         "display_unit": "cm",
         "room": room_dict(),
         "items": list(items),
@@ -89,6 +90,8 @@ def scene_dict(*items: dict) -> dict:
         {"height_mm": 99_999},
         {"rotation_deg": 360},
         {"x_mm": 1000.25},
+        {"locked": "yes"},
+        {"locked": None},
         {"x_mm": "1000"},
         {"elevation_mm": -1},
         {"access": [{"faces": [], "depth_mm": 600}]},

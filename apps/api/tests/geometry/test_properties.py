@@ -26,7 +26,7 @@ items = st.fixed_dictionaries(
 def scene_of(*specs: dict) -> SceneDocument:
     return SceneDocument.model_validate(
         {
-            "schema_version": 2,
+            "schema_version": 3,
             "display_unit": "cm",
             "obstacles": [],
             "rules": {"walkway_width_mm": 600, "fit_margin_mm": 10, "window_clearance_mm": 100},
@@ -49,6 +49,7 @@ def scene_of(*specs: dict) -> SceneDocument:
                     "height_mm": 500,
                     "elevation_mm": 0,
                     "access": [],
+                    "locked": False,
                     "dimension_source": "user_confirmed",
                     **spec,
                 }

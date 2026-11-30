@@ -1,3 +1,4 @@
+from decimal import Decimal
 from functools import lru_cache
 from typing import Literal
 from urllib.parse import urlsplit
@@ -32,6 +33,23 @@ class Settings(BaseSettings):
     oidc_client_secret: SecretStr = SecretStr(LOCAL_OIDC_CLIENT_SECRET)
     session_lifetime_hours: int = 168
     session_idle_hours: int = 24
+
+    # The assistant. Off unless a provider, a key and a monthly cap are all set.
+    # Only these settings are used: never the machine's own ANTHROPIC_* values.
+    llm_provider: Literal["disabled", "anthropic"] = "disabled"
+    llm_api_key: SecretStr = SecretStr("")
+    llm_model: str = "claude-opus-5-5"
+    llm_effort: Literal["low", "medium", "high"] = "medium"
+    llm_base_url: str | None = None  # test environment only
+    llm_monthly_cost_cap_usd: Decimal = Decimal("0")
+    llm_user_daily_cost_cap_usd: Decimal = Decimal("1.00")
+    llm_user_daily_runs: int = 20
+    llm_max_model_calls_per_run: int = 8
+    llm_max_tool_calls_per_run: int = 24
+    llm_max_input_tokens_per_call: int = 60_000
+    llm_max_output_tokens: int = 8_000
+    llm_request_timeout_seconds: int = 60
+    llm_run_timeout_seconds: int = 150
 
     @property
     def public_origin(self) -> str:

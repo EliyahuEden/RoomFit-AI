@@ -12,7 +12,19 @@ import {
   useSyncExternalStore,
 } from "react";
 
-import { api, ApiError, isSignedOut, messageOf, signInUrl } from "@/lib/api";
+import { AssistantPanel } from "@/features/assistant/AssistantPanel";
+import { ghostsOf } from "@/features/proposals/describe";
+import { ProposalReview } from "@/features/proposals/ProposalReview";
+import { SuggestionsPanel } from "@/features/proposals/SuggestionsPanel";
+import {
+  api,
+  ApiError,
+  isSignedOut,
+  messageOf,
+  signInUrl,
+  type ProposalDetail,
+  type ProposalSummary,
+} from "@/lib/api";
 import { findSpot } from "@/lib/scene/placement";
 import { initialState, isDirty, reducer } from "@/lib/scene/store";
 import { LIMITS, type Issue, type Item, type ProjectDetail } from "@/lib/scene/types";
@@ -53,9 +65,29 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
   const [state, dispatch] = useReducer(reducer, project, (p) =>
     initialState(p.scene, p.revision),
   );
-  const scene = state.present;
+  const editorScene = state.present;
   const dirty = isDirty(state);
-  const { report, freshness, retry } = useLiveValidation(scene, project.report);
+  const live = useLiveValidation(editorScene, project.report);
+
+  // A preview lives beside the editor and never touches it: the user's own scene,
+  // history and unsaved changes are exactly as they left them when it closes.
+  const [preview, setPreview] = useState<ProposalDetail | null>(null);
+  const [deciding, setDeciding] = useState(false);
+  const [decisionError, setDecisionError] = useState<string | null>(null);
+  const [suggestionsVersion, setSuggestionsVersion] = useState(0);
+  const previewing = preview !== null;
+
+  const scene = useMemo(
+    () =>
+      preview
+        ? { ...preview.candidate_scene, display_unit: editorScene.display_unit }
+        : editorScene,
+    [preview, editorScene],
+  );
+  const report = preview ? preview.candidate_report : live.report;
+  const freshness = preview ? "current" : live.freshness;
+  const retry = live.retry;
+  const ghosts = useMemo(() => (preview ? ghostsOf(preview.changes) : undefined), [preview]);
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [chosenView, setView] = useState<ViewMode | null>(null);
@@ -103,6 +135,7 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
       y_mm: 0,
       rotation_deg: 0,
       elevation_mm: 0,
+      locked: false,
     };
     const item = { ...draft, ...findSpot(scene, draft) };
     dispatch({ type: "add", item });
@@ -110,7 +143,8 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
   };
 
   const duplicate = (source: Item) => {
-    const draft = { ...source, id: newId(), name: `${source.name} copy`.slice(0, LIMITS.nameLength) };
+    // A copy starts unlocked: locking is a choice about one particular item.
+    const draft = { ...source, locked: false, id: newId(), name: `${source.name} copy`.slice(0, LIMITS.nameLength) };
     const item = { ...draft, ...findSpot(scene, draft) };
     dispatch({ type: "add", item });
     setSelectedId(item.id);
@@ -118,8 +152,8 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
 
   const dragging = state.gestureStart !== null;
   const save = useCallback(async () => {
-    if (saving || dragging || !dirty) return;
-    const snapshot = scene;
+    if (saving || dragging || !dirty || previewing) return;
+    const snapshot = editorScene;
     setSaving(true);
     setSaveError(null);
     try {
@@ -134,7 +168,71 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
     } finally {
       setSaving(false);
     }
-  }, [saving, dragging, dirty, scene, project.id, state.revision]);
+  }, [saving, dragging, dirty, previewing, editorScene, project.id, state.revision]);
+
+  /** Run one request about a suggestion, reporting failure beside it. */
+  const decide = async (work: () => Promise<void>) => {
+    setDeciding(true);
+    setDecisionError(null);
+    try {
+      await work();
+    } catch (error) {
+      setDecisionError(
+        isSignedOut(error)
+          ? "You’ve been signed out. Sign in again in another tab, then retry."
+          : messageOf(error),
+      );
+    } finally {
+      setDeciding(false);
+      setSuggestionsVersion((n) => n + 1);
+    }
+  };
+
+  const review = (proposal: Pick<ProposalSummary, "id">) =>
+    void decide(async () => {
+      setPreview(await api.proposal(project.id, proposal.id));
+      setSelectedId(null);
+    });
+
+  const closePreview = () => {
+    setPreview(null);
+    setDecisionError(null);
+    setSelectedId(null);
+  };
+
+  const applyPreview = (acceptConflicts: boolean) => {
+    if (!preview || dirty) return;
+    void decide(async () => {
+      const result = await api.applyProposal(
+        project.id, preview.id, state.revision, acceptConflicts,
+      );
+      // The scene and revision come from one server read, so they belong together.
+      dispatch({ type: "applied", scene: result.project.scene, revision: result.project.revision });
+      closePreview();
+    });
+  };
+
+  const rejectPreview = () => {
+    if (!preview) return;
+    void decide(async () => {
+      await api.rejectProposal(project.id, preview.id);
+      closePreview();
+    });
+  };
+
+  const undoSuggestion = (proposal: ProposalSummary) => {
+    if (dirty) return;
+    void decide(async () => {
+      const result = await api.undoProposal(project.id, proposal.id, state.revision);
+      dispatch({ type: "applied", scene: result.project.scene, revision: result.project.revision });
+      setSelectedId(null);
+    });
+  };
+
+  const previewRef = useRef(previewing);
+  useEffect(() => {
+    previewRef.current = previewing;
+  }, [previewing]);
 
   // The latest `save`, for callers that must wait for a pending edit to apply first.
   const saveRef = useRef(save);
@@ -155,8 +253,9 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
         setTimeout(() => void saveRef.current(), 0);
         return;
       }
-      // Inside a text field, undo belongs to the field.
-      if (event.target instanceof HTMLInputElement) return;
+      // Inside a text field, undo belongs to the field. While previewing, the
+      // hidden editor must not change under the user.
+      if (event.target instanceof HTMLInputElement || previewRef.current) return;
       if (key === "z" || key === "y") {
         event.preventDefault();
         dispatch({ type: key === "y" || event.shiftKey ? "redo" : "undo" });
@@ -203,22 +302,29 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
 
         <div className="ms-auto flex flex-wrap items-center gap-2">
           <span className="text-xs text-muted" data-testid="save-state">
-            {saveState}
+            {previewing ? "Previewing" : saveState}
           </span>
-          <button type="button" className="btn" disabled={!state.past.length || dragging}
+          <button type="button" className="btn" disabled={!state.past.length || dragging || previewing}
             title="Undo (Ctrl+Z)" onClick={() => dispatch({ type: "undo" })}>
             Undo
           </button>
-          <button type="button" className="btn" disabled={!state.future.length || dragging}
+          <button type="button" className="btn" disabled={!state.future.length || dragging || previewing}
             title="Redo (Ctrl+Shift+Z)" onClick={() => dispatch({ type: "redo" })}>
             Redo
           </button>
-          <button type="button" className="btn btn-primary" disabled={!dirty || saving}
+          <button type="button" className="btn btn-primary" disabled={!dirty || saving || previewing}
             title="Save (Ctrl+S)" onClick={() => void save()}>
             Save
           </button>
         </div>
       </header>
+
+      {previewing && (
+        <p role="note" className="bg-accent-wash px-4 py-2 text-sm font-medium text-accent">
+          Preview of a suggested change. Your room has not changed, and editing is paused.
+          Dashed outlines show where things were.
+        </p>
+      )}
 
       {saveError && (
         <div role="alert" className="flex flex-wrap items-center gap-3 bg-conflict-wash px-4 py-2 text-sm text-conflict">
@@ -251,6 +357,11 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
 
       <div className="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[17rem_minmax(0,1fr)_19rem] lg:grid-rows-[minmax(0,1fr)]">
         <aside className="order-2 overflow-y-auto border-line p-4 lg:order-1 lg:border-e" aria-label="Furniture and room">
+          {previewing && (
+            <p className="text-sm text-muted">Close the preview to edit furniture or the room.</p>
+          )}
+          {/* Hidden, not removed, so half-filled forms survive a preview. */}
+          <div hidden={previewing}>
           <div className="mb-4 grid grid-cols-2 rounded-md bg-wash p-0.5" role="group" aria-label="Edit">
             {(["furniture", "room"] as const).map((value) => (
               <button key={value} type="button" className="segment" aria-pressed={tab === value}
@@ -264,7 +375,8 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
             <Library unit={scene.display_unit} full={full} onAdd={add} />
           </div>
           <div hidden={tab !== "room"}>
-            <RoomPanel scene={scene} dispatch={dispatch} />
+            <RoomPanel scene={editorScene} dispatch={dispatch} />
+          </div>
           </div>
         </aside>
 
@@ -282,6 +394,8 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
               {(["cm", "m", "mm"] as const).map((unit) => (
                 <button key={unit} type="button" className="segment"
                   aria-pressed={scene.display_unit === unit}
+                  // The unit is saved with the room, so it can't change mid-preview.
+                  disabled={previewing}
                   onClick={() => dispatch({ type: "setUnit", unit })}>
                   {unit}
                 </button>
@@ -301,6 +415,8 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
                   <PlanView
                     scene={scene}
                     frameScene={state.gestureStart ?? scene}
+                    readOnly={previewing}
+                    ghosts={ghosts}
                     selectedId={selectedId}
                     conflictIds={conflictIds}
                     conflicts={freshness === "current" ? errors : []}
@@ -324,8 +440,52 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
         </main>
 
         <aside className="order-3 space-y-6 overflow-y-auto border-line p-4 lg:border-s" aria-label="Details">
-          <FitPanel report={report} freshness={freshness} onRetry={retry} onSelect={showIssue} />
-          {selected ? (
+          {preview && (
+            <ProposalReview
+              key={preview.id}
+              proposal={preview}
+              unit={scene.display_unit}
+              busy={deciding}
+              failure={decisionError}
+              applyBlocked={
+                dirty
+                  ? "Save or undo your own changes first. Applying would replace them."
+                  : preview.base_revision !== state.revision
+                    ? "This suggestion was made for an earlier version of the room."
+                    : null
+              }
+              onApply={applyPreview}
+              onReject={rejectPreview}
+              onClose={closePreview}
+            />
+          )}
+          <FitPanel report={report} freshness={freshness} onRetry={retry}
+            onSelect={previewing ? (issue) => setSelectedId(issue.item_ids[0] ?? null) : showIssue} />
+          {!preview && decisionError && (
+            <p role="alert" className="text-sm text-conflict">{decisionError}</p>
+          )}
+          {/* Hidden, not removed, so a finished request is still there after a preview. */}
+          <div hidden={previewing}>
+            <AssistantPanel
+              projectId={project.id}
+              revision={state.revision}
+              blocked={dirty ? "Save or undo your changes first." : null}
+              onSuggestion={() => setSuggestionsVersion((n) => n + 1)}
+              onReview={(id) => review({ id })}
+            />
+          </div>
+          {!preview && (
+            <SuggestionsPanel
+              projectId={project.id}
+              revision={state.revision}
+              version={suggestionsVersion}
+              busy={deciding}
+              undoBlocked={dirty ? "Save or discard your own changes first." : null}
+              onReview={review}
+              onUndo={undoSuggestion}
+            />
+          )}
+          {previewing ? null : selected ? (
             <Inspector
               // A new unit starts fresh fields: typed text never changes meaning.
               key={`${selected.id}:${scene.display_unit}`}

@@ -1,5 +1,140 @@
 # Milestone status
 
+## Milestone C, increments C-1 to C-5: agentic editing (2026-11-30)
+
+**Result: built and tested against a local stand-in for the model API.
+No real model has ever been called, so RoomFit has no verified AI feature and
+Milestone C is not complete.** The assistant is off by default. No money was spent.
+
+### Implemented
+
+- **C-1:** scene schema 3 with locked items; seven furniture-only tools over a
+  private draft.
+- **C-2:** provider interface and Claude provider; on/off rules; cost ledger with
+  reservations; per-run, per-user and monthly limits.
+- **C-3:** agent loop with a named result for every ending; background runs with
+  cancel; run, tool and cost records; privacy-safe logs.
+- **C-4:** 13 scenarios and an evaluation harness with a cost-capped live mode.
+- **C-5:** request box (only when enabled), progress, steps, cost, review with
+  calculated changes, unverified reasons and unmet constraints.
+
+### Verified
+
+| Check | Result |
+| --- | --- |
+| Backend tests | 517 passed, five runs in a row |
+| Safeguards | 20 removed one at a time; the tests caught every one |
+| Model failures | timeout, dropped connection, 429, 529, 4xx, 5xx, unreadable and incomplete replies, refusal, cut-off tool call, repeated bad calls, crashing tool, limits, quotas, cancel, save during a run, lost process |
+| Credentials | with fake machine credentials and address set, only RoomFit's key reached RoomFit's address |
+| Hostile text | a script that obeys a planted instruction could not save, delete, move a locked item or name another project |
+| Spending | forced-timing test: two requests cannot both take the last of a cap |
+| Evaluation harness | 13/13 reference solutions pass; 8 kinds of bad behaviour are caught |
+| Web unit tests, lint, types | 135 passed, clean |
+| End to end | 34 passed on three runs, with the real SDK over HTTP to the stub |
+| Clean copy | all of the above except the repeat runs and safeguard removal |
+| Manual | on the development app the assistant is off with no controls; a stored schema 2 room opened as schema 3; the enabled review screen was checked from a test screenshot |
+
+### Not verified
+
+- **Anything about a real model:** whether the API accepts these requests and
+  strict schemas, how reasoning blocks behave, success rate, quality, latency,
+  token use, cost, and refusals. The stub follows the documented shapes; it is
+  not proof.
+- Billing for failed calls (see the architecture note).
+- CI has not run on this or the approval workflow (neither is committed).
+- No security review of the assistant or the approval workflow. No user testing.
+
+### Gap found in the tests
+
+The code locked the budget correctly, but removing that lock went unnoticed: the
+random-timing test never hit the window in which parallel requests could pass a
+cap. A forced-timing test now catches it.
+
+### Money
+
+At the default model, each call first **reserves about $0.19–0.20** (Sonnet 5.5:
+about $0.10), mostly for the 8,000 output tokens allowed. The final charge is
+usually lower and replaces the reservation. A cap below one reservation blocks
+every run. Cost per whole run is an **unmeasured estimate** of $0.10–0.28 on Opus
+5.5. The default daily cap per user is $1.00; the monthly cap defaults to zero,
+which keeps the assistant off.
+
+### To finish Milestone C (C-6): needs your approval
+
+1. A Claude API key from a project with its own spending limit in the console.
+2. A cap for the test. Suggested: $3.00, passed to `--max-cost-usd`.
+3. Which model: `claude-opus-5-5` (configured) or `claude-sonnet-5-5` (half price).
+
+Then: one supervised scenario to confirm the API accepts the requests; the full
+set; fix what fails; compare models if wanted; one real request through the
+screen. The results go here.
+
+### Not built yet
+
+Milestone D (layout generator), revision history and restore, and editing room
+measurements. See the [plan](05-milestones-c-d-plan.md).
+
+## Milestone C, part 1: approval workflow (2026-11-30)
+
+**Result: suggest, preview, approve or reject, and undo work end to end, with no
+AI.** Nothing calls a model, and the interface claims no AI features.
+
+### Implemented
+
+- Four furniture-only operations that cannot weaken any check.
+- Proposals with apply, reject and undo, enforced on the server.
+- Before-and-after comparison computed from the scenes: changes, fixed problems,
+  new problems, and confirmations that would be lost.
+- Review screen with old positions outlined, editing paused during preview, and
+  an explicit tick before applying a result that still has conflicts.
+- A local script that creates an example room with a hand-written suggestion.
+
+### Verified
+
+| Check | Result |
+| --- | --- |
+| Backend tests | 355 passed, on repeated runs |
+| Approval guarantees | 15 removed one at a time; the tests caught every one |
+| Operation limits | 600 random operation lists never changed the room, rules or access space, or granted a confirmation |
+| Races | many applies at once write once; two proposals cannot both apply; apply against save never loses work; a decision arriving mid-apply waits (forced timing) |
+| Web unit tests, lint, types | 135 passed, clean |
+| End to end | 28 passed, on repeated runs |
+| Clean copy | all of the above |
+| Manual | previewed the example suggestion and checked the described move and fixes |
+
+CI passed on GitHub for the previous commit, `7e46855` (identity, including Dex).
+This work has **not** run there.
+
+### Defects found and fixed while building
+
+Each has a test that failed first.
+
+1. **Removing an item and re-adding it under the same id dropped its access space,
+   and the change list showed nothing.** The property test had been written to skip
+   this case.
+2. Without row locks a user could be told "rejected" while the room changed. The
+   random-timing tests did not notice; a forced-timing test now does.
+3. Opening a preview left the side panel scrolled away from the review controls.
+
+Also: project reads now always refresh from the database, so a cached revision
+number cannot be paired with a newer scene.
+
+### Not in this part
+
+- **No AI model**, tool calling, run tracing, token or cost accounting, quotas or
+  language evaluation set.
+- No locked items ("don't move the bed"). Worth adding before a model proposes.
+- Suggestions cannot be edited before approval, or compared side by side
+  (Milestone D).
+- Old suggestions are never deleted; a room stops accepting them at 500.
+- Only the API and the local script create suggestions.
+- No security review of this part, and it has not been tried by real users.
+
+### Next, as recorded after the approval workflow
+
+Needs a model API key, a spending cap and a per-user daily limit. Build the quota
+and cost cap **before** the first call.
+
 ## Milestone E0: identity (2026-11-30)
 
 **Result: exit criteria met against a local test provider.** Cross-user tests

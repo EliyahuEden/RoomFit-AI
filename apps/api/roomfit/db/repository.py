@@ -48,6 +48,9 @@ def get_project(
             & (SceneRevision.revision == Project.current_revision),
         )
         .where(Project.id == project_id, Project.owner_id == owner_id)
+        # Without this, an object already in the session keeps its old revision
+        # number and could be paired with a newer revision's scene.
+        .execution_options(populate_existing=True)
     )
     row = session.execute(query).first()
     if row is None:
@@ -111,6 +114,15 @@ def save_scene(
     # Return the row as our UPDATE left it. Re-reading here could pick up a later
     # writer's revision and hand the client a number its scene doesn't match.
     return claimed
+
+
+def add_revision(
+    session: Session, project: Project, scene: SceneDocument, author: uuid.UUID
+) -> None:
+    """Append the next revision. The caller must hold a row lock on `project`."""
+    project.current_revision += 1
+    project.updated_at = func.now()
+    session.add(_revision(project.id, project.current_revision, scene, author))
 
 
 def _revision(
