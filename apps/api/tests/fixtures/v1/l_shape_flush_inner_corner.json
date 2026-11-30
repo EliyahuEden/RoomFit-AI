@@ -1,0 +1,66 @@
+{
+  "description": "Flush against both inner walls",
+  "scene": {
+    "schema_version": 1,
+    "display_unit": "cm",
+    "room": {
+      "vertices": [
+        {
+          "x_mm": 0,
+          "y_mm": 0
+        },
+        {
+          "x_mm": 2500,
+          "y_mm": 0
+        },
+        {
+          "x_mm": 2500,
+          "y_mm": 1200
+        },
+        {
+          "x_mm": 4000,
+          "y_mm": 1200
+        },
+        {
+          "x_mm": 4000,
+          "y_mm": 3000
+        },
+        {
+          "x_mm": 0,
+          "y_mm": 3000
+        }
+      ],
+      "ceiling_height_mm": 2600
+    },
+    "items": [
+      {
+        "id": "desk",
+        "name": "Desk",
+        "kind": "other",
+        "width_mm": 1000,
+        "depth_mm": 600,
+        "height_mm": 750,
+        "x_mm": 2000,
+        "y_mm": 300,
+        "rotation_deg": 0,
+        "dimension_source": "user_confirmed"
+      },
+      {
+        "id": "unit",
+        "name": "Unit",
+        "kind": "other",
+        "width_mm": 900,
+        "depth_mm": 500,
+        "height_mm": 750,
+        "x_mm": 3000,
+        "y_mm": 1450,
+        "rotation_deg": 0,
+        "dimension_source": "user_confirmed"
+      }
+    ]
+  },
+  "expected": {
+    "status": "partially_verified",
+    "issues": []
+  }
+}

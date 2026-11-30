@@ -1,0 +1,23 @@
+[
+  {"name": "bottom wall, hinge near", "room": [[0, 0], [4000, 0], [4000, 3000], [0, 3000]],
+   "wall_index": 2, "offset_mm": 0, "width_mm": 900, "hinge": "near",
+   "hinge_point": [0, 3000], "closed_tip": [900, 3000], "open_tip_90": [0, 2100]},
+  {"name": "bottom wall, hinge far", "room": [[0, 0], [4000, 0], [4000, 3000], [0, 3000]],
+   "wall_index": 2, "offset_mm": 3000, "width_mm": 900, "hinge": "far",
+   "hinge_point": [3900, 3000], "closed_tip": [3000, 3000], "open_tip_90": [3900, 2100]},
+  {"name": "top wall", "room": [[0, 0], [4000, 0], [4000, 3000], [0, 3000]],
+   "wall_index": 0, "offset_mm": 500, "width_mm": 900, "hinge": "near",
+   "hinge_point": [500, 0], "closed_tip": [1400, 0], "open_tip_90": [500, 900]},
+  {"name": "right wall, hinge far", "room": [[0, 0], [4000, 0], [4000, 3000], [0, 3000]],
+   "wall_index": 1, "offset_mm": 200, "width_mm": 900, "hinge": "far",
+   "hinge_point": [4000, 1100], "closed_tip": [4000, 200], "open_tip_90": [3100, 1100]},
+  {"name": "left wall", "room": [[0, 0], [4000, 0], [4000, 3000], [0, 3000]],
+   "wall_index": 3, "offset_mm": 1000, "width_mm": 900, "hinge": "near",
+   "hinge_point": [0, 1000], "closed_tip": [0, 1900], "open_tip_90": [900, 1000]},
+  {"name": "inner wall of an L-shape", "room": [[0, 0], [2500, 0], [2500, 1200], [4000, 1200], [4000, 3000], [0, 3000]],
+   "wall_index": 2, "offset_mm": 100, "width_mm": 900, "hinge": "near",
+   "hinge_point": [2600, 1200], "closed_tip": [3500, 1200], "open_tip_90": [2600, 2100]},
+  {"name": "reversed winding", "room": [[0, 0], [0, 3000], [4000, 3000], [4000, 0]],
+   "wall_index": 0, "offset_mm": 0, "width_mm": 900, "hinge": "near",
+   "hinge_point": [0, 0], "closed_tip": [0, 900], "open_tip_90": [900, 0]}
+]

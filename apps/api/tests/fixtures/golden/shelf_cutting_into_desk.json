@@ -1,0 +1,87 @@
+{
+  "description": "1 mm lower and it collides",
+  "scene": {
+    "schema_version": 2,
+    "display_unit": "cm",
+    "room": {
+      "vertices": [
+        {
+          "x_mm": 0,
+          "y_mm": 0
+        },
+        {
+          "x_mm": 4000,
+          "y_mm": 0
+        },
+        {
+          "x_mm": 4000,
+          "y_mm": 3000
+        },
+        {
+          "x_mm": 0,
+          "y_mm": 3000
+        }
+      ],
+      "ceiling_height_mm": 2600,
+      "openings": [],
+      "features_confirmed": false
+    },
+    "items": [
+      {
+        "id": "desk",
+        "name": "Desk",
+        "kind": "other",
+        "width_mm": 1200,
+        "depth_mm": 600,
+        "height_mm": 750,
+        "elevation_mm": 0,
+        "x_mm": 600,
+        "y_mm": 300,
+        "rotation_deg": 0,
+        "dimension_source": "user_confirmed",
+        "access": []
+      },
+      {
+        "id": "shelf",
+        "name": "Shelf",
+        "kind": "other",
+        "width_mm": 1200,
+        "depth_mm": 300,
+        "height_mm": 300,
+        "elevation_mm": 749,
+        "x_mm": 600,
+        "y_mm": 150,
+        "rotation_deg": 0,
+        "dimension_source": "user_confirmed",
+        "access": []
+      }
+    ],
+    "obstacles": [],
+    "rules": {
+      "walkway_width_mm": 600,
+      "fit_margin_mm": 10,
+      "window_clearance_mm": 100
+    }
+  },
+  "expected": {
+    "status": "invalid",
+    "issues": [
+      {
+        "code": "item_overlap",
+        "item_ids": [
+          "desk",
+          "shelf"
+        ],
+        "obstacle_ids": [],
+        "opening_ids": [],
+        "measured_mm": 300,
+        "measured_deg": null
+      }
+    ],
+    "not_performed": [
+      "door_swing",
+      "walkway_path",
+      "windows_and_fixed_obstacles"
+    ]
+  }
+}

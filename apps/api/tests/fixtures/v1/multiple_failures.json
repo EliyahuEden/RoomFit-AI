@@ -1,0 +1,88 @@
+{
+  "description": "Overlap, wall breach, ceiling and unconfirmed together",
+  "scene": {
+    "schema_version": 1,
+    "display_unit": "cm",
+    "room": {
+      "vertices": [
+        {
+          "x_mm": 0,
+          "y_mm": 0
+        },
+        {
+          "x_mm": 4000,
+          "y_mm": 0
+        },
+        {
+          "x_mm": 4000,
+          "y_mm": 3000
+        },
+        {
+          "x_mm": 0,
+          "y_mm": 3000
+        }
+      ],
+      "ceiling_height_mm": 2600
+    },
+    "items": [
+      {
+        "id": "a",
+        "name": "A",
+        "kind": "other",
+        "width_mm": 1000,
+        "depth_mm": 600,
+        "height_mm": 2700,
+        "x_mm": 400,
+        "y_mm": 300,
+        "rotation_deg": 0,
+        "dimension_source": "unconfirmed"
+      },
+      {
+        "id": "b",
+        "name": "B",
+        "kind": "other",
+        "width_mm": 1000,
+        "depth_mm": 600,
+        "height_mm": 700,
+        "x_mm": 1300,
+        "y_mm": 300,
+        "rotation_deg": 0,
+        "dimension_source": "user_confirmed"
+      }
+    ]
+  },
+  "expected": {
+    "status": "invalid",
+    "issues": [
+      {
+        "code": "exceeds_ceiling",
+        "item_ids": [
+          "a"
+        ],
+        "measured_mm": 100
+      },
+      {
+        "code": "item_overlap",
+        "item_ids": [
+          "a",
+          "b"
+        ],
+        "measured_mm": 100
+      },
+      {
+        "code": "out_of_room",
+        "item_ids": [
+          "a"
+        ],
+        "measured_mm": 100
+      },
+      {
+        "code": "dimensions_unconfirmed",
+        "item_ids": [
+          "a"
+        ],
+        "measured_mm": null
+      }
+    ]
+  }
+}

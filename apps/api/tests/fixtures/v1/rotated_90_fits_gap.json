@@ -1,0 +1,46 @@
+{
+  "description": "600x1800 rotated 90 becomes 1800x600 and sits flush on the wall",
+  "scene": {
+    "schema_version": 1,
+    "display_unit": "cm",
+    "room": {
+      "vertices": [
+        {
+          "x_mm": 0,
+          "y_mm": 0
+        },
+        {
+          "x_mm": 4000,
+          "y_mm": 0
+        },
+        {
+          "x_mm": 4000,
+          "y_mm": 3000
+        },
+        {
+          "x_mm": 0,
+          "y_mm": 3000
+        }
+      ],
+      "ceiling_height_mm": 2600
+    },
+    "items": [
+      {
+        "id": "shelf",
+        "name": "Shelf",
+        "kind": "other",
+        "width_mm": 600,
+        "depth_mm": 1800,
+        "height_mm": 900,
+        "x_mm": 900,
+        "y_mm": 300,
+        "rotation_deg": 90,
+        "dimension_source": "user_confirmed"
+      }
+    ]
+  },
+  "expected": {
+    "status": "partially_verified",
+    "issues": []
+  }
+}

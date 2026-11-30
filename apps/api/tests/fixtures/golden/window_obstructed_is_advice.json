@@ -1,0 +1,95 @@
+{
+  "description": "A tall wardrobe in front of a window is mentioned but allowed",
+  "scene": {
+    "schema_version": 2,
+    "display_unit": "cm",
+    "room": {
+      "vertices": [
+        {
+          "x_mm": 0,
+          "y_mm": 0
+        },
+        {
+          "x_mm": 4000,
+          "y_mm": 0
+        },
+        {
+          "x_mm": 4000,
+          "y_mm": 3000
+        },
+        {
+          "x_mm": 0,
+          "y_mm": 3000
+        }
+      ],
+      "ceiling_height_mm": 2600,
+      "openings": [
+        {
+          "kind": "door",
+          "id": "door",
+          "name": "Door",
+          "wall_index": 2,
+          "offset_mm": 2900,
+          "width_mm": 900,
+          "height_mm": 2000,
+          "door_type": "hinged",
+          "hinge": "far",
+          "swing": "inward",
+          "open_angle_deg": 90,
+          "track_depth_mm": 0
+        },
+        {
+          "kind": "window",
+          "id": "window",
+          "name": "Window",
+          "wall_index": 0,
+          "offset_mm": 500,
+          "width_mm": 1200,
+          "height_mm": 1200,
+          "sill_height_mm": 900
+        }
+      ],
+      "features_confirmed": true
+    },
+    "items": [
+      {
+        "id": "wardrobe",
+        "name": "Wardrobe",
+        "kind": "other",
+        "width_mm": 1200,
+        "depth_mm": 600,
+        "height_mm": 2100,
+        "elevation_mm": 0,
+        "x_mm": 1000,
+        "y_mm": 300,
+        "rotation_deg": 0,
+        "dimension_source": "user_confirmed",
+        "access": []
+      }
+    ],
+    "obstacles": [],
+    "rules": {
+      "walkway_width_mm": 600,
+      "fit_margin_mm": 10,
+      "window_clearance_mm": 100
+    }
+  },
+  "expected": {
+    "status": "valid",
+    "issues": [
+      {
+        "code": "opening_obstructed",
+        "item_ids": [
+          "wardrobe"
+        ],
+        "obstacle_ids": [],
+        "opening_ids": [
+          "window"
+        ],
+        "measured_mm": null,
+        "measured_deg": null
+      }
+    ],
+    "not_performed": []
+  }
+}

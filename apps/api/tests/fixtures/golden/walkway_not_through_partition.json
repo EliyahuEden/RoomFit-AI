@@ -1,0 +1,103 @@
+{
+  "description": "Standing behind a thin partition does not reach an item",
+  "scene": {
+    "schema_version": 2,
+    "display_unit": "cm",
+    "room": {
+      "vertices": [
+        {
+          "x_mm": 0,
+          "y_mm": 0
+        },
+        {
+          "x_mm": 4000,
+          "y_mm": 0
+        },
+        {
+          "x_mm": 4000,
+          "y_mm": 3000
+        },
+        {
+          "x_mm": 0,
+          "y_mm": 3000
+        }
+      ],
+      "ceiling_height_mm": 2600,
+      "openings": [
+        {
+          "kind": "door",
+          "id": "door",
+          "name": "Door",
+          "wall_index": 2,
+          "offset_mm": 3000,
+          "width_mm": 900,
+          "height_mm": 2000,
+          "door_type": "hinged",
+          "hinge": "near",
+          "swing": "outward",
+          "open_angle_deg": 90,
+          "track_depth_mm": 0
+        }
+      ],
+      "features_confirmed": true
+    },
+    "items": [
+      {
+        "id": "unit",
+        "name": "Unit",
+        "kind": "other",
+        "width_mm": 1000,
+        "depth_mm": 600,
+        "height_mm": 750,
+        "elevation_mm": 0,
+        "x_mm": 2000,
+        "y_mm": 300,
+        "rotation_deg": 0,
+        "dimension_source": "user_confirmed",
+        "access": [
+          {
+            "faces": [
+              "front"
+            ],
+            "depth_mm": 150
+          }
+        ]
+      }
+    ],
+    "obstacles": [
+      {
+        "id": "partition",
+        "name": "Partition",
+        "kind": "other",
+        "width_mm": 4000,
+        "depth_mm": 50,
+        "height_mm": 1200,
+        "elevation_mm": 0,
+        "x_mm": 2000,
+        "y_mm": 775,
+        "rotation_deg": 0
+      }
+    ],
+    "rules": {
+      "walkway_width_mm": 600,
+      "fit_margin_mm": 10,
+      "window_clearance_mm": 100
+    }
+  },
+  "expected": {
+    "status": "invalid",
+    "issues": [
+      {
+        "code": "walkway_unreachable",
+        "item_ids": [
+          "unit"
+        ],
+        "obstacle_ids": [],
+        "opening_ids": [],
+        "measured_mm": null,
+        "measured_deg": null
+      }
+    ],
+    "not_performed": []
+  }
+}

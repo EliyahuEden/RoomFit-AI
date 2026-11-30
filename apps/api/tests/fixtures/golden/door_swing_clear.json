@@ -1,0 +1,57 @@
+{
+  "description": "Empty room with a door and everything confirmed passes every check",
+  "scene": {
+    "schema_version": 2,
+    "display_unit": "cm",
+    "room": {
+      "vertices": [
+        {
+          "x_mm": 0,
+          "y_mm": 0
+        },
+        {
+          "x_mm": 4000,
+          "y_mm": 0
+        },
+        {
+          "x_mm": 4000,
+          "y_mm": 3000
+        },
+        {
+          "x_mm": 0,
+          "y_mm": 3000
+        }
+      ],
+      "ceiling_height_mm": 2600,
+      "openings": [
+        {
+          "kind": "door",
+          "id": "door",
+          "name": "Door",
+          "wall_index": 2,
+          "offset_mm": 0,
+          "width_mm": 900,
+          "height_mm": 2000,
+          "door_type": "hinged",
+          "hinge": "near",
+          "swing": "inward",
+          "open_angle_deg": 90,
+          "track_depth_mm": 0
+        }
+      ],
+      "features_confirmed": true
+    },
+    "items": [],
+    "obstacles": [],
+    "rules": {
+      "walkway_width_mm": 600,
+      "fit_margin_mm": 10,
+      "window_clearance_mm": 100
+    }
+  },
+  "expected": {
+    "status": "valid",
+    "issues": [],
+    "not_performed": []
+  }
+}

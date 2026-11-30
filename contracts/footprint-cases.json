@@ -1,0 +1,14 @@
+[
+  {"name": "unrotated", "item": {"x_mm": 1000, "y_mm": 500, "width_mm": 400, "depth_mm": 200, "rotation_deg": 0},
+   "corners": [[800, 400], [1200, 400], [1200, 600], [800, 600]]},
+  {"name": "quarter turn clockwise", "item": {"x_mm": 1000, "y_mm": 500, "width_mm": 400, "depth_mm": 200, "rotation_deg": 90},
+   "corners": [[1100, 300], [1100, 700], [900, 700], [900, 300]]},
+  {"name": "half turn", "item": {"x_mm": 1000, "y_mm": 500, "width_mm": 400, "depth_mm": 200, "rotation_deg": 180},
+   "corners": [[1200, 600], [800, 600], [800, 400], [1200, 400]]},
+  {"name": "three quarter turn", "item": {"x_mm": 1000, "y_mm": 500, "width_mm": 400, "depth_mm": 200, "rotation_deg": 270},
+   "corners": [[900, 700], [900, 300], [1100, 300], [1100, 700]]},
+  {"name": "thirty degrees", "item": {"x_mm": 0, "y_mm": 0, "width_mm": 200, "depth_mm": 100, "rotation_deg": 30},
+   "corners": [[-61.60254, -93.30127], [111.60254, 6.69873], [61.60254, 93.30127], [-111.60254, -6.69873]]},
+  {"name": "odd sizes keep half millimetres", "item": {"x_mm": 10, "y_mm": 10, "width_mm": 15, "depth_mm": 11, "rotation_deg": 0},
+   "corners": [[2.5, 4.5], [17.5, 4.5], [17.5, 15.5], [2.5, 15.5]]}
+]

@@ -1,0 +1,54 @@
+{
+  "description": "Item entirely outside; farthest corner is 1500 mm past the wall",
+  "scene": {
+    "schema_version": 1,
+    "display_unit": "cm",
+    "room": {
+      "vertices": [
+        {
+          "x_mm": 0,
+          "y_mm": 0
+        },
+        {
+          "x_mm": 4000,
+          "y_mm": 0
+        },
+        {
+          "x_mm": 4000,
+          "y_mm": 3000
+        },
+        {
+          "x_mm": 0,
+          "y_mm": 3000
+        }
+      ],
+      "ceiling_height_mm": 2600
+    },
+    "items": [
+      {
+        "id": "box",
+        "name": "Box",
+        "kind": "other",
+        "width_mm": 500,
+        "depth_mm": 500,
+        "height_mm": 500,
+        "x_mm": 5250,
+        "y_mm": 1000,
+        "rotation_deg": 0,
+        "dimension_source": "user_confirmed"
+      }
+    ]
+  },
+  "expected": {
+    "status": "invalid",
+    "issues": [
+      {
+        "code": "out_of_room",
+        "item_ids": [
+          "box"
+        ],
+        "measured_mm": 1500
+      }
+    ]
+  }
+}

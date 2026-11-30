@@ -1,0 +1,80 @@
+{
+  "description": "801 wide wardrobe centred in the 800 niche sticks out 0.5 mm on each side",
+  "scene": {
+    "schema_version": 2,
+    "display_unit": "cm",
+    "room": {
+      "vertices": [
+        {
+          "x_mm": 0,
+          "y_mm": 0
+        },
+        {
+          "x_mm": 3000,
+          "y_mm": 0
+        },
+        {
+          "x_mm": 3000,
+          "y_mm": 2000
+        },
+        {
+          "x_mm": 800,
+          "y_mm": 2000
+        },
+        {
+          "x_mm": 800,
+          "y_mm": 2600
+        },
+        {
+          "x_mm": 0,
+          "y_mm": 2600
+        }
+      ],
+      "ceiling_height_mm": 2600,
+      "openings": [],
+      "features_confirmed": false
+    },
+    "items": [
+      {
+        "id": "wardrobe",
+        "name": "Wardrobe",
+        "kind": "other",
+        "width_mm": 801,
+        "depth_mm": 600,
+        "height_mm": 2200,
+        "elevation_mm": 0,
+        "x_mm": 400,
+        "y_mm": 2300,
+        "rotation_deg": 0,
+        "dimension_source": "user_confirmed",
+        "access": []
+      }
+    ],
+    "obstacles": [],
+    "rules": {
+      "walkway_width_mm": 600,
+      "fit_margin_mm": 10,
+      "window_clearance_mm": 100
+    }
+  },
+  "expected": {
+    "status": "invalid",
+    "issues": [
+      {
+        "code": "out_of_room",
+        "item_ids": [
+          "wardrobe"
+        ],
+        "obstacle_ids": [],
+        "opening_ids": [],
+        "measured_mm": 1,
+        "measured_deg": null
+      }
+    ],
+    "not_performed": [
+      "door_swing",
+      "walkway_path",
+      "windows_and_fixed_obstacles"
+    ]
+  }
+}

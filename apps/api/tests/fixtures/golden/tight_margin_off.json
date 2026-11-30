@@ -1,0 +1,62 @@
+{
+  "description": "A zero margin turns the check off and says so",
+  "scene": {
+    "schema_version": 2,
+    "display_unit": "cm",
+    "room": {
+      "vertices": [
+        {
+          "x_mm": 0,
+          "y_mm": 0
+        },
+        {
+          "x_mm": 4000,
+          "y_mm": 0
+        },
+        {
+          "x_mm": 4000,
+          "y_mm": 3000
+        },
+        {
+          "x_mm": 0,
+          "y_mm": 3000
+        }
+      ],
+      "ceiling_height_mm": 2600,
+      "openings": [],
+      "features_confirmed": false
+    },
+    "items": [
+      {
+        "id": "bench",
+        "name": "Bench",
+        "kind": "other",
+        "width_mm": 3995,
+        "depth_mm": 400,
+        "height_mm": 450,
+        "elevation_mm": 0,
+        "x_mm": 1997.5,
+        "y_mm": 1500,
+        "rotation_deg": 0,
+        "dimension_source": "user_confirmed",
+        "access": []
+      }
+    ],
+    "obstacles": [],
+    "rules": {
+      "walkway_width_mm": 600,
+      "fit_margin_mm": 0,
+      "window_clearance_mm": 100
+    }
+  },
+  "expected": {
+    "status": "partially_verified",
+    "issues": [],
+    "not_performed": [
+      "door_swing",
+      "walkway_path",
+      "tight_fit",
+      "windows_and_fixed_obstacles"
+    ]
+  }
+}

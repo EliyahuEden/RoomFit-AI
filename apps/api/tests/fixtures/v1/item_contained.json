@@ -1,0 +1,67 @@
+{
+  "description": "Small item inside a large one; shortest escape is 100+200",
+  "scene": {
+    "schema_version": 1,
+    "display_unit": "cm",
+    "room": {
+      "vertices": [
+        {
+          "x_mm": 0,
+          "y_mm": 0
+        },
+        {
+          "x_mm": 4000,
+          "y_mm": 0
+        },
+        {
+          "x_mm": 4000,
+          "y_mm": 3000
+        },
+        {
+          "x_mm": 0,
+          "y_mm": 3000
+        }
+      ],
+      "ceiling_height_mm": 2600
+    },
+    "items": [
+      {
+        "id": "big",
+        "name": "Big",
+        "kind": "other",
+        "width_mm": 2000,
+        "depth_mm": 2000,
+        "height_mm": 400,
+        "x_mm": 1000,
+        "y_mm": 1000,
+        "rotation_deg": 0,
+        "dimension_source": "user_confirmed"
+      },
+      {
+        "id": "small",
+        "name": "Small",
+        "kind": "other",
+        "width_mm": 200,
+        "depth_mm": 200,
+        "height_mm": 400,
+        "x_mm": 200,
+        "y_mm": 1000,
+        "rotation_deg": 0,
+        "dimension_source": "user_confirmed"
+      }
+    ]
+  },
+  "expected": {
+    "status": "invalid",
+    "issues": [
+      {
+        "code": "item_overlap",
+        "item_ids": [
+          "big",
+          "small"
+        ],
+        "measured_mm": 300
+      }
+    ]
+  }
+}

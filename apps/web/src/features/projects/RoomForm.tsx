@@ -1,0 +1,245 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+
+import { api, messageOf } from "@/lib/api";
+import { lShape, rectangle, type NotchCorner } from "@/lib/scene/room";
+import { DEFAULT_RULES, LIMITS, type DisplayUnit, type Point } from "@/lib/scene/types";
+import { parseLengthInRange, type ParsedLength } from "@/lib/scene/units";
+
+import { RoomOutline } from "./RoomOutline";
+
+type Shape = "rectangle" | "l";
+type Measure = "width" | "depth" | "ceiling" | "notchWidth" | "notchDepth";
+
+const EMPTY: Record<Measure, string> = {
+  width: "",
+  depth: "",
+  ceiling: "",
+  notchWidth: "",
+  notchDepth: "",
+};
+
+const LABELS: Record<Measure, string> = {
+  width: "Room width",
+  depth: "Room depth",
+  ceiling: "Ceiling height",
+  notchWidth: "Cut-out width",
+  notchDepth: "Cut-out depth",
+};
+
+const CORNERS: { value: NotchCorner; label: string }[] = [
+  { value: "top-left", label: "Top left" },
+  { value: "top-right", label: "Top right" },
+  { value: "bottom-left", label: "Bottom left" },
+  { value: "bottom-right", label: "Bottom right" },
+];
+
+/** Fields start empty on purpose: a pre-filled measurement is easy to mistake for a real one. */
+export function RoomForm() {
+  const router = useRouter();
+  const [name, setName] = useState("");
+  const [unit, setUnit] = useState<DisplayUnit>("cm");
+  const [shape, setShape] = useState<Shape>("rectangle");
+  const [corner, setCorner] = useState<NotchCorner>("top-right");
+  const [text, setText] = useState(EMPTY);
+  const [attempted, setAttempted] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
+
+  const side = LIMITS.roomSide;
+  const parsed: Record<Measure, ParsedLength> = {
+    width: parseLengthInRange(text.width, unit, side),
+    depth: parseLengthInRange(text.depth, unit, side),
+    ceiling: parseLengthInRange(text.ceiling, unit, LIMITS.ceiling),
+    notchWidth: parseLengthInRange(text.notchWidth, unit, side),
+    notchDepth: parseLengthInRange(text.notchDepth, unit, side),
+  };
+  const needed: Measure[] =
+    shape === "l"
+      ? ["width", "depth", "notchWidth", "notchDepth", "ceiling"]
+      : ["width", "depth", "ceiling"];
+
+  const errors: Partial<Record<Measure, string>> = {};
+  for (const key of needed) {
+    const result = parsed[key];
+    if (!result.ok) errors[key] = result.reason;
+  }
+  const mm = (key: Measure) => {
+    const result = parsed[key];
+    return result.ok ? result.mm : null;
+  };
+  const width = mm("width");
+  const depth = mm("depth");
+  const notchWidth = mm("notchWidth");
+  const notchDepth = mm("notchDepth");
+  if (shape === "l") {
+    // Both arms of the L must stay at least one minimum wall wide.
+    if (width !== null && notchWidth !== null && width - notchWidth < side.min) {
+      errors.notchWidth = "Must be at least 30 cm narrower than the room.";
+    }
+    if (depth !== null && notchDepth !== null && depth - notchDepth < side.min) {
+      errors.notchDepth = "Must be at least 30 cm shallower than the room.";
+    }
+  }
+
+  let outline: Point[] | null = null;
+  if (width !== null && depth !== null) {
+    if (shape === "rectangle") outline = rectangle(width, depth);
+    else if (notchWidth !== null && notchDepth !== null && !errors.notchWidth && !errors.notchDepth) {
+      outline = lShape(width, depth, notchWidth, notchDepth, corner);
+    }
+  }
+
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setAttempted(true);
+    const ceiling = mm("ceiling");
+    if (!name.trim() || Object.keys(errors).length || !outline || ceiling === null) return;
+    setSaving(true);
+    setFailure(null);
+    try {
+      const project = await api.createProject(name.trim(), {
+        schema_version: 2,
+        display_unit: unit,
+        room: {
+          vertices: outline,
+          ceiling_height_mm: ceiling,
+          openings: [],
+          features_confirmed: false,
+        },
+        items: [],
+        obstacles: [],
+        rules: { ...DEFAULT_RULES },
+      });
+      router.push(`/studio/${project.id}`);
+    } catch (error) {
+      setFailure(messageOf(error));
+      setSaving(false);
+    }
+  };
+
+  const field = (key: Measure) => {
+    const showError = errors[key] && (attempted || text[key] !== "");
+    return (
+      <div key={key}>
+        <label className="label" htmlFor={`room-${key}`}>
+          {LABELS[key]} ({unit})
+        </label>
+        <input
+          id={`room-${key}`}
+          className="field"
+          inputMode="decimal"
+          autoComplete="off"
+          value={text[key]}
+          aria-invalid={Boolean(showError)}
+          aria-describedby={showError ? `room-${key}-error` : undefined}
+          onChange={(event) => setText({ ...text, [key]: event.target.value })}
+        />
+        {showError && (
+          <p id={`room-${key}-error`} className="mt-1 text-xs text-conflict">
+            {errors[key]}
+          </p>
+        )}
+      </div>
+    );
+  };
+
+  return (
+    <form onSubmit={submit} noValidate className="grid gap-6 md:grid-cols-[1fr_15rem]">
+      <div className="space-y-4">
+        <div>
+          <label className="label" htmlFor="room-name">
+            Room name
+          </label>
+          <input
+            id="room-name"
+            className="field"
+            placeholder="New apartment, bedroom"
+            maxLength={LIMITS.nameLength}
+            value={name}
+            aria-invalid={attempted && !name.trim()}
+            onChange={(event) => setName(event.target.value)}
+          />
+          {attempted && !name.trim() && (
+            <p className="mt-1 text-xs text-conflict">Give the room a name.</p>
+          )}
+        </div>
+
+        <div className="flex flex-wrap gap-4">
+          <fieldset>
+            <legend className="label">Shape</legend>
+            <div className="inline-flex rounded-md bg-wash p-0.5">
+              {(["rectangle", "l"] as const).map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  className="segment"
+                  aria-pressed={shape === value}
+                  onClick={() => setShape(value)}
+                >
+                  {value === "l" ? "L-shaped" : "Rectangle"}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend className="label">Units</legend>
+            <div className="inline-flex rounded-md bg-wash p-0.5">
+              {(["cm", "m", "mm"] as const).map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  className="segment"
+                  aria-pressed={unit === value}
+                  // Typed numbers are cleared: "400" must never silently change meaning.
+                  onClick={() => {
+                    if (value !== unit) setText(EMPTY);
+                    setUnit(value);
+                  }}
+                >
+                  {value}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3">{needed.map(field)}</div>
+
+        {shape === "l" && (
+          <div>
+            <label className="label" htmlFor="room-corner">
+              Cut-out corner
+            </label>
+            <select
+              id="room-corner"
+              className="field"
+              value={corner}
+              onChange={(event) => setCorner(event.target.value as NotchCorner)}
+            >
+              {CORNERS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+
+        {failure && (
+          <p role="alert" className="rounded-md bg-conflict-wash p-3 text-sm text-conflict">
+            {failure}
+          </p>
+        )}
+
+        <button type="submit" className="btn btn-primary w-full sm:w-auto" disabled={saving}>
+          {saving ? "Creating…" : "Create room"}
+        </button>
+      </div>
+
+      <RoomOutline outline={outline} unit={unit} />
+    </form>
+  );
+}

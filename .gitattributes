@@ -1,0 +1,2 @@
+# Keep line endings identical everywhere, so generated-file drift checks are meaningful.
+* text=auto eol=lf

@@ -1,0 +1,21 @@
+# Local development only. The credentials are deliberately throwaway and the port
+# is bound to loopback.
+name: roomfit
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: roomfit
+      POSTGRES_PASSWORD: roomfit_local_only
+      POSTGRES_DB: roomfit
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U roomfit -d roomfit"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+volumes:
+  pgdata:

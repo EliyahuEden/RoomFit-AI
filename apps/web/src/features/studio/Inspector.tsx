@@ -1,0 +1,139 @@
+"use client";
+
+import { useState } from "react";
+
+import { LIMITS, type DisplayUnit, type Item } from "@/lib/scene/types";
+import type { ItemPatch } from "@/lib/scene/store";
+
+import { LengthField } from "../LengthField";
+import { AccessEditor } from "./AccessEditor";
+
+type Props = {
+  item: Item;
+  unit: DisplayUnit;
+  full: boolean;
+  onChange: (patch: ItemPatch) => void;
+  onDuplicate: () => void;
+  onRemove: () => void;
+};
+
+const POSITION_RANGE = { min: -100_000, max: 200_000 };
+
+export function Inspector({ item, unit, full, onChange, onDuplicate, onRemove }: Props) {
+  const turn = (degrees: number) =>
+    onChange({ rotation_deg: (((item.rotation_deg + degrees) % 360) + 360) % 360 });
+
+  return (
+    <section aria-labelledby="inspector-title" className="space-y-3">
+      <h2 id="inspector-title" className="eyebrow">
+        Selected item
+      </h2>
+      <TextField label="Name" value={item.name} onCommit={(name) => onChange({ name })} />
+
+      <div className="grid grid-cols-3 gap-1.5">
+        <LengthField label="Width" unit={unit} range={LIMITS.footprint} valueMm={item.width_mm}
+          onCommit={(width_mm) => onChange({ width_mm })} />
+        <LengthField label="Depth" unit={unit} range={LIMITS.footprint} valueMm={item.depth_mm}
+          onCommit={(depth_mm) => onChange({ depth_mm })} />
+        <LengthField label="Height" unit={unit}
+          range={item.kind === "rug" ? LIMITS.rugHeight : LIMITS.height} valueMm={item.height_mm}
+          onCommit={(height_mm) => onChange({ height_mm })} />
+      </div>
+      {item.kind !== "rug" && (
+        <LengthField label="Height above floor" unit={unit} range={LIMITS.elevation}
+          valueMm={item.elevation_mm}
+          onCommit={(elevation_mm) => onChange({ elevation_mm })} />
+      )}
+
+      {item.dimension_source === "unconfirmed" ? (
+        <div className="rounded-md bg-caution-wash p-3 text-xs text-caution">
+          <p>These sizes are unconfirmed. Check all three against a tape measure.</p>
+          <button
+            type="button"
+            className="btn mt-2 !text-ink"
+            onClick={() => onChange({ dimension_source: "user_confirmed" })}
+          >
+            I measured these sizes
+          </button>
+        </div>
+      ) : (
+        <p className="text-xs text-muted">✓ Sizes confirmed by you.</p>
+      )}
+
+      <div className="grid grid-cols-2 gap-1.5">
+        <LengthField label="Centre from left" unit={unit} range={POSITION_RANGE} stepMm={0.5}
+          valueMm={item.x_mm} onCommit={(x_mm) => onChange({ x_mm })} />
+        <LengthField label="Centre from top" unit={unit} range={POSITION_RANGE} stepMm={0.5}
+          valueMm={item.y_mm} onCommit={(y_mm) => onChange({ y_mm })} />
+      </div>
+
+      <div className="flex items-end gap-1.5">
+        <div className="grow">
+          <TextField
+            label="Rotation (degrees)"
+            value={String(item.rotation_deg)}
+            onCommit={(text) => {
+              const degrees = Number(text);
+              if (Number.isInteger(degrees)) {
+                onChange({ rotation_deg: ((degrees % 360) + 360) % 360 });
+              }
+            }}
+          />
+        </div>
+        <button type="button" className="btn" onClick={() => turn(-90)} aria-label="Rotate 90° left">
+          ↺
+        </button>
+        <button type="button" className="btn" onClick={() => turn(90)} aria-label="Rotate 90° right">
+          ↻
+        </button>
+      </div>
+
+      {item.kind !== "rug" && (
+        <AccessEditor access={item.access} unit={unit}
+          onChange={(access) => onChange({ access })} />
+      )}
+
+      <div className="flex gap-1.5">
+        <button type="button" className="btn grow" onClick={onDuplicate} disabled={full}>
+          Duplicate
+        </button>
+        <button type="button" className="btn grow !text-conflict" onClick={onRemove}>
+          Remove
+        </button>
+      </div>
+    </section>
+  );
+}
+
+function TextField({
+  label,
+  value,
+  onCommit,
+}: {
+  label: string;
+  value: string;
+  onCommit: (value: string) => void;
+}) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const finish = () => {
+    // An empty or unchanged entry reverts to the stored value.
+    if (draft?.trim()) onCommit(draft.trim());
+    setDraft(null);
+  };
+  return (
+    <label className="block">
+      <span className="label">{label}</span>
+      <input
+        className="field"
+        maxLength={LIMITS.nameLength}
+        value={draft ?? value}
+        onChange={(event) => setDraft(event.target.value)}
+        onBlur={finish}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") finish();
+          if (event.key === "Escape") setDraft(null);
+        }}
+      />
+    </label>
+  );
+}

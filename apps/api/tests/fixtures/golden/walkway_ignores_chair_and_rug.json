@@ -1,0 +1,86 @@
+{
+  "description": "A chair and a rug in the entrance do not close it",
+  "scene": {
+    "schema_version": 2,
+    "display_unit": "cm",
+    "room": {
+      "vertices": [
+        {
+          "x_mm": 0,
+          "y_mm": 0
+        },
+        {
+          "x_mm": 4000,
+          "y_mm": 0
+        },
+        {
+          "x_mm": 4000,
+          "y_mm": 3000
+        },
+        {
+          "x_mm": 0,
+          "y_mm": 3000
+        }
+      ],
+      "ceiling_height_mm": 2600,
+      "openings": [
+        {
+          "kind": "door",
+          "id": "door",
+          "name": "Door",
+          "wall_index": 2,
+          "offset_mm": 3000,
+          "width_mm": 900,
+          "height_mm": 2000,
+          "door_type": "hinged",
+          "hinge": "near",
+          "swing": "outward",
+          "open_angle_deg": 90,
+          "track_depth_mm": 0
+        }
+      ],
+      "features_confirmed": true
+    },
+    "items": [
+      {
+        "id": "chair",
+        "name": "Chair",
+        "kind": "chair",
+        "width_mm": 600,
+        "depth_mm": 600,
+        "height_mm": 1000,
+        "elevation_mm": 0,
+        "x_mm": 3450,
+        "y_mm": 2500,
+        "rotation_deg": 0,
+        "dimension_source": "user_confirmed",
+        "access": []
+      },
+      {
+        "id": "mat",
+        "name": "Mat",
+        "kind": "rug",
+        "width_mm": 900,
+        "depth_mm": 600,
+        "height_mm": 10,
+        "elevation_mm": 0,
+        "x_mm": 3450,
+        "y_mm": 2700,
+        "rotation_deg": 0,
+        "dimension_source": "user_confirmed",
+        "access": []
+      }
+    ],
+    "obstacles": [],
+    "rules": {
+      "walkway_width_mm": 600,
+      "fit_margin_mm": 10,
+      "window_clearance_mm": 100
+    }
+  },
+  "expected": {
+    "status": "valid",
+    "issues": [],
+    "not_performed": []
+  }
+}

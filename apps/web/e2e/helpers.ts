@@ -1,0 +1,37 @@
+import { expect, type Page } from "@playwright/test";
+
+export async function createRoom(page: Page, name: string) {
+  await page.goto("/");
+  await page.getByLabel("Room name").fill(name);
+  await page.getByLabel("Room width (cm)").fill("400");
+  await page.getByLabel("Room depth (cm)").fill("300");
+  await page.getByLabel("Ceiling height (cm)").fill("260");
+  await page.getByRole("button", { name: "Create room" }).click();
+  await page.waitForURL(/\/studio\//);
+  await expect(page.getByRole("heading", { name })).toBeVisible();
+}
+
+export async function addMeasured(page: Page, name: string, width: string, depth: string, height: string) {
+  const form = page.getByRole("form", { name: "Your furniture" });
+  await form.getByLabel("Item name").fill(name);
+  await form.getByLabel("Width (cm)").fill(width);
+  await form.getByLabel("Depth (cm)").fill(depth);
+  await form.getByLabel("Height (cm)").fill(height);
+  await form.getByLabel("I measured these sizes myself").check();
+  await form.getByRole("button", { name: "Add to room" }).click();
+}
+
+export const planItem = (page: Page, name: string) =>
+  page.locator(`[data-testid=plan-item][data-item-name="${name}"]`);
+
+export const outline = (page: Page, name: string) =>
+  planItem(page, name).locator("polygon").getAttribute("points");
+
+export async function typeInto(page: Page, label: string, value: string) {
+  const field = page.getByLabel(label);
+  await field.fill(value);
+  await field.press("Enter");
+}
+
+export const status = (page: Page) => page.getByTestId("fit-status");
+export const NO_COLLISIONS = /No conflicts · partly checked/;

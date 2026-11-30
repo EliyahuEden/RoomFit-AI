@@ -1,0 +1,85 @@
+{
+  "description": "4 mm spare between the wall and a column",
+  "scene": {
+    "schema_version": 2,
+    "display_unit": "cm",
+    "room": {
+      "vertices": [
+        {
+          "x_mm": 0,
+          "y_mm": 0
+        },
+        {
+          "x_mm": 4000,
+          "y_mm": 0
+        },
+        {
+          "x_mm": 4000,
+          "y_mm": 3000
+        },
+        {
+          "x_mm": 0,
+          "y_mm": 3000
+        }
+      ],
+      "ceiling_height_mm": 2600,
+      "openings": [],
+      "features_confirmed": false
+    },
+    "items": [
+      {
+        "id": "box",
+        "name": "Box",
+        "kind": "other",
+        "width_mm": 996,
+        "depth_mm": 600,
+        "height_mm": 750,
+        "elevation_mm": 0,
+        "x_mm": 498,
+        "y_mm": 300,
+        "rotation_deg": 0,
+        "dimension_source": "user_confirmed",
+        "access": []
+      }
+    ],
+    "obstacles": [
+      {
+        "id": "column",
+        "name": "Column",
+        "kind": "other",
+        "width_mm": 200,
+        "depth_mm": 600,
+        "height_mm": 2600,
+        "elevation_mm": 0,
+        "x_mm": 1100,
+        "y_mm": 300,
+        "rotation_deg": 0
+      }
+    ],
+    "rules": {
+      "walkway_width_mm": 600,
+      "fit_margin_mm": 10,
+      "window_clearance_mm": 100
+    }
+  },
+  "expected": {
+    "status": "partially_verified",
+    "issues": [
+      {
+        "code": "tight_fit",
+        "item_ids": [
+          "box"
+        ],
+        "obstacle_ids": [],
+        "opening_ids": [],
+        "measured_mm": 4,
+        "measured_deg": null
+      }
+    ],
+    "not_performed": [
+      "door_swing",
+      "walkway_path",
+      "windows_and_fixed_obstacles"
+    ]
+  }
+}

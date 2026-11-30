@@ -1,0 +1,19 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "api",
+      "runtimeExecutable": "apps/api/.venv/Scripts/python.exe",
+      "runtimeArgs": ["-m", "uvicorn", "roomfit.main:create_app", "--factory", "--app-dir", "apps/api", "--host", "127.0.0.1", "--port", "8100"],
+      "port": 8100,
+      "autoPort": false
+    },
+    {
+      "name": "web",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "apps/web", "run", "dev"],
+      "port": 3100,
+      "autoPort": false
+    }
+  ]
+}

@@ -1,0 +1,80 @@
+{
+  "description": "Item entirely in the removed notch; corner (3700,200) is 1200 and 1000 from the two inner walls",
+  "scene": {
+    "schema_version": 2,
+    "display_unit": "cm",
+    "room": {
+      "vertices": [
+        {
+          "x_mm": 0,
+          "y_mm": 0
+        },
+        {
+          "x_mm": 2500,
+          "y_mm": 0
+        },
+        {
+          "x_mm": 2500,
+          "y_mm": 1200
+        },
+        {
+          "x_mm": 4000,
+          "y_mm": 1200
+        },
+        {
+          "x_mm": 4000,
+          "y_mm": 3000
+        },
+        {
+          "x_mm": 0,
+          "y_mm": 3000
+        }
+      ],
+      "ceiling_height_mm": 2600,
+      "openings": [],
+      "features_confirmed": false
+    },
+    "items": [
+      {
+        "id": "box",
+        "name": "Box",
+        "kind": "other",
+        "width_mm": 500,
+        "depth_mm": 500,
+        "height_mm": 500,
+        "elevation_mm": 0,
+        "x_mm": 3450,
+        "y_mm": 450,
+        "rotation_deg": 0,
+        "dimension_source": "user_confirmed",
+        "access": []
+      }
+    ],
+    "obstacles": [],
+    "rules": {
+      "walkway_width_mm": 600,
+      "fit_margin_mm": 10,
+      "window_clearance_mm": 100
+    }
+  },
+  "expected": {
+    "status": "invalid",
+    "issues": [
+      {
+        "code": "out_of_room",
+        "item_ids": [
+          "box"
+        ],
+        "obstacle_ids": [],
+        "opening_ids": [],
+        "measured_mm": 1000,
+        "measured_deg": null
+      }
+    ],
+    "not_performed": [
+      "door_swing",
+      "walkway_path",
+      "windows_and_fixed_obstacles"
+    ]
+  }
+}

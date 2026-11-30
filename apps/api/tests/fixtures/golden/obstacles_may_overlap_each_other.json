@@ -1,0 +1,71 @@
+{
+  "description": "Two fixed facts about the room are not a layout fault",
+  "scene": {
+    "schema_version": 2,
+    "display_unit": "cm",
+    "room": {
+      "vertices": [
+        {
+          "x_mm": 0,
+          "y_mm": 0
+        },
+        {
+          "x_mm": 4000,
+          "y_mm": 0
+        },
+        {
+          "x_mm": 4000,
+          "y_mm": 3000
+        },
+        {
+          "x_mm": 0,
+          "y_mm": 3000
+        }
+      ],
+      "ceiling_height_mm": 2600,
+      "openings": [],
+      "features_confirmed": false
+    },
+    "items": [],
+    "obstacles": [
+      {
+        "id": "radiator",
+        "name": "Radiator",
+        "kind": "other",
+        "width_mm": 1000,
+        "depth_mm": 150,
+        "height_mm": 600,
+        "elevation_mm": 0,
+        "x_mm": 1000,
+        "y_mm": 75,
+        "rotation_deg": 0
+      },
+      {
+        "id": "pipe",
+        "name": "Pipe",
+        "kind": "other",
+        "width_mm": 100,
+        "depth_mm": 100,
+        "height_mm": 2600,
+        "elevation_mm": 0,
+        "x_mm": 1000,
+        "y_mm": 75,
+        "rotation_deg": 0
+      }
+    ],
+    "rules": {
+      "walkway_width_mm": 600,
+      "fit_margin_mm": 10,
+      "window_clearance_mm": 100
+    }
+  },
+  "expected": {
+    "status": "partially_verified",
+    "issues": [],
+    "not_performed": [
+      "door_swing",
+      "walkway_path",
+      "windows_and_fixed_obstacles"
+    ]
+  }
+}

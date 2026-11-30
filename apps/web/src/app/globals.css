@@ -1,0 +1,81 @@
+@import "tailwindcss";
+
+/* Design tokens: an architect's drafting sheet. Warm paper, charcoal ink, one
+   blueprint accent. Red is reserved for hard conflicts. */
+@theme {
+  --color-paper: #f4f1ea;
+  --color-sheet: #fffdf8;
+  --color-wash: #ebe7dd;
+  --color-ink: #20221e;
+  --color-muted: #5b5e55;
+  --color-line: #d9d4c6;
+  --color-accent: #1d5a86;
+  --color-accent-wash: #e3edf4;
+  --color-conflict: #ad2f14;
+  --color-conflict-wash: #f9e6e0;
+  --color-caution: #7a5200;
+  --color-caution-wash: #f7ecd2;
+
+  --font-sans: var(--font-instrument), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-bricolage), var(--font-instrument), sans-serif;
+}
+
+html {
+  color-scheme: light;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-md border border-line bg-sheet px-3 text-sm font-medium transition-colors duration-150 hover:bg-wash disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-sheet;
+  }
+  .btn-primary {
+    @apply border-ink bg-ink text-sheet hover:bg-accent hover:border-accent disabled:hover:bg-ink disabled:hover:border-ink;
+  }
+  .field {
+    @apply min-h-9 w-full rounded-md border border-line bg-sheet px-2.5 text-sm transition-colors duration-150 hover:border-muted aria-[invalid=true]:border-conflict;
+  }
+  .label {
+    @apply mb-1 block text-xs font-medium text-muted;
+  }
+  .eyebrow {
+    @apply text-[11px] font-semibold tracking-[0.14em] text-muted uppercase;
+  }
+  .segment {
+    @apply min-h-8 cursor-pointer rounded px-2.5 text-xs font-semibold text-muted transition-colors duration-150 hover:text-ink aria-pressed:bg-sheet aria-pressed:text-ink aria-pressed:shadow-sm;
+  }
+}
+
+/* Plan drawing. Strokes keep a constant screen width at any zoom. */
+.plan :where(polygon, line, path, rect) {
+  vector-effect: non-scaling-stroke;
+}
+
+.plan-item {
+  cursor: grab;
+  outline: none;
+}
+.plan-item:active {
+  cursor: grabbing;
+}
+.plan-item:focus-visible .plan-item-outline {
+  stroke: var(--color-accent);
+  stroke-width: 4;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,75 @@
+{
+  "description": "A 2 mm gap is harmless when there is room to move",
+  "scene": {
+    "schema_version": 2,
+    "display_unit": "cm",
+    "room": {
+      "vertices": [
+        {
+          "x_mm": 0,
+          "y_mm": 0
+        },
+        {
+          "x_mm": 4000,
+          "y_mm": 0
+        },
+        {
+          "x_mm": 4000,
+          "y_mm": 3000
+        },
+        {
+          "x_mm": 0,
+          "y_mm": 3000
+        }
+      ],
+      "ceiling_height_mm": 2600,
+      "openings": [],
+      "features_confirmed": false
+    },
+    "items": [
+      {
+        "id": "a",
+        "name": "A",
+        "kind": "other",
+        "width_mm": 600,
+        "depth_mm": 600,
+        "height_mm": 750,
+        "elevation_mm": 0,
+        "x_mm": 300,
+        "y_mm": 300,
+        "rotation_deg": 0,
+        "dimension_source": "user_confirmed",
+        "access": []
+      },
+      {
+        "id": "b",
+        "name": "B",
+        "kind": "other",
+        "width_mm": 600,
+        "depth_mm": 600,
+        "height_mm": 750,
+        "elevation_mm": 0,
+        "x_mm": 902,
+        "y_mm": 300,
+        "rotation_deg": 0,
+        "dimension_source": "user_confirmed",
+        "access": []
+      }
+    ],
+    "obstacles": [],
+    "rules": {
+      "walkway_width_mm": 600,
+      "fit_margin_mm": 10,
+      "window_clearance_mm": 100
+    }
+  },
+  "expected": {
+    "status": "partially_verified",
+    "issues": [],
+    "not_performed": [
+      "door_swing",
+      "walkway_path",
+      "windows_and_fixed_obstacles"
+    ]
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "description": "A mistyped obstacle position is reported",
+  "scene": {
+    "schema_version": 2,
+    "display_unit": "cm",
+    "room": {
+      "vertices": [
+        {
+          "x_mm": 0,
+          "y_mm": 0
+        },
+        {
+          "x_mm": 4000,
+          "y_mm": 0
+        },
+        {
+          "x_mm": 4000,
+          "y_mm": 3000
+        },
+        {
+          "x_mm": 0,
+          "y_mm": 3000
+        }
+      ],
+      "ceiling_height_mm": 2600,
+      "openings": [],
+      "features_confirmed": false
+    },
+    "items": [],
+    "obstacles": [
+      {
+        "id": "radiator",
+        "name": "Radiator",
+        "kind": "other",
+        "width_mm": 1000,
+        "depth_mm": 150,
+        "height_mm": 600,
+        "elevation_mm": 0,
+        "x_mm": 400,
+        "y_mm": 75,
+        "rotation_deg": 0
+      }
+    ],
+    "rules": {
+      "walkway_width_mm": 600,
+      "fit_margin_mm": 10,
+      "window_clearance_mm": 100
+    }
+  },
+  "expected": {
+    "status": "invalid",
+    "issues": [
+      {
+        "code": "out_of_room",
+        "item_ids": [],
+        "obstacle_ids": [
+          "radiator"
+        ],
+        "opening_ids": [],
+        "measured_mm": 100,
+        "measured_deg": null
+      }
+    ],
+    "not_performed": [
+      "door_swing",
+      "walkway_path",
+      "windows_and_fixed_obstacles"
+    ]
+  }
+}
