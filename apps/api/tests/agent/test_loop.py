@@ -226,3 +226,16 @@ def test_cancelling_never_produces_a_proposal(when: Callable) -> None:
     result, _, _ = run(GOOD_RUN, Recorder(cancel_when=when))
 
     assert result.status is RunStatus.CANCELLED and result.submission is None
+
+
+def test_an_earlier_turn_counts_at_its_reported_tokens_or_bytes_whichever_is_less() -> None:
+    from roomfit.agent.loop import input_token_bound
+
+    turn = {"role": "assistant", "content": [{"type": "opaque", "data": "y" * 10_000}]}
+    plain = input_token_bound("s", [], [turn])
+
+    # System "s" (1 byte) + tools "[]" (2) + the turn at 100 * 1.25 + 200 + overhead 1000.
+    assert input_token_bound("s", [], [turn], {0: 100}) == 1 + 2 + 325 + 1_000
+    assert plain > 10_000
+    # A turn that reported more tokens than it has bytes still counts its bytes.
+    assert input_token_bound("s", [], [turn], {0: 1_000_000}) == plain

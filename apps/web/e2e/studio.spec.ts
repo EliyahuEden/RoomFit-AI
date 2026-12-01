@@ -124,9 +124,10 @@ test("a click selects without moving anything", async ({ page }) => {
   expect(await outline(page, "Table")).toBe(before);
 });
 
-test("template sizes are labelled until confirmed", async ({ page }) => {
+test("catalog sizes are labelled until confirmed", async ({ page }) => {
   await createRoom(page, "E2E template");
-  await page.getByRole("button", { name: /^Desk 140/ }).click();
+  await page.locator('[data-family="four-leg-desk"]').click();
+  await page.getByRole("button", { name: "Add four-leg desk to room" }).click();
   await expect(page.getByTestId("issue-list")).toContainText("unconfirmed sizes");
 
   await page.getByRole("button", { name: "I measured these sizes" }).click();

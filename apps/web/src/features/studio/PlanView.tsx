@@ -14,7 +14,8 @@ import type { Action } from "@/lib/scene/store";
 import type { Issue, Item, Scene } from "@/lib/scene/types";
 import { formatLength, withUnit } from "@/lib/scene/units";
 
-import { ITEM_FILLS } from "./colors";
+import { useCatalog } from "../catalog/useCatalog";
+import { planFill } from "./colors";
 import { AccessZones, Ghosts, Obstacles, Openings, points } from "./PlanFeatures";
 
 const PADDING_MM = 450;
@@ -64,6 +65,7 @@ type Drag = {
 
 export function PlanView(props: Props) {
   const { scene, frameScene, selectedId, conflictIds, conflicts, snap, dispatch, onSelect } = props;
+  const { catalog } = useCatalog();
   const letters = wallInfos(scene.room).map((wall) => wall.letter);
   const svgRef = useRef<SVGSVGElement>(null);
   const drag = useRef<Drag | null>(null);
@@ -384,7 +386,7 @@ export function PlanView(props: Props) {
                 conflicted ? "stroke-conflict" : isSelected ? "stroke-accent" : "stroke-ink"
               }`}
               points={points(corners)}
-              fill={ITEM_FILLS[item.kind]}
+              fill={planFill(item, catalog)}
               fillOpacity={0.92}
               strokeWidth={isSelected ? 3 : conflicted ? 2.5 : 1.25}
               strokeDasharray={item.dimension_source === "unconfirmed" ? "6 4" : undefined}

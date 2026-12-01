@@ -1,0 +1,568 @@
+{
+ "states": [
+  {
+   "id": "before",
+   "label": "As it is",
+   "scene": {
+    "schema_version": 3,
+    "display_unit": "cm",
+    "room": {
+     "vertices": [
+      {
+       "x_mm": 0,
+       "y_mm": 0
+      },
+      {
+       "x_mm": 3600,
+       "y_mm": 0
+      },
+      {
+       "x_mm": 3600,
+       "y_mm": 3200
+      },
+      {
+       "x_mm": 0,
+       "y_mm": 3200
+      }
+     ],
+     "ceiling_height_mm": 2600,
+     "openings": [
+      {
+       "kind": "window",
+       "id": "window",
+       "name": "Window",
+       "wall_index": 0,
+       "offset_mm": 1300,
+       "width_mm": 1200,
+       "height_mm": 1300,
+       "sill_height_mm": 900
+      },
+      {
+       "kind": "door",
+       "id": "door",
+       "name": "Door",
+       "wall_index": 2,
+       "offset_mm": 2700,
+       "width_mm": 800,
+       "height_mm": 2000,
+       "door_type": "hinged",
+       "hinge": "far",
+       "swing": "inward",
+       "open_angle_deg": 90,
+       "track_depth_mm": 0
+      }
+     ],
+     "features_confirmed": true
+    },
+    "items": [
+     {
+      "id": "bed",
+      "name": "Bed",
+      "kind": "bed",
+      "width_mm": 1450,
+      "depth_mm": 2050,
+      "height_mm": 1000,
+      "elevation_mm": 0,
+      "x_mm": 1000.0,
+      "y_mm": 1100.0,
+      "rotation_deg": 0,
+      "dimension_source": "user_confirmed",
+      "access": [
+       {
+        "faces": [
+         "left",
+         "right"
+        ],
+        "depth_mm": 600
+       }
+      ],
+      "locked": false,
+      "appearance": {
+       "family_id": "panel-bed",
+       "finish_id": "oak"
+      }
+     },
+     {
+      "id": "wardrobe",
+      "name": "Wardrobe",
+      "kind": "wardrobe",
+      "width_mm": 1000,
+      "depth_mm": 600,
+      "height_mm": 2100,
+      "elevation_mm": 0,
+      "x_mm": 2900.0,
+      "y_mm": 2700.0,
+      "rotation_deg": 0,
+      "dimension_source": "user_confirmed",
+      "access": [
+       {
+        "faces": [
+         "front"
+        ],
+        "depth_mm": 600
+       }
+      ],
+      "locked": false,
+      "appearance": {
+       "family_id": "hinged-wardrobe",
+       "finish_id": "white"
+      }
+     },
+     {
+      "id": "desk",
+      "name": "Desk",
+      "kind": "desk",
+      "width_mm": 1000,
+      "depth_mm": 550,
+      "height_mm": 750,
+      "elevation_mm": 0,
+      "x_mm": 2950.0,
+      "y_mm": 275.0,
+      "rotation_deg": 0,
+      "dimension_source": "user_confirmed",
+      "access": [
+       {
+        "faces": [
+         "front"
+        ],
+        "depth_mm": 700
+       }
+      ],
+      "locked": false,
+      "appearance": {
+       "family_id": "four-leg-desk",
+       "finish_id": "walnut"
+      }
+     },
+     {
+      "id": "chair",
+      "name": "Chair",
+      "kind": "chair",
+      "width_mm": 650,
+      "depth_mm": 650,
+      "height_mm": 1050,
+      "elevation_mm": 0,
+      "x_mm": 2950.0,
+      "y_mm": 900.0,
+      "rotation_deg": 180,
+      "dimension_source": "user_confirmed",
+      "access": [],
+      "locked": false,
+      "appearance": {
+       "family_id": "office-chair",
+       "finish_id": "slate"
+      }
+     },
+     {
+      "id": "rug",
+      "name": "Rug",
+      "kind": "rug",
+      "width_mm": 1200,
+      "depth_mm": 1700,
+      "height_mm": 10,
+      "elevation_mm": 0,
+      "x_mm": 1300.0,
+      "y_mm": 2300.0,
+      "rotation_deg": 90,
+      "dimension_source": "user_confirmed",
+      "access": [],
+      "locked": false,
+      "appearance": {
+       "family_id": "rug",
+       "finish_id": "sand"
+      }
+     }
+    ],
+    "obstacles": [],
+    "rules": {
+     "walkway_width_mm": 600,
+     "fit_margin_mm": 10,
+     "window_clearance_mm": 100
+    }
+   },
+   "status": "invalid",
+   "errors": 3,
+   "messages": [
+    "Wardrobe needs 600 mm clear in front. Only 200 mm is free (limited by a wall).",
+    "Wardrobe stops Door at about 14\u00b0 of 90\u00b0.",
+    "There is no 600 mm space to walk in through Door.",
+    "Bed stands in front of Window."
+   ],
+   "conflict_ids": [
+    "wardrobe"
+   ]
+  },
+  {
+   "id": "a",
+   "label": "Option A",
+   "scene": {
+    "schema_version": 3,
+    "display_unit": "cm",
+    "room": {
+     "vertices": [
+      {
+       "x_mm": 0,
+       "y_mm": 0
+      },
+      {
+       "x_mm": 3600,
+       "y_mm": 0
+      },
+      {
+       "x_mm": 3600,
+       "y_mm": 3200
+      },
+      {
+       "x_mm": 0,
+       "y_mm": 3200
+      }
+     ],
+     "ceiling_height_mm": 2600,
+     "openings": [
+      {
+       "kind": "window",
+       "id": "window",
+       "name": "Window",
+       "wall_index": 0,
+       "offset_mm": 1300,
+       "width_mm": 1200,
+       "height_mm": 1300,
+       "sill_height_mm": 900
+      },
+      {
+       "kind": "door",
+       "id": "door",
+       "name": "Door",
+       "wall_index": 2,
+       "offset_mm": 2700,
+       "width_mm": 800,
+       "height_mm": 2000,
+       "door_type": "hinged",
+       "hinge": "far",
+       "swing": "inward",
+       "open_angle_deg": 90,
+       "track_depth_mm": 0
+      }
+     ],
+     "features_confirmed": true
+    },
+    "items": [
+     {
+      "id": "bed",
+      "name": "Bed",
+      "kind": "bed",
+      "width_mm": 1450,
+      "depth_mm": 2050,
+      "height_mm": 1000,
+      "elevation_mm": 0,
+      "x_mm": 725.0,
+      "y_mm": 2175.0,
+      "rotation_deg": 0,
+      "dimension_source": "user_confirmed",
+      "access": [
+       {
+        "faces": [
+         "left",
+         "right"
+        ],
+        "depth_mm": 600
+       }
+      ],
+      "locked": false,
+      "appearance": {
+       "family_id": "panel-bed",
+       "finish_id": "oak"
+      }
+     },
+     {
+      "id": "wardrobe",
+      "name": "Wardrobe",
+      "kind": "wardrobe",
+      "width_mm": 1000,
+      "depth_mm": 600,
+      "height_mm": 2100,
+      "elevation_mm": 0,
+      "x_mm": 3100.0,
+      "y_mm": 300.0,
+      "rotation_deg": 0,
+      "dimension_source": "user_confirmed",
+      "access": [
+       {
+        "faces": [
+         "front"
+        ],
+        "depth_mm": 600
+       }
+      ],
+      "locked": false,
+      "appearance": {
+       "family_id": "hinged-wardrobe",
+       "finish_id": "white"
+      }
+     },
+     {
+      "id": "desk",
+      "name": "Desk",
+      "kind": "desk",
+      "width_mm": 1000,
+      "depth_mm": 550,
+      "height_mm": 750,
+      "elevation_mm": 0,
+      "x_mm": 275.0,
+      "y_mm": 500.0,
+      "rotation_deg": 270,
+      "dimension_source": "user_confirmed",
+      "access": [
+       {
+        "faces": [
+         "front"
+        ],
+        "depth_mm": 700
+       }
+      ],
+      "locked": false,
+      "appearance": {
+       "family_id": "four-leg-desk",
+       "finish_id": "walnut"
+      }
+     },
+     {
+      "id": "chair",
+      "name": "Chair",
+      "kind": "chair",
+      "width_mm": 650,
+      "depth_mm": 650,
+      "height_mm": 1050,
+      "elevation_mm": 0,
+      "x_mm": 875.0,
+      "y_mm": 500.0,
+      "rotation_deg": 90,
+      "dimension_source": "user_confirmed",
+      "access": [],
+      "locked": false,
+      "appearance": {
+       "family_id": "office-chair",
+       "finish_id": "slate"
+      }
+     },
+     {
+      "id": "rug",
+      "name": "Rug",
+      "kind": "rug",
+      "width_mm": 1200,
+      "depth_mm": 1700,
+      "height_mm": 10,
+      "elevation_mm": 0,
+      "x_mm": 1300.0,
+      "y_mm": 2300.0,
+      "rotation_deg": 90,
+      "dimension_source": "user_confirmed",
+      "access": [],
+      "locked": false,
+      "appearance": {
+       "family_id": "rug",
+       "finish_id": "sand"
+      }
+     }
+    ],
+    "obstacles": [],
+    "rules": {
+     "walkway_width_mm": 600,
+     "fit_margin_mm": 10,
+     "window_clearance_mm": 100
+    }
+   },
+   "status": "valid",
+   "errors": 0,
+   "messages": [],
+   "conflict_ids": []
+  },
+  {
+   "id": "b",
+   "label": "Option B",
+   "scene": {
+    "schema_version": 3,
+    "display_unit": "cm",
+    "room": {
+     "vertices": [
+      {
+       "x_mm": 0,
+       "y_mm": 0
+      },
+      {
+       "x_mm": 3600,
+       "y_mm": 0
+      },
+      {
+       "x_mm": 3600,
+       "y_mm": 3200
+      },
+      {
+       "x_mm": 0,
+       "y_mm": 3200
+      }
+     ],
+     "ceiling_height_mm": 2600,
+     "openings": [
+      {
+       "kind": "window",
+       "id": "window",
+       "name": "Window",
+       "wall_index": 0,
+       "offset_mm": 1300,
+       "width_mm": 1200,
+       "height_mm": 1300,
+       "sill_height_mm": 900
+      },
+      {
+       "kind": "door",
+       "id": "door",
+       "name": "Door",
+       "wall_index": 2,
+       "offset_mm": 2700,
+       "width_mm": 800,
+       "height_mm": 2000,
+       "door_type": "hinged",
+       "hinge": "far",
+       "swing": "inward",
+       "open_angle_deg": 90,
+       "track_depth_mm": 0
+      }
+     ],
+     "features_confirmed": true
+    },
+    "items": [
+     {
+      "id": "bed",
+      "name": "Bed",
+      "kind": "bed",
+      "width_mm": 1450,
+      "depth_mm": 2050,
+      "height_mm": 1000,
+      "elevation_mm": 0,
+      "x_mm": 725.0,
+      "y_mm": 1025.0,
+      "rotation_deg": 0,
+      "dimension_source": "user_confirmed",
+      "access": [
+       {
+        "faces": [
+         "left",
+         "right"
+        ],
+        "depth_mm": 600
+       }
+      ],
+      "locked": false,
+      "appearance": {
+       "family_id": "panel-bed",
+       "finish_id": "oak"
+      }
+     },
+     {
+      "id": "wardrobe",
+      "name": "Wardrobe",
+      "kind": "wardrobe",
+      "width_mm": 1000,
+      "depth_mm": 600,
+      "height_mm": 2100,
+      "elevation_mm": 0,
+      "x_mm": 300.0,
+      "y_mm": 2700.0,
+      "rotation_deg": 270,
+      "dimension_source": "user_confirmed",
+      "access": [
+       {
+        "faces": [
+         "front"
+        ],
+        "depth_mm": 600
+       }
+      ],
+      "locked": false,
+      "appearance": {
+       "family_id": "hinged-wardrobe",
+       "finish_id": "white"
+      }
+     },
+     {
+      "id": "desk",
+      "name": "Desk",
+      "kind": "desk",
+      "width_mm": 1000,
+      "depth_mm": 550,
+      "height_mm": 750,
+      "elevation_mm": 0,
+      "x_mm": 3100.0,
+      "y_mm": 275.0,
+      "rotation_deg": 0,
+      "dimension_source": "user_confirmed",
+      "access": [
+       {
+        "faces": [
+         "front"
+        ],
+        "depth_mm": 700
+       }
+      ],
+      "locked": false,
+      "appearance": {
+       "family_id": "four-leg-desk",
+       "finish_id": "walnut"
+      }
+     },
+     {
+      "id": "chair",
+      "name": "Chair",
+      "kind": "chair",
+      "width_mm": 650,
+      "depth_mm": 650,
+      "height_mm": 1050,
+      "elevation_mm": 0,
+      "x_mm": 3100.0,
+      "y_mm": 875.0,
+      "rotation_deg": 180,
+      "dimension_source": "user_confirmed",
+      "access": [],
+      "locked": false,
+      "appearance": {
+       "family_id": "office-chair",
+       "finish_id": "slate"
+      }
+     },
+     {
+      "id": "rug",
+      "name": "Rug",
+      "kind": "rug",
+      "width_mm": 1200,
+      "depth_mm": 1700,
+      "height_mm": 10,
+      "elevation_mm": 0,
+      "x_mm": 1300.0,
+      "y_mm": 2300.0,
+      "rotation_deg": 90,
+      "dimension_source": "user_confirmed",
+      "access": [],
+      "locked": false,
+      "appearance": {
+       "family_id": "rug",
+       "finish_id": "sand"
+      }
+     }
+    ],
+    "obstacles": [],
+    "rules": {
+     "walkway_width_mm": 600,
+     "fit_margin_mm": 10,
+     "window_clearance_mm": 100
+    }
+   },
+   "status": "valid",
+   "errors": 0,
+   "messages": [
+    "Bed stands in front of Window."
+   ],
+   "conflict_ids": []
+  }
+ ]
+}

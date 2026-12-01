@@ -6,7 +6,7 @@ import cases from "../../../../contracts/footprint-cases.json";
 import { footprint, walls } from "./scene/footprint";
 import { lShape, rectangle } from "./scene/room";
 import type { ItemKind } from "./scene/types";
-import { framingDistance, furnitureParts, itemTransform, MM } from "./three/model";
+import { framingDistance, furnitureParts, itemTransform, MM, SHAPES } from "./three/model";
 
 describe.each(cases)("$name", ({ item, corners }) => {
   it("2D footprint matches the shared vectors", () => {
@@ -45,9 +45,14 @@ const SIZES: [number, number, number][] = [
   [3000, 100, 2400],
 ];
 
-describe.each(KINDS)("3D %s model", (kind) => {
+const MODELS: [ItemKind, string | null][] = [
+  ...KINDS.map((kind): [ItemKind, null] => [kind, null]),
+  ...SHAPES.map((shape): [ItemKind, string] => ["other", shape]),
+];
+
+describe.each(MODELS)("3D %s %s model", (kind, shape) => {
   it.each(SIZES)("fills exactly its %i x %i x %i envelope", (w, d, h) => {
-    const parts = furnitureParts(kind, w, d, h);
+    const parts = furnitureParts(kind, w, d, h, shape);
     const extent = (axis: 0 | 1 | 2) => {
       const lows = parts.map((p) => p.center[axis] - p.size[axis] / 2);
       const highs = parts.map((p) => p.center[axis] + p.size[axis] / 2);
@@ -63,6 +68,13 @@ describe.each(KINDS)("3D %s model", (kind) => {
       expect(extent(axis)[1]).toBeCloseTo(expected[axis]![1]!, 9);
     }
     for (const part of parts) for (const size of part.size) expect(size).toBeGreaterThan(0);
+    // Inside the envelope, part by part, not only as a whole.
+    for (const part of parts) {
+      for (const axis of [0, 1, 2] as const) {
+        expect(part.center[axis] - part.size[axis] / 2).toBeGreaterThanOrEqual(expected[axis]![0]! - 1e-9);
+        expect(part.center[axis] + part.size[axis] / 2).toBeLessThanOrEqual(expected[axis]![1]! + 1e-9);
+      }
+    }
   });
 });
 

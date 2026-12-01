@@ -11,13 +11,20 @@ from sqlalchemy.exc import OperationalError
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from roomfit.agent.factory import build_provider, why_disabled
-from roomfit.api import assistant_routes, auth_routes, layout_routes, proposal_routes
+from roomfit.api import (
+    assistant_routes,
+    auth_routes,
+    catalog_routes,
+    layout_routes,
+    proposal_routes,
+    share_routes,
+)
 from roomfit.api.limits import BodyLimitMiddleware
 from roomfit.api.routes import router
 from roomfit.api.security import RedactAuthQuery, SameOriginMiddleware
 from roomfit.auth import NotSignedIn
 from roomfit.config import Settings, get_settings, production_problems, serves_the_public
-from roomfit.db import agent_runs, budget, proposals, repository
+from roomfit.db import agent_runs, budget, proposals, repository, share_links
 from roomfit.db.session import make_engine, make_session_factory
 from roomfit.oidc import OIDCClient
 from roomfit.proposals.operations import InvalidOperation
@@ -74,6 +81,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(proposal_routes.router)
     app.include_router(assistant_routes.router)
     app.include_router(layout_routes.router)
+    app.include_router(catalog_routes.router)
+    app.include_router(share_routes.owner_router)
+    app.include_router(share_routes.public_router)
     _add_error_handlers(app)
     return app
 
@@ -183,6 +193,30 @@ def _add_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(layout_routes.LayoutBusy)
     async def layout_busy(_: Request, __: layout_routes.LayoutBusy) -> JSONResponse:
         return _error(429, "layout_busy", "Layout options are already being worked out.")
+
+    @app.exception_handler(catalog_routes.FamilyNotFound)
+    async def no_family(_: Request, __: catalog_routes.FamilyNotFound) -> JSONResponse:
+        return _error(404, "family_not_found", "The catalog has no such furniture.")
+
+    @app.exception_handler(share_links.ShareNotFound)
+    async def no_share(_: Request, __: share_links.ShareNotFound) -> JSONResponse:
+        return _error(
+            404,
+            "share_not_found",
+            "This link doesn't work. It may have expired or been turned off.",
+        )
+
+    @app.exception_handler(share_links.ShareLinkNotFound)
+    async def no_share_link(_: Request, __: share_links.ShareLinkNotFound) -> JSONResponse:
+        return _error(404, "share_link_not_found", "That link does not exist.")
+
+    @app.exception_handler(share_links.TooManyShareLinks)
+    async def too_many_links(_: Request, __: share_links.TooManyShareLinks) -> JSONResponse:
+        return _error(
+            409,
+            "too_many_share_links",
+            f"A room can have {share_links.MAX_ACTIVE_LINKS} working links. Turn one off first.",
+        )
 
     @app.exception_handler(OperationalError)
     async def database_down(_: Request, exc: OperationalError) -> JSONResponse:

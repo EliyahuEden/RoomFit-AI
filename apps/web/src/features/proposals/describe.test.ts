@@ -10,7 +10,7 @@ import { describeChange, ghostsOf } from "./describe";
 const item = (patch: Partial<Item> = {}): Item => ({
   id: "a", name: "Desk", kind: "desk", width_mm: 1400, depth_mm: 700, height_mm: 750,
   elevation_mm: 0, x_mm: 700, y_mm: 350, rotation_deg: 0,
-  dimension_source: "user_confirmed", access: [], locked: false, ...patch,
+  dimension_source: "user_confirmed", access: [], locked: false, appearance: null, ...patch,
 });
 
 const change = (kind: Change["kind"], before: Item | null, after: Item | null): Change => ({

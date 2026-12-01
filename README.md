@@ -7,10 +7,11 @@ geometry engine deciding what fits.
 
 > **Status: local development only.** Milestones A, B, E0 and product
 > Milestones 1 (design system, tabbed studio, history and restore, room
-> resizing, room management) and 2 (deterministic layout options, no AI) are
-> done. Milestone
-> C is built but **its AI path has never run against a real model**, and the
-> assistant is **off by default**. The fit
+> resizing, room management), 2 (deterministic layout options, no AI), 3
+> (furniture catalog, better 3D) and 5 (landing page, read-only links, printable
+> plan) are done. The assistant (Milestones C and 4) has been checked against a
+> real model, OpenAI's GPT-6 Luna (13 of 13 evaluation scenarios in two runs),
+> and is **off by default**. The fit
 > engine uses simplified models: see [what it
 > assumes](docs/02-architecture.md#modelling-decisions) and the [milestone
 > status](docs/04-milestone-status.md).
@@ -72,6 +73,30 @@ account, sign in with it once, then run:
 apps/api/.venv/Scripts/python scripts/claim_dev_rooms.py --email ana@example.test
 ```
 
+### Furniture catalog
+
+**Furniture → Catalog** lists 20 generic furniture families with size variants
+and finishes: search, filter by room, style or size, and mark favourites (saved
+with your account). Sizes are typical, not specific products, so pieces start
+unconfirmed until you measure yours. Your own measured furniture is under **My
+measurements**. To measure 3D frame times and download sizes on your machine
+(production build, about a minute), in `apps/web`:
+
+```powershell
+$env:RF_PERF = "1"; $env:PW_CHANNEL = "msedge"; npx playwright test e2e/perf-3d.spec.ts
+```
+
+### Sharing and printing
+
+**Share** in the studio header makes a read-only link to the saved version
+(1, 7 or 30 days), lists working links and turns them off. The same panel
+opens a printable plan with a furniture list. If you change the landing
+page's sample room or the engine, regenerate its results:
+
+```powershell
+apps/api/.venv/Scripts/python scripts/landing_samples.py
+```
+
 ### Layout options
 
 In a room with furniture, open **Suggestions → Show layout options**. RoomFit
@@ -96,12 +121,14 @@ It creates a new room and prints its address.
 
 ### The assistant (off by default)
 
-**Turning it on spends money and sends room data to the model provider.** It
-needs all three of `ROOMFIT_LLM_PROVIDER=anthropic`, `ROOMFIT_LLM_API_KEY` and
-`ROOMFIT_LLM_MONTHLY_COST_CAP_USD` above zero. Set them as environment variables
-for the API process and never commit the key. Only `ROOMFIT_LLM_*` is read: the
-machine's own `ANTHROPIC_*` credentials and base URL are ignored, and the
-assistant stays off if `ANTHROPIC_CUSTOM_HEADERS` is set. Other limits are in
+**Turning it on spends money and sends room data to the model provider.**
+It needs `ROOMFIT_LLM_PROVIDER` (`anthropic` or `openai`), `ROOMFIT_LLM_API_KEY`,
+`ROOMFIT_LLM_MONTHLY_COST_CAP_USD` above zero, and a `ROOMFIT_LLM_MODEL` with a
+known price that belongs to that provider (`gpt-6-luna` for OpenAI). Set them as
+environment variables for the API process and never commit the key. Only
+`ROOMFIT_LLM_*` is read: the machine's own `ANTHROPIC_*` and `OPENAI_*`
+credentials and base URLs are ignored, and the Anthropic assistant stays off if
+`ANTHROPIC_CUSTOM_HEADERS` is set. Other limits are in
 [.env.example](.env.example).
 
 The app's cap is an estimate based on a price table dated in
@@ -114,7 +141,8 @@ and tests the harness only, **not any model**:
 .venv/Scripts/python -m evals.run
 ```
 
-This calls a **real, paid** model and stops at the amount given:
+This calls a **real, paid** model (the one set in `ROOMFIT_LLM_*`) and stops at
+the amount given:
 
 ```powershell
 .venv/Scripts/python -m evals.run --live --max-cost-usd 3.00

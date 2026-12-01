@@ -129,3 +129,12 @@ export const RulerIcon = make(
 export const ChatIcon = make(
   <path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h9A1.5 1.5 0 0 1 16 5.5v6a1.5 1.5 0 0 1-1.5 1.5H9l-3.5 3v-3h0A1.5 1.5 0 0 1 4 11.5z" />,
 );
+export const SearchIcon = make(
+  <>
+    <circle cx="8.75" cy="8.75" r="4.75" />
+    <path d="M12.25 12.25L16 16" />
+  </>,
+);
+export const StarIcon = make(
+  <path d="M10 3.5l1.95 4.1 4.5.55-3.3 3.1.85 4.45L10 13.5l-4 2.2.85-4.45-3.3-3.1 4.5-.55z" />,
+);

@@ -3,15 +3,15 @@
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 
-import { AppHeader, Wordmark } from "@/components/AppHeader";
+import { AppHeader } from "@/components/AppHeader";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { PlusIcon } from "@/components/icons";
 import { SignInPrompt } from "@/features/account/SignInPrompt";
 import { useSession } from "@/features/account/useSession";
+import { LandingPage } from "@/features/landing/LandingPage";
 import { api, messageOf, type ProjectCard } from "@/lib/api";
 import { LIMITS } from "@/lib/scene/types";
 
-import { PlanThumbnail, type ThumbnailPlan } from "./PlanThumbnail";
 import { RoomCard } from "./RoomCard";
 
 const never = () => () => {};
@@ -38,62 +38,30 @@ export function HomePage() {
   }
 
   return (
-    <div className="min-h-dvh">
-      <header className="mx-auto max-w-6xl px-5 py-5 sm:px-8">
-        <Wordmark />
-      </header>
-      <main className="mx-auto grid max-w-6xl items-center gap-12 px-5 pt-8 pb-16 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:pt-16">
-        <div className="max-w-xl">
-          <h1 className="font-display text-5xl leading-[1.02] font-medium tracking-[-0.02em] sm:text-6xl">
-            Know what fits before you move it.
-          </h1>
-          <p className="mt-5 text-lg text-muted">
-            Enter your room’s real measurements, place your furniture, and see collisions, door
-            swings, access space and walking routes in plan and in 3D.
-          </p>
-          <div className="mt-8">
-            {deleted && state.status === "signed-out" && (
-              <p role="status" className="mb-6 rounded-lg bg-valid-wash p-3 text-sm text-valid">
-                Your account and rooms were deleted.
-              </p>
-            )}
-            {state.status === "loading" && <p className="text-muted">Loading…</p>}
-            {state.status === "error" && (
-              <div role="alert" className="rounded-lg bg-conflict-wash p-4 text-sm text-conflict">
-                <p>{state.message}</p>
-                <button type="button" className="btn mt-3" onClick={retry}>
-                  Try again
-                </button>
-              </div>
-            )}
-            {state.status === "signed-out" && <SignInPrompt returnTo="/" notice={state.notice} />}
-          </div>
-        </div>
-        <figure className="surface p-6">
-          <div className="aspect-[4/3]">
-            <PlanThumbnail plan={EXAMPLE} label="Example plan of a bedroom with a bed, wardrobe, desk and nightstand" />
-          </div>
-          <figcaption className="mt-3 text-xs text-muted">
-            An example 3.6 × 3.2 m bedroom. Every shape is drawn to its measured size.
-          </figcaption>
-        </figure>
-      </main>
-    </div>
+    <LandingPage
+      signedOut={state.status === "signed-out"}
+      status={
+        <>
+          {deleted && state.status === "signed-out" && (
+            <p role="status" className="mb-6 rounded-lg bg-valid-wash p-3 text-sm text-valid">
+              Your account and rooms were deleted.
+            </p>
+          )}
+          {state.status === "loading" && <p className="text-muted">Loading…</p>}
+          {state.status === "error" && (
+            <div role="alert" className="rounded-lg bg-conflict-wash p-4 text-sm text-conflict">
+              <p>{state.message}</p>
+              <button type="button" className="btn mt-3" onClick={retry}>
+                Try again
+              </button>
+            </div>
+          )}
+          {state.status === "signed-out" && <SignInPrompt returnTo="/" notice={state.notice} />}
+        </>
+      }
+    />
   );
 }
-
-/** A sample room for the welcome page, drawn to scale. */
-const EXAMPLE: ThumbnailPlan = {
-  outline: [[0, 0], [3600, 0], [3600, 3200], [0, 3200]],
-  items: [
-    { kind: "bed", corners: [[300, 800], [2300, 800], [2300, 2200], [300, 2200]] },
-    { kind: "storage", corners: [[300, 300], [750, 300], [750, 700], [300, 700]] },
-    { kind: "wardrobe", corners: [[2900, 1200], [3500, 1200], [3500, 2400], [2900, 2400]] },
-    { kind: "desk", corners: [[1800, 100], [3200, 100], [3200, 800], [1800, 800]] },
-    { kind: "chair", corners: [[2300, 850], [2800, 850], [2800, 1350], [2300, 1350]] },
-    { kind: "rug", corners: [[900, 2300], [2500, 2300], [2500, 3100], [900, 3100]] },
-  ],
-};
 
 function Rooms() {
   const [projects, setProjects] = useState<ProjectCard[] | null>(null);

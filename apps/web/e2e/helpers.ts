@@ -12,6 +12,7 @@ export async function createRoom(page: Page, name: string) {
 }
 
 export async function addMeasured(page: Page, name: string, width: string, depth: string, height: string) {
+  await page.getByRole("button", { name: "My measurements" }).click();
   const form = page.getByRole("form", { name: "Your furniture" });
   await form.getByLabel("Item name").fill(name);
   await form.getByLabel("Width (cm)").fill(width);

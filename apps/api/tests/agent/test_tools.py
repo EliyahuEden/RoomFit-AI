@@ -58,6 +58,8 @@ def test_there_is_no_tool_that_saves_removes_or_resizes() -> None:
         "move_furniture",
         "rotate_furniture",
         "add_furniture",
+        # Moves only: tests/agent/test_arrange_tool.py checks it never removes or resizes.
+        "arrange_furniture",
         "start_over",
         "submit_proposal",
     }

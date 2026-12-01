@@ -48,6 +48,7 @@ Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max
 WallIndex = Annotated[int, _int(0, 5)]
 WallOffset = Annotated[int, _int(0, MAX_COORD_MM)]
 OpeningWidth = Annotated[int, _int(100, 10_000)]
+CatalogId = Annotated[str, StringConstraints(pattern=r"^[a-z0-9][a-z0-9-]{0,39}$")]
 
 
 class ItemKind(StrEnum):
@@ -227,6 +228,17 @@ class AccessRequirement(_Model):
         return self
 
 
+class Appearance(_Model):
+    """How an item looks: a catalog family's model, in one of its finishes.
+
+    Only the 2D and 3D views read it; the engine never does. Ids that the
+    catalog no longer has are kept and drawn as a plain box.
+    """
+
+    family_id: CatalogId
+    finish_id: CatalogId
+
+
 class FurnitureItem(_Model):
     id: ItemId
     name: Name
@@ -243,6 +255,8 @@ class FurnitureItem(_Model):
     # The user's instruction that suggested changes must leave this item alone.
     # The user can still edit it directly. The engine ignores it.
     locked: Annotated[bool, Field(strict=True)]
+    # Optional, added within schema 3: documents without it are unchanged.
+    appearance: Appearance | None = None
 
     @model_validator(mode="after")
     def _rugs_are_flat(self) -> Self:

@@ -6,6 +6,7 @@ most it returns a submission, which the caller turns into a proposal for the use
 
 import json
 import logging
+import math
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -17,7 +18,7 @@ from roomfit.agent.tools import TOOL_DEFINITIONS, CandidateSession, Submission, 
 
 logger = logging.getLogger("roomfit.agent")
 
-PROMPT_VERSION = "1"
+PROMPT_VERSION = "2"
 
 SYSTEM_PROMPT = """\
 You help a person rearrange furniture in a real, measured room in RoomFit.
@@ -28,6 +29,11 @@ check it with check_fit. When the draft does what the person asked, send it with
 submit_proposal. They review it and decide; you cannot change their room.
 - The fit engine decides what fits. Rely on its report rather than your own \
 geometry, and never say something fits when the report does not.
+- To rearrange several pieces, or to clear a door, use arrange_furniture: it finds \
+positions that pass the fit engine. Keep in place anything the person wants left \
+alone. To put one piece somewhere specific, move it yourself first, then arrange the \
+rest with that piece in keep_in_place. Check the result, and try another option if \
+it does not do what they asked.
 - You can move, turn and add furniture. You cannot remove or resize anything, edit \
 the room, or change locked items or the person's preferences. If the request needs \
 one of those, say so instead of working around it.
@@ -60,7 +66,7 @@ class RunStatus(StrEnum):
 
 @dataclass(frozen=True)
 class Limits:
-    max_model_calls: int = 8
+    max_model_calls: int = 12
     max_tool_calls: int = 24
     max_input_tokens: int = 60_000
     request_timeout_seconds: float = 60
@@ -106,9 +112,37 @@ class RunResult:
     usage: Usage = field(default_factory=Usage)
 
 
-def input_token_bound(system: str, tools: list[Any], messages: list[Any]) -> int:
-    """No token is shorter than one byte, so the byte count is a safe upper bound."""
-    size = len(system.encode()) + len(json.dumps([tools, messages], ensure_ascii=False).encode())
+# A model's own earlier turn, sent back as input, is counted at no more than the
+# tokens it reported producing for it, plus this margin for formatting.
+TURN_MARGIN_TOKENS = 200
+TURN_MARGIN_RATIO = 1.25
+
+
+def _bytes(value: object) -> int:
+    return len(json.dumps(value, ensure_ascii=False).encode())
+
+
+def input_token_bound(
+    system: str,
+    tools: list[Any],
+    messages: list[Any],
+    turn_tokens: dict[int, int] | None = None,
+) -> int:
+    """An upper bound on the input tokens of the next call.
+
+    No token is shorter than one byte, so byte counts bound everything the
+    loop wrote. The model's own earlier turns (keyed by message index in
+    `turn_tokens`) may be opaque to us, such as OpenAI's encrypted reasoning,
+    which is far longer in bytes than in tokens; each counts at the smaller of
+    its bytes and the output tokens the model reported for it, with a margin.
+    """
+    turn_tokens = turn_tokens or {}
+    size = len(system.encode()) + _bytes(tools)
+    for index, message in enumerate(messages):
+        own = _bytes(message)
+        if index in turn_tokens:
+            own = min(own, math.ceil(turn_tokens[index] * TURN_MARGIN_RATIO) + TURN_MARGIN_TOKENS)
+        size += own
     return size + INPUT_OVERHEAD_TOKENS
 
 
@@ -122,6 +156,8 @@ def run_agent(
 ) -> RunResult:
     result = RunResult(RunStatus.FAILED)
     messages: list[dict[str, Any]] = [{"role": "user", "content": request}]
+    # Output tokens of each of the model's own turns, by message index.
+    turn_tokens: dict[int, int] = {}
     deadline = clock() + limits.run_timeout_seconds
     consecutive_errors = 0
 
@@ -139,7 +175,7 @@ def run_agent(
         remaining = deadline - clock()
         if remaining <= 0:
             return failed("run_timeout")
-        bound = input_token_bound(SYSTEM_PROMPT, TOOL_DEFINITIONS, messages)
+        bound = input_token_bound(SYSTEM_PROMPT, TOOL_DEFINITIONS, messages, turn_tokens)
         if bound > limits.max_input_tokens:
             return failed("context_limit")
         try:
@@ -177,6 +213,7 @@ def run_agent(
         )
         result.usage = _add(result.usage, reply.usage)
         # Returned unchanged: some models require their own blocks back as sent.
+        turn_tokens[len(messages)] = reply.usage.output_tokens
         messages.append({"role": "assistant", "content": reply.content})
 
         if reply.stop_reason is StopReason.REFUSAL:

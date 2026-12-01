@@ -117,6 +117,7 @@ def desk(item_id: str = "desk", **overrides: object) -> dict:
         "elevation_mm": 0,
         "access": [],
         "locked": False,
+        "appearance": None,
         **overrides,
     }
 

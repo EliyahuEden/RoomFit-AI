@@ -1,14 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
-import { api, messageOf } from "@/lib/api";
-import { LIMITS, type DisplayUnit, type Item, type ItemKind, type Template } from "@/lib/scene/types";
-import { formatLength, parseLengthInRange } from "@/lib/scene/units";
+import { LIMITS, type DisplayUnit, type Item, type ItemKind } from "@/lib/scene/types";
+import { parseLengthInRange } from "@/lib/scene/units";
+
+import { CatalogBrowser } from "../catalog/CatalogBrowser";
 
 export type NewItem = Pick<
   Item,
-  "name" | "kind" | "width_mm" | "depth_mm" | "height_mm" | "dimension_source" | "access"
+  "name" | "kind" | "width_mm" | "depth_mm" | "height_mm" | "dimension_source" | "access" | "appearance"
 >;
 
 const KINDS: { value: ItemKind; label: string }[] = [
@@ -26,63 +27,30 @@ const KINDS: { value: ItemKind; label: string }[] = [
 type Props = { unit: DisplayUnit; full: boolean; onAdd: (item: NewItem) => void };
 
 export function Library({ unit, full, onAdd }: Props) {
-  const [templates, setTemplates] = useState<Template[] | null>(null);
-  const [failure, setFailure] = useState<string | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    api.templates().then(
-      (result) => active && setTemplates(result),
-      (error) => active && setFailure(messageOf(error)),
-    );
-    return () => {
-      active = false;
-    };
-  }, []);
-
+  const [source, setSource] = useState<"catalog" | "own">("catalog");
   return (
-    <div className="space-y-5">
-      <CustomItemForm unit={unit} full={full} onAdd={onAdd} />
-      <section aria-labelledby="templates-title">
-        <h2 id="templates-title" className="section-title mb-1">
-          Generic sizes
-        </h2>
-        <p className="mb-2 text-xs text-muted">
-          Placeholders, not your furniture. Measure and confirm after adding. Some come with
-          suggested access space you can change or remove.
-        </p>
-        {failure && <p className="text-xs text-conflict">{failure}</p>}
-        {!templates && !failure && <p className="text-xs text-muted">Loading…</p>}
-        <ul className="space-y-1.5">
-          {templates?.map((template) => (
-            <li key={template.id}>
-              <button
-                type="button"
-                className="btn w-full !justify-between gap-3 py-1.5 text-start"
-                disabled={full}
-                onClick={() =>
-                  onAdd({
-                    name: template.name,
-                    kind: template.kind,
-                    width_mm: template.width_mm,
-                    depth_mm: template.depth_mm,
-                    height_mm: template.height_mm,
-                    dimension_source: "unconfirmed",
-                    access: template.access.map((a) => ({ ...a, faces: [...a.faces] })),
-                  })
-                }
-              >
-                <span>{template.name}</span>
-                <span className="text-xs font-normal whitespace-nowrap text-muted">
-                  {[template.width_mm, template.depth_mm, template.height_mm]
-                    .map((mm) => formatLength(mm, unit))
-                    .join(" × ")}
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      </section>
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 border-b border-line" role="group" aria-label="Add from">
+        {(["catalog", "own"] as const).map((value) => (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={source === value}
+            onClick={() => setSource(value)}
+            className="-mb-px min-h-8 cursor-pointer border-b-2 border-transparent text-xs font-semibold text-muted transition-colors duration-150 hover:text-ink aria-pressed:border-ink aria-pressed:text-ink"
+          >
+            {value === "catalog" ? "Catalog" : "My measurements"}
+          </button>
+        ))}
+      </div>
+      {/* Both stay mounted, so a half-filled form or a search survives switching. */}
+      <div hidden={source !== "catalog"}>
+        <CatalogBrowser unit={unit} full={full} onAdd={onAdd} />
+      </div>
+      <div hidden={source !== "own"}>
+        <CustomItemForm unit={unit} full={full} onAdd={onAdd} />
+      </div>
+      {full && <p className="text-xs text-muted">A room holds up to {LIMITS.items} items.</p>}
     </div>
   );
 }
@@ -121,6 +89,7 @@ function CustomItemForm({ unit, full, onAdd }: Props) {
       height_mm: height.mm,
       dimension_source: measured ? "user_confirmed" : "unconfirmed",
       access: [],
+      appearance: null,
     });
     setText(EMPTY);
     setMeasured(false);
@@ -185,7 +154,6 @@ function CustomItemForm({ unit, full, onAdd }: Props) {
       <button type="submit" className="btn btn-primary w-full" disabled={full}>
         Add to room
       </button>
-      {full && <p className="text-xs text-muted">A room holds up to {LIMITS.items} items.</p>}
     </form>
   );
 }

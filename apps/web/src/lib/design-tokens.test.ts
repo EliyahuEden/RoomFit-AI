@@ -54,3 +54,15 @@ describe("decorative colours are kept out of body text", () => {
     expect(ratio).toBeGreaterThanOrEqual(3); // still fine for large text and fills
   });
 });
+
+describe("plan labels on furniture finishes", () => {
+  const catalog = JSON.parse(
+    readFileSync(new URL("../../../api/roomfit/furniture/catalog.json", import.meta.url), "utf8"),
+  ) as { finishes: { id: string; color: string }[] };
+
+  it.each(catalog.finishes.map((f) => [f.id, f.color]))("ink is readable on %s", async (_id, color) => {
+    const { mix } = await import("./three/materials");
+    const { PLAN_LIFT, PLAN_PAPER } = await import("../features/studio/colors");
+    expect(contrast(token("ink"), mix(color, PLAN_PAPER, PLAN_LIFT))).toBeGreaterThanOrEqual(4.5);
+  });
+});

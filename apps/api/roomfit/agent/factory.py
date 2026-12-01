@@ -2,8 +2,10 @@
 
 import os
 
-from roomfit.agent.anthropic_provider import OFFICIAL_BASE_URL, AnthropicProvider
-from roomfit.agent.pricing import PRICES
+from roomfit.agent import anthropic_provider, openai_provider
+from roomfit.agent.anthropic_provider import AnthropicProvider
+from roomfit.agent.openai_provider import OpenAIProvider
+from roomfit.agent.pricing import PRICES, PROVIDER_OF
 from roomfit.agent.provider import ModelProvider
 from roomfit.config import Settings
 
@@ -20,9 +22,11 @@ def why_disabled(settings: Settings) -> str | None:
         return "The per-user daily limits must be above zero."
     if settings.llm_model not in PRICES:
         return f"No price is known for model {settings.llm_model!r}."
+    if PROVIDER_OF[settings.llm_model] != settings.llm_provider:
+        return f"Model {settings.llm_model!r} is not served by provider {settings.llm_provider!r}."
     if settings.llm_base_url and settings.env != "test":
         return "ROOMFIT_LLM_BASE_URL is only for the test environment."
-    if os.environ.get("ANTHROPIC_CUSTOM_HEADERS"):
+    if settings.llm_provider == "anthropic" and os.environ.get("ANTHROPIC_CUSTOM_HEADERS"):
         # The SDK adds these to every request, even with an explicit key.
         return "ANTHROPIC_CUSTOM_HEADERS is set on this machine; unset it."
     return None
@@ -31,10 +35,12 @@ def why_disabled(settings: Settings) -> str | None:
 def build_provider(settings: Settings) -> ModelProvider | None:
     if why_disabled(settings) is not None:
         return None
+    key = settings.llm_api_key.get_secret_value()
+    model, effort, limit = settings.llm_model, settings.llm_effort, settings.llm_max_output_tokens
+    if settings.llm_provider == "openai":
+        return OpenAIProvider(
+            key, model, effort, limit, settings.llm_base_url or openai_provider.OFFICIAL_BASE_URL
+        )
     return AnthropicProvider(
-        api_key=settings.llm_api_key.get_secret_value(),
-        model=settings.llm_model,
-        effort=settings.llm_effort,
-        max_output_tokens=settings.llm_max_output_tokens,
-        base_url=settings.llm_base_url or OFFICIAL_BASE_URL,
+        key, model, effort, limit, settings.llm_base_url or anthropic_provider.OFFICIAL_BASE_URL
     )

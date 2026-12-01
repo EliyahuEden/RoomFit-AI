@@ -143,3 +143,38 @@ def test_an_item_cannot_be_swapped_out_under_the_same_id() -> None:
 def test_a_locked_item_cannot_be_touched(operation: dict) -> None:
     with pytest.raises(InvalidOperation, match="locked"):
         apply_operations(base_scene(), OPERATIONS.validate_python([operation]))
+
+
+LOOK = {"family_id": "panel-bed", "finish_id": "walnut"}
+
+
+def test_moving_or_resizing_keeps_an_items_look() -> None:
+    scene = SceneDocument.model_validate(scene_dict(item_dict(id="a", appearance=LOOK)))
+    moved = apply_operations(
+        scene,
+        OPERATIONS.validate_python(
+            [
+                {"op": "move_item", "item_id": "a", "x_mm": 1500, "y_mm": 1500, "rotation_deg": 90},
+                {
+                    "op": "set_dimensions",
+                    "item_id": "a",
+                    "width_mm": 900,
+                    "depth_mm": 2000,
+                    "height_mm": 900,
+                },
+            ]
+        ),
+    )
+    assert moved.items[0].appearance is not None
+    assert moved.items[0].appearance.model_dump() == LOOK
+
+
+def test_a_suggested_new_item_may_bring_a_look_but_stays_unconfirmed() -> None:
+    new = {k: v for k, v in item_dict(id="new").items() if k not in ("dimension_source", "locked")}
+    result = apply_operations(
+        base_scene(),
+        OPERATIONS.validate_python([{"op": "add_item", "item": {**new, "appearance": LOOK}}]),
+    )
+    added = next(i for i in result.items if i.id == "new")
+    assert added.appearance is not None and added.appearance.family_id == "panel-bed"
+    assert added.dimension_source is DimensionSource.UNCONFIRMED

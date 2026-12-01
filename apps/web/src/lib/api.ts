@@ -1,5 +1,6 @@
 import type { components } from "./api-types";
-import type { ProjectDetail, ProjectSummary, Report, Scene, Template } from "./scene/types";
+import type { Catalog } from "./catalog";
+import type { ProjectDetail, ProjectSummary, Report, Scene } from "./scene/types";
 
 export type ProjectCard = components["schemas"]["ProjectCard"];
 export type RevisionSummary = components["schemas"]["RevisionSummary"];
@@ -75,12 +76,34 @@ const json = (method: string, body: unknown, signal?: AbortSignal): RequestInit 
   signal,
 });
 
+export type ShareLink = components["schemas"]["ShareLinkSummary"];
+export type CreatedShareLink = components["schemas"]["CreatedShareLink"];
+export type SharedRoom = Omit<components["schemas"]["SharedRoom"], "scene"> & { scene: Scene };
+
 export const api = {
   me: () => request<Me>("/auth/me"),
   signOut: () => request<SignedOut>("/auth/logout", { method: "POST" }),
   deleteAccount: () =>
     request<void>("/v1/account", json("DELETE", { confirm: "delete my account" })),
-  templates: () => request<Template[]>("/v1/furniture-templates"),
+  catalog: () => request<Catalog>("/v1/catalog"),
+  shareLinks: (projectId: string) =>
+    request<ShareLink[]>(`/v1/projects/${encodeURIComponent(projectId)}/share-links`),
+  createShareLink: (projectId: string, revision: number, days: 1 | 7 | 30) =>
+    request<CreatedShareLink>(
+      `/v1/projects/${encodeURIComponent(projectId)}/share-links`,
+      json("POST", { revision, expires_in_days: days }),
+    ),
+  revokeShareLink: (projectId: string, linkId: string) =>
+    request<void>(
+      `/v1/projects/${encodeURIComponent(projectId)}/share-links/${encodeURIComponent(linkId)}`,
+      { method: "DELETE" },
+    ),
+  sharedRoom: (token: string) => request<SharedRoom>(`/v1/shared/${encodeURIComponent(token)}`),
+  favourites: () => request<{ family_ids: string[] }>("/v1/catalog/favourites"),
+  setFavourite: (familyId: string, on: boolean) =>
+    request<void>(`/v1/catalog/favourites/${encodeURIComponent(familyId)}`, {
+      method: on ? "PUT" : "DELETE",
+    }),
   projects: () => request<ProjectCard[]>("/v1/projects"),
   renameProject: (id: string, name: string) =>
     request<ProjectSummary>(`/v1/projects/${encodeURIComponent(id)}`, json("PATCH", { name })),

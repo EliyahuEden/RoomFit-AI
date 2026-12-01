@@ -2,10 +2,10 @@ import type { components } from "../api-types";
 
 type Schemas = components["schemas"];
 
-export type Scene = Schemas["SceneDocument"];
+export type Scene = Schemas["SceneDocument-Output"];
 export type Room = Schemas["Room"];
 export type Point = Schemas["Point"];
-export type Item = Schemas["FurnitureItem"];
+export type Item = Schemas["FurnitureItem-Output"];
 export type ItemKind = Schemas["ItemKind"];
 export type Obstacle = Schemas["Obstacle"];
 export type ObstacleKind = Schemas["ObstacleKind"];
@@ -19,7 +19,6 @@ export type DisplayUnit = Schemas["DisplayUnit"];
 export type Report = Schemas["ValidationReport"];
 export type Issue = Schemas["ValidationIssue"];
 export type CheckName = Schemas["Check"];
-export type Template = Schemas["FurnitureTemplate"];
 export type ProjectSummary = Schemas["ProjectSummary"];
 export type ProjectDetail = Schemas["ProjectDetail"];
 

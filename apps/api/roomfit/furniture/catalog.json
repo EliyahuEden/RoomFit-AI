@@ -1,0 +1,142 @@
+{
+  "version": "2026-12-01",
+  "finishes": [
+    {"id": "oak", "name": "Light oak", "material": "wood", "color": "#c9a57d"},
+    {"id": "walnut", "name": "Walnut", "material": "wood", "color": "#7b553a"},
+    {"id": "ash-white", "name": "White ash", "material": "wood", "color": "#e6dccb"},
+    {"id": "white", "name": "Warm white", "material": "paint", "color": "#eeebe3"},
+    {"id": "sage-paint", "name": "Sage", "material": "paint", "color": "#a3ad94"},
+    {"id": "charcoal", "name": "Charcoal", "material": "paint", "color": "#40443f"},
+    {"id": "linen", "name": "Linen", "material": "fabric", "color": "#d9d0bf"},
+    {"id": "olive", "name": "Olive wool", "material": "fabric", "color": "#8d977c"},
+    {"id": "clay", "name": "Clay", "material": "fabric", "color": "#b98a6c"},
+    {"id": "slate", "name": "Slate blue", "material": "fabric", "color": "#6f7f8d"},
+    {"id": "sand", "name": "Sand wool", "material": "fabric", "color": "#cbb595"},
+    {"id": "black-steel", "name": "Black steel", "material": "metal", "color": "#2f302e"}
+  ],
+  "families": [
+    {"id": "panel-bed", "name": "Panel bed", "kind": "bed", "shape": "bed-panel", "category": "bedroom",
+     "styles": ["classic", "warm"], "finishes": ["oak", "walnut", "white", "linen"],
+     "access": [{"faces": ["left", "right"], "depth_mm": 600}],
+     "variants": [
+       {"id": "single", "name": "Single", "width_mm": 950, "depth_mm": 2050, "height_mm": 1000},
+       {"id": "double", "name": "Double", "width_mm": 1450, "depth_mm": 2050, "height_mm": 1000},
+       {"id": "queen", "name": "Queen", "width_mm": 1650, "depth_mm": 2100, "height_mm": 1000},
+       {"id": "king", "name": "King", "width_mm": 1850, "depth_mm": 2100, "height_mm": 1000}]},
+    {"id": "platform-bed", "name": "Low platform bed", "kind": "bed", "shape": "bed-platform", "category": "bedroom",
+     "styles": ["minimal"], "finishes": ["oak", "ash-white", "charcoal"],
+     "access": [{"faces": ["left", "right"], "depth_mm": 600}],
+     "variants": [
+       {"id": "double", "name": "Double", "width_mm": 1500, "depth_mm": 2100, "height_mm": 700},
+       {"id": "queen", "name": "Queen", "width_mm": 1700, "depth_mm": 2150, "height_mm": 700}]},
+    {"id": "bedside-table", "name": "Bedside table", "kind": "storage", "shape": "drawer-unit", "category": "bedroom",
+     "styles": ["minimal", "classic", "warm"], "finishes": ["oak", "walnut", "white", "sage-paint"],
+     "access": [],
+     "variants": [
+       {"id": "standard", "name": "Standard", "width_mm": 450, "depth_mm": 400, "height_mm": 550},
+       {"id": "slim", "name": "Slim", "width_mm": 350, "depth_mm": 350, "height_mm": 550}]},
+    {"id": "hinged-wardrobe", "name": "Hinged wardrobe", "kind": "wardrobe", "shape": "wardrobe-hinged", "category": "bedroom",
+     "styles": ["classic", "warm"], "finishes": ["white", "oak", "walnut", "sage-paint"],
+     "access": [{"faces": ["front"], "depth_mm": 600}],
+     "variants": [
+       {"id": "two-door", "name": "Two doors", "width_mm": 1000, "depth_mm": 600, "height_mm": 2100},
+       {"id": "three-door", "name": "Three doors", "width_mm": 1500, "depth_mm": 600, "height_mm": 2100},
+       {"id": "four-door", "name": "Four doors", "width_mm": 2000, "depth_mm": 600, "height_mm": 2100}]},
+    {"id": "sliding-wardrobe", "name": "Sliding-door wardrobe", "kind": "wardrobe", "shape": "wardrobe-sliding", "category": "bedroom",
+     "styles": ["minimal"], "finishes": ["white", "charcoal", "ash-white"],
+     "access": [{"faces": ["front"], "depth_mm": 500}],
+     "variants": [
+       {"id": "150", "name": "150 wide", "width_mm": 1500, "depth_mm": 650, "height_mm": 2200},
+       {"id": "200", "name": "200 wide", "width_mm": 2000, "depth_mm": 650, "height_mm": 2200}]},
+    {"id": "chest-of-drawers", "name": "Chest of drawers", "kind": "storage", "shape": "drawer-unit", "category": "storage",
+     "styles": ["classic", "warm"], "finishes": ["oak", "walnut", "white", "sage-paint"],
+     "access": [{"faces": ["front"], "depth_mm": 600}],
+     "variants": [
+       {"id": "narrow", "name": "Narrow", "width_mm": 800, "depth_mm": 450, "height_mm": 850},
+       {"id": "wide", "name": "Wide", "width_mm": 1200, "depth_mm": 450, "height_mm": 800}]},
+    {"id": "open-bookcase", "name": "Open bookcase", "kind": "storage", "shape": "bookcase", "category": "storage",
+     "styles": ["minimal", "warm"], "finishes": ["oak", "white", "walnut", "black-steel"],
+     "access": [{"faces": ["front"], "depth_mm": 500}],
+     "variants": [
+       {"id": "narrow", "name": "Narrow", "width_mm": 450, "depth_mm": 300, "height_mm": 1800},
+       {"id": "wide", "name": "Wide", "width_mm": 900, "depth_mm": 300, "height_mm": 1800},
+       {"id": "low", "name": "Low", "width_mm": 1200, "depth_mm": 350, "height_mm": 800}]},
+    {"id": "media-unit", "name": "Low media unit", "kind": "storage", "shape": "media-unit", "category": "living",
+     "styles": ["minimal", "warm"], "finishes": ["oak", "walnut", "white", "charcoal"],
+     "access": [{"faces": ["front"], "depth_mm": 500}],
+     "variants": [
+       {"id": "160", "name": "160 wide", "width_mm": 1600, "depth_mm": 420, "height_mm": 450},
+       {"id": "200", "name": "200 wide", "width_mm": 2000, "depth_mm": 420, "height_mm": 450}]},
+    {"id": "square-arm-sofa", "name": "Square-arm sofa", "kind": "sofa", "shape": "sofa-square", "category": "living",
+     "styles": ["minimal"], "finishes": ["linen", "olive", "slate", "sand"],
+     "access": [{"faces": ["front"], "depth_mm": 400}],
+     "variants": [
+       {"id": "two-seat", "name": "Two seats", "width_mm": 1750, "depth_mm": 900, "height_mm": 800},
+       {"id": "three-seat", "name": "Three seats", "width_mm": 2250, "depth_mm": 950, "height_mm": 800}]},
+    {"id": "rounded-sofa", "name": "Rounded-arm sofa", "kind": "sofa", "shape": "sofa-rounded", "category": "living",
+     "styles": ["classic", "warm"], "finishes": ["clay", "sand", "olive", "linen"],
+     "access": [{"faces": ["front"], "depth_mm": 400}],
+     "variants": [
+       {"id": "two-seat", "name": "Two seats", "width_mm": 1800, "depth_mm": 950, "height_mm": 850},
+       {"id": "three-seat", "name": "Three seats", "width_mm": 2300, "depth_mm": 950, "height_mm": 850}]},
+    {"id": "armchair", "name": "Armchair", "kind": "sofa", "shape": "armchair", "category": "living",
+     "styles": ["classic", "warm"], "finishes": ["clay", "olive", "linen", "slate"],
+     "access": [{"faces": ["front"], "depth_mm": 400}],
+     "variants": [
+       {"id": "standard", "name": "Standard", "width_mm": 800, "depth_mm": 850, "height_mm": 850}]},
+    {"id": "coffee-table", "name": "Coffee table", "kind": "table", "shape": "table-low", "category": "living",
+     "styles": ["minimal", "warm"], "finishes": ["oak", "walnut", "white", "black-steel"],
+     "access": [],
+     "variants": [
+       {"id": "rectangle", "name": "Rectangle", "width_mm": 1100, "depth_mm": 600, "height_mm": 400},
+       {"id": "square", "name": "Square", "width_mm": 800, "depth_mm": 800, "height_mm": 380}]},
+    {"id": "dining-table", "name": "Dining table", "kind": "table", "shape": "table-four-leg", "category": "dining",
+     "styles": ["classic", "warm", "minimal"], "finishes": ["oak", "walnut", "white", "ash-white"],
+     "access": [],
+     "variants": [
+       {"id": "four", "name": "Seats four", "width_mm": 1200, "depth_mm": 800, "height_mm": 750},
+       {"id": "six", "name": "Seats six", "width_mm": 1600, "depth_mm": 900, "height_mm": 750},
+       {"id": "eight", "name": "Seats eight", "width_mm": 2000, "depth_mm": 1000, "height_mm": 750}]},
+    {"id": "round-table", "name": "Round table", "kind": "table", "shape": "table-round", "category": "dining",
+     "styles": ["classic", "warm"], "finishes": ["oak", "walnut", "white"],
+     "access": [],
+     "variants": [
+       {"id": "small", "name": "Seats two to three", "width_mm": 900, "depth_mm": 900, "height_mm": 750},
+       {"id": "large", "name": "Seats four", "width_mm": 1100, "depth_mm": 1100, "height_mm": 750}]},
+    {"id": "dining-chair", "name": "Dining chair", "kind": "chair", "shape": "chair-dining", "category": "dining",
+     "styles": ["classic", "warm", "minimal"], "finishes": ["oak", "walnut", "white", "black-steel"],
+     "access": [],
+     "variants": [
+       {"id": "standard", "name": "Standard", "width_mm": 450, "depth_mm": 520, "height_mm": 850}]},
+    {"id": "four-leg-desk", "name": "Four-leg desk", "kind": "desk", "shape": "desk-four-leg", "category": "office",
+     "styles": ["minimal", "warm"], "finishes": ["oak", "white", "walnut", "black-steel"],
+     "access": [{"faces": ["front"], "depth_mm": 700}],
+     "variants": [
+       {"id": "compact", "name": "Compact", "width_mm": 1000, "depth_mm": 550, "height_mm": 750},
+       {"id": "standard", "name": "Standard", "width_mm": 1400, "depth_mm": 700, "height_mm": 750},
+       {"id": "large", "name": "Large", "width_mm": 1600, "depth_mm": 800, "height_mm": 750}]},
+    {"id": "pedestal-desk", "name": "Desk with drawers", "kind": "desk", "shape": "desk-pedestal", "category": "office",
+     "styles": ["classic", "warm"], "finishes": ["walnut", "oak", "white"],
+     "access": [{"faces": ["front"], "depth_mm": 700}],
+     "variants": [
+       {"id": "standard", "name": "Standard", "width_mm": 1300, "depth_mm": 650, "height_mm": 750},
+       {"id": "large", "name": "Large", "width_mm": 1600, "depth_mm": 750, "height_mm": 750}]},
+    {"id": "office-chair", "name": "Office chair", "kind": "chair", "shape": "chair-office", "category": "office",
+     "styles": ["minimal"], "finishes": ["charcoal", "slate", "olive", "linen"],
+     "access": [],
+     "variants": [
+       {"id": "standard", "name": "Standard", "width_mm": 650, "depth_mm": 650, "height_mm": 1050}]},
+    {"id": "rug", "name": "Rug", "kind": "rug", "shape": "rug", "category": "decor",
+     "styles": ["minimal", "classic", "warm"], "finishes": ["sand", "linen", "olive", "clay", "slate"],
+     "access": [],
+     "variants": [
+       {"id": "small", "name": "120 × 170", "width_mm": 1200, "depth_mm": 1700, "height_mm": 10},
+       {"id": "medium", "name": "160 × 230", "width_mm": 1600, "depth_mm": 2300, "height_mm": 10},
+       {"id": "large", "name": "200 × 300", "width_mm": 2000, "depth_mm": 3000, "height_mm": 10}]},
+    {"id": "floor-lamp", "name": "Floor lamp", "kind": "other", "shape": "floor-lamp", "category": "decor",
+     "styles": ["minimal", "warm"], "finishes": ["black-steel", "oak", "white"],
+     "access": [],
+     "variants": [
+       {"id": "standard", "name": "Standard", "width_mm": 400, "depth_mm": 400, "height_mm": 1600}]}
+  ]
+}

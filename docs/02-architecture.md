@@ -1,7 +1,7 @@
 # Architecture
 
 Status key used in this document: **[A]**, **[B]**, **[E0]** and **[C]** mark
-what exists as of those milestones. [C] has not run against a real model. Everything else is design, not code. Current verified state: [04-milestone-status.md](04-milestone-status.md).
+what exists as of those milestones. [C] has been checked against one real model, OpenAI's GPT-6 Luna [M4]. Everything else is design, not code. Current verified state: [04-milestone-status.md](04-milestone-status.md).
 
 ## 1. System overview
 
@@ -88,10 +88,10 @@ functions as the HTTP routes, so it can never have more power than the user.
 ```text
 StudioPage
   StudioHeader        name, fit status, undo/redo, units, save state
-  FurnitureLibrary    templates + custom item
+  Library             catalog browser [M3] + custom measured item
   Workspace
     PlanView2D        pointer + keyboard editing, snapping, dimensions, conflicts
-    RoomView3D        orbit, select, conflict highlighting (lazy-loaded)
+    RoomView3D        orbit, camera presets, select, conflicts (lazy-loaded) [M3]
   SidePanel
     ItemInspector     numeric editing, dimension confirmation
     FitPanel          issues, checks performed, checks not performed
@@ -250,7 +250,8 @@ from the room polygon; openings reference a wall by edge index plus offset.
     "x_mm": 700, "y_mm": 1000, "rotation_deg": 0,
     "dimension_source": "user_confirmed",
     "access": [{"faces": ["left","right"], "depth_mm": 600}],
-    "locked": false
+    "locked": false,
+    "appearance": {"family_id": "panel-bed", "finish_id": "oak"}
   }],
   "obstacles": [],
   "rules": {"walkway_width_mm": 600, "fit_margin_mm": 10, "window_clearance_mm": 100}
@@ -266,11 +267,13 @@ measured from the wall's left or top end, whatever order the corners are listed 
 
 **Upgrades:** stored revisions are never rewritten. Version 2 added doors,
 obstacles and access; version 3 added `locked`, which suggestions cannot override
-and the engine ignores. Older documents are upgraded each time they are read, and the upgrade invents nothing: no openings,
+and the engine ignores. `appearance` [M3] was added inside version 3 as an
+optional field (missing means none), because documents without it are unchanged
+and nothing physical depends on it. Older documents are upgraded each time they are read, and the upgrade invents nothing: no openings,
 no obstacles, no access settings, and features unconfirmed. A schema change needs
 a new version and a tested upgrader.
 
-## 5. AI agent architecture (built; not yet run against a real model)
+## 5. AI agent architecture (built; checked against GPT-6 Luna, see 04)
 
 ### Principles
 - One supervisor with typed tools. No multi-agent split without measured benefit.
@@ -349,6 +352,7 @@ Routes under `/api/v1/projects/{id}/proposals`: create, list, get, `apply`,
 | `check_fit` | run the engine on the draft; includes what the draft fixes and introduces |
 | `move_furniture`, `rotate_furniture` | change the draft only; locked items refused |
 | `add_furniture` | at most 5; sizes unconfirmed |
+| `arrange_furniture` [M4] | runs the deterministic layout generator on the draft (option 1–3, plus pieces to keep in place); only arrangements with no engine conflicts reach the draft; moves only |
 | `start_over` | discard the draft |
 | `submit_proposal` | create a pending proposal; a reason is required for each changed item |
 
@@ -360,18 +364,25 @@ validated by the server. Bad calls return a structured error the model can act o
 
 ### Provider and spending [C]
 
-- One narrow interface (`complete(system, tools, messages, timeout)`) and one
-  implementation, the official SDK. Key and base URL are always explicit.
-  No forced tool choice, no `thinking`, no `temperature`, no automatic retries.
-  Assistant turns are echoed back unchanged.
+- One narrow interface (`complete(system, tools, messages, timeout)`) and two
+  implementations: Anthropic through its official SDK, and OpenAI's Responses
+  API over plain HTTPS (`openai_provider.py`, no SDK, no new dependency).
+  Key and base URL are always explicit; neither reads `ANTHROPIC_*` or
+  `OPENAI_*` from the machine. No forced tool choice, no `temperature`, no
+  automatic retries. Assistant turns are echoed back unchanged in the vendor's
+  own format; the OpenAI provider translates the loop's neutral messages
+  (user text, tool results) into input items. OpenAI requests send
+  `store: false` and get reasoning back encrypted, as its docs require for
+  passing reasoning back with tool results. [M4]
 - **On only with** provider, key, a monthly cap above zero, positive user limits,
-  a model with a known price, and no `ANTHROPIC_CUSTOM_HEADERS`.
+  a model with a known price that belongs to that provider, and (for
+  Anthropic) no `ANTHROPIC_CUSTOM_HEADERS`.
 - Before each call the **worst case** is reserved under an advisory lock: input
   bounded by its byte count, plus all output tokens. Then it is settled from
   reported usage. Timeouts, dropped connections and 5xx keep the reservation;
   4xx and 529 release it (an assumption about billing, to confirm on the first
   real invoice). Integer micro-dollars.
-- Per run: model calls (8), tool calls (24), input size, output tokens, per-call
+- Per run: model calls (12; was 8 until the first live runs), tool calls (24), input size, output tokens, per-call
   and whole-run deadlines, 4 consecutive bad calls. Per user: runs and dollars
   per day, one active run. Global: dollars per calendar month (UTC).
 
@@ -441,6 +452,69 @@ is on and changes nothing; one search per user at a time. Choosing an option
 creates an ordinary proposal from its `move_item` operations, so the server
 re-applies and re-checks it, and apply, reject and undo work as for any other
 suggestion.
+
+## Furniture catalog and 3D [M3]
+
+**Catalog as data.** `apps/api/roomfit/furniture/catalog.json` holds finishes
+(id, name, material, colour) and families (id, name, kind, model `shape`,
+category, styles, finishes, suggested access, size variants). It is validated
+when it loads (unique ids, known finishes, every variant within item limits,
+rugs flat) and served by `GET /api/v1/catalog`, which is public. Sizes are
+typical, not products, so added pieces are `unconfirmed`. A deploy changes it;
+there is no admin editor. Favourites are a table, `catalog_favourites (user_id
+FK→users CASCADE, family_id, created_at)`, behind `GET/PUT/DELETE
+/api/v1/catalog/favourites`. "Recent" is per browser (`localStorage`), a
+convenience only. The older `GET /api/v1/furniture-templates` still answers
+but the web app no longer uses it.
+
+**Looks never touch fit.** An item's `appearance` names a family and a finish.
+The engine never reads it (tested on all 30 benchmark rooms, dressed and
+plain). Ids are checked for shape only, so a family removed from the catalog
+later cannot make a saved room unreadable; it draws as a plain shape.
+
+**Parametric models** (`apps/web/src/lib/three/model.ts`): each family's
+`shape` builds boxes and cylinders from the item's own width, depth and height.
+A test checks, for every shape at four very different sizes, that every part
+stays inside the measured box and that together they reach all six faces, so a
+model never looks bigger or smaller than what the engine checks. Parts carry a
+tone (finish, darker, lighter, or a fixed material such as bedding or metal);
+`materials.ts` turns tones into colour, roughness and metalness. A conflict
+tints every part toward red; the plan adds hatching and the fit list words, so
+colour is never the only signal.
+
+**Thumbnails** are isometric SVG drawn from the same parts (`thumbnail.ts`), so
+a catalog picture always matches what lands in the room, with no image files.
+The plan fills furniture with its finish lifted toward paper; a test checks ink
+labels stay at 4.5:1 on every finish.
+
+**3D view:** warm hemisphere light plus one shadow-casting sun sized to the
+room; oak floorboards drawn into a canvas once (no textures to download);
+plaster walls that face inward so the near ones vanish; framed windows and door
+leaves. Presets: Overview, From above, Eye level (from the front-left corner,
+wider lens). Geometry is three shared unit shapes scaled per part, and
+materials are shared by look, so 200 pieces do not mean thousands of
+geometries. Only the selected item gets edge lines. Rendering is on demand
+(no frames while nothing changes).
+
+## Sharing and printing [M5]
+
+```text
+share_links  id uuid PK · project_id FK→projects CASCADE · created_by FK→users CASCADE
+             token_hash (sha256, unique) · revision (pinned) · created_at
+             expires_at · revoked_at
+```
+
+Owners use `POST/GET /api/v1/projects/{id}/share-links` and
+`DELETE …/share-links/{link_id}`; anyone uses `GET /api/v1/shared/{token}`.
+Unknown, expired and revoked tokens get the same 404. The token is only ever
+in the link: the database has its hash, the access log a redacted path, and
+the web page sends no referrer. The shared page and the printable plan render
+the same `RoomSheet` component, and the fit check is recomputed on every view
+rather than stored.
+
+**Landing sample:** `apps/web/src/features/landing/samples.json` is written by
+`scripts/landing_samples.py` (hand-placed problem, generator options) and
+checked against the engine by `tests/furniture/test_landing_samples.py`.
 
 ## 6. Geometry engine design
 

@@ -51,8 +51,11 @@ class SameOriginMiddleware:
         await self.app(scope, receive, no_store)
 
 
+SHARED_PREFIX = "/api/v1/shared/"
+
+
 class RedactAuthQuery(logging.Filter):
-    """Keep one-time sign-in codes out of the access log."""
+    """Keep one-time sign-in codes and share-link tokens out of the access log."""
 
     def filter(self, record: logging.LogRecord) -> bool:
         args = record.args
@@ -60,4 +63,6 @@ class RedactAuthQuery(logging.Filter):
             path, _, query = args[2].partition("?")
             if query and path.startswith("/api/auth/"):
                 record.args = (*args[:2], f"{path}?[redacted]", *args[3:])
+            elif path.startswith(SHARED_PREFIX):
+                record.args = (*args[:2], f"{SHARED_PREFIX}[redacted]", *args[3:])
         return True

@@ -41,6 +41,7 @@ import { initialState, isDirty, reducer } from "@/lib/scene/store";
 import { LIMITS, type Issue, type Item, type ProjectDetail } from "@/lib/scene/types";
 
 import { FitPanel } from "./FitPanel";
+import { SharePanel } from "../sharing/SharePanel";
 import { Inspector } from "./Inspector";
 import { Inventory } from "./Inventory";
 import { Library, type NewItem } from "./Library";
@@ -421,6 +422,7 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
         onUndo={() => dispatch({ type: "undo" })}
         onRedo={() => dispatch({ type: "redo" })}
         onSave={() => void save()}
+        share={<SharePanel projectId={project.id} revision={state.revision} dirty={dirty} />}
       />
 
       {viewing && (

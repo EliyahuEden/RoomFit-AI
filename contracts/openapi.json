@@ -47,6 +47,28 @@
         "title": "AddItem",
         "type": "object"
       },
+      "Appearance": {
+        "additionalProperties": false,
+        "description": "How an item looks: a catalog family's model, in one of its finishes.\n\nOnly the 2D and 3D views read it; the engine never does. Ids that the\ncatalog no longer has are kept and drawn as a plain box.",
+        "properties": {
+          "family_id": {
+            "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+            "title": "Family Id",
+            "type": "string"
+          },
+          "finish_id": {
+            "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+            "title": "Finish Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "family_id",
+          "finish_id"
+        ],
+        "title": "Appearance",
+        "type": "object"
+      },
       "ApplyRequest": {
         "additionalProperties": false,
         "properties": {
@@ -216,12 +238,55 @@
         "title": "AssistantRun",
         "type": "object"
       },
+      "Catalog": {
+        "additionalProperties": false,
+        "properties": {
+          "families": {
+            "items": {
+              "$ref": "#/components/schemas/Family"
+            },
+            "title": "Families",
+            "type": "array"
+          },
+          "finishes": {
+            "items": {
+              "$ref": "#/components/schemas/Finish"
+            },
+            "title": "Finishes",
+            "type": "array"
+          },
+          "version": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "finishes",
+          "families"
+        ],
+        "title": "Catalog",
+        "type": "object"
+      },
+      "Category": {
+        "enum": [
+          "bedroom",
+          "living",
+          "dining",
+          "office",
+          "storage",
+          "decor"
+        ],
+        "title": "Category",
+        "type": "string"
+      },
       "Change": {
         "properties": {
           "after": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/FurnitureItem"
+                "$ref": "#/components/schemas/FurnitureItem-Output"
               },
               {
                 "type": "null"
@@ -231,7 +296,7 @@
           "before": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/FurnitureItem"
+                "$ref": "#/components/schemas/FurnitureItem-Output"
               },
               {
                 "type": "null"
@@ -300,7 +365,7 @@
             "type": "string"
           },
           "scene": {
-            "$ref": "#/components/schemas/SceneDocument"
+            "$ref": "#/components/schemas/SceneDocument-Input"
           }
         },
         "required": [
@@ -363,6 +428,68 @@
           "operations"
         ],
         "title": "CreateProposalRequest",
+        "type": "object"
+      },
+      "CreateShareLink": {
+        "additionalProperties": false,
+        "properties": {
+          "expires_in_days": {
+            "default": 7,
+            "enum": [
+              1,
+              7,
+              30
+            ],
+            "title": "Expires In Days",
+            "type": "integer"
+          },
+          "revision": {
+            "maximum": 2000000000.0,
+            "minimum": 1.0,
+            "title": "Revision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "revision"
+        ],
+        "title": "CreateShareLink",
+        "type": "object"
+      },
+      "CreatedShareLink": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          },
+          "token": {
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "created_at",
+          "expires_at",
+          "token"
+        ],
+        "title": "CreatedShareLink",
         "type": "object"
       },
       "DecisionResult": {
@@ -572,6 +699,137 @@
         "title": "Face",
         "type": "string"
       },
+      "Family": {
+        "additionalProperties": false,
+        "properties": {
+          "access": {
+            "items": {
+              "$ref": "#/components/schemas/AccessRequirement"
+            },
+            "maxItems": 6,
+            "title": "Access",
+            "type": "array"
+          },
+          "category": {
+            "$ref": "#/components/schemas/Category"
+          },
+          "finishes": {
+            "items": {
+              "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Finishes",
+            "type": "array"
+          },
+          "id": {
+            "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ItemKind"
+          },
+          "name": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "shape": {
+            "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+            "title": "Shape",
+            "type": "string"
+          },
+          "styles": {
+            "items": {
+              "$ref": "#/components/schemas/Style"
+            },
+            "minItems": 1,
+            "title": "Styles",
+            "type": "array"
+          },
+          "variants": {
+            "items": {
+              "$ref": "#/components/schemas/Variant"
+            },
+            "minItems": 1,
+            "title": "Variants",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "shape",
+          "category",
+          "styles",
+          "finishes",
+          "access",
+          "variants"
+        ],
+        "title": "Family",
+        "type": "object"
+      },
+      "Favourites": {
+        "properties": {
+          "family_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Family Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "family_ids"
+        ],
+        "title": "Favourites",
+        "type": "object"
+      },
+      "Finish": {
+        "additionalProperties": false,
+        "properties": {
+          "color": {
+            "pattern": "^#[0-9a-f]{6}$",
+            "title": "Color",
+            "type": "string"
+          },
+          "id": {
+            "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "material": {
+            "$ref": "#/components/schemas/FinishMaterial"
+          },
+          "name": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "material",
+          "color"
+        ],
+        "title": "Finish",
+        "type": "object"
+      },
+      "FinishMaterial": {
+        "enum": [
+          "wood",
+          "paint",
+          "fabric",
+          "metal"
+        ],
+        "title": "FinishMaterial",
+        "type": "string"
+      },
       "FitStatus": {
         "enum": [
           "valid",
@@ -582,7 +840,7 @@
         "title": "FitStatus",
         "type": "string"
       },
-      "FurnitureItem": {
+      "FurnitureItem-Input": {
         "additionalProperties": false,
         "properties": {
           "access": {
@@ -592,6 +850,16 @@
             "maxItems": 6,
             "title": "Access",
             "type": "array"
+          },
+          "appearance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Appearance"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "depth_mm": {
             "maximum": 20000.0,
@@ -673,6 +941,112 @@
           "dimension_source",
           "access",
           "locked"
+        ],
+        "title": "FurnitureItem",
+        "type": "object"
+      },
+      "FurnitureItem-Output": {
+        "additionalProperties": false,
+        "properties": {
+          "access": {
+            "items": {
+              "$ref": "#/components/schemas/AccessRequirement"
+            },
+            "maxItems": 6,
+            "title": "Access",
+            "type": "array"
+          },
+          "appearance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Appearance"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "depth_mm": {
+            "maximum": 20000.0,
+            "minimum": 10.0,
+            "title": "Depth Mm",
+            "type": "integer"
+          },
+          "dimension_source": {
+            "$ref": "#/components/schemas/DimensionSource"
+          },
+          "elevation_mm": {
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "Elevation Mm",
+            "type": "integer"
+          },
+          "height_mm": {
+            "maximum": 10000.0,
+            "minimum": 10.0,
+            "title": "Height Mm",
+            "type": "integer"
+          },
+          "id": {
+            "pattern": "^[A-Za-z0-9_-]{1,64}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ItemKind"
+          },
+          "locked": {
+            "title": "Locked",
+            "type": "boolean"
+          },
+          "name": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "rotation_deg": {
+            "maximum": 359.0,
+            "minimum": 0.0,
+            "title": "Rotation Deg",
+            "type": "integer"
+          },
+          "width_mm": {
+            "maximum": 20000.0,
+            "minimum": 10.0,
+            "title": "Width Mm",
+            "type": "integer"
+          },
+          "x_mm": {
+            "maximum": 200000.0,
+            "minimum": -100000.0,
+            "multipleOf": 0.5,
+            "title": "X Mm",
+            "type": "number"
+          },
+          "y_mm": {
+            "maximum": 200000.0,
+            "minimum": -100000.0,
+            "multipleOf": 0.5,
+            "title": "Y Mm",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "width_mm",
+          "depth_mm",
+          "height_mm",
+          "elevation_mm",
+          "x_mm",
+          "y_mm",
+          "rotation_deg",
+          "dimension_source",
+          "access",
+          "locked",
+          "appearance"
         ],
         "title": "FurnitureItem",
         "type": "object"
@@ -802,7 +1176,7 @@
             "$ref": "#/components/schemas/ValidationReport"
           },
           "scene": {
-            "$ref": "#/components/schemas/SceneDocument"
+            "$ref": "#/components/schemas/SceneDocument-Output"
           },
           "scores": {
             "$ref": "#/components/schemas/LayoutScores"
@@ -1042,6 +1416,16 @@
             "maxItems": 6,
             "title": "Access",
             "type": "array"
+          },
+          "appearance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Appearance"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "depth_mm": {
             "maximum": 20000.0,
@@ -1327,7 +1711,7 @@
             "type": "integer"
           },
           "scene": {
-            "$ref": "#/components/schemas/SceneDocument"
+            "$ref": "#/components/schemas/SceneDocument-Output"
           },
           "updated_at": {
             "format": "date-time",
@@ -1439,7 +1823,7 @@
             "$ref": "#/components/schemas/ValidationReport"
           },
           "candidate_scene": {
-            "$ref": "#/components/schemas/SceneDocument"
+            "$ref": "#/components/schemas/SceneDocument-Output"
           },
           "changes": {
             "items": {
@@ -1686,7 +2070,7 @@
             "type": "integer"
           },
           "scene": {
-            "$ref": "#/components/schemas/SceneDocument"
+            "$ref": "#/components/schemas/SceneDocument-Output"
           }
         },
         "required": [
@@ -1846,7 +2230,7 @@
             "type": "integer"
           },
           "scene": {
-            "$ref": "#/components/schemas/SceneDocument"
+            "$ref": "#/components/schemas/SceneDocument-Input"
           }
         },
         "required": [
@@ -1856,7 +2240,7 @@
         "title": "SaveSceneRequest",
         "type": "object"
       },
-      "SceneDocument": {
+      "SceneDocument-Input": {
         "additionalProperties": false,
         "properties": {
           "display_unit": {
@@ -1864,7 +2248,52 @@
           },
           "items": {
             "items": {
-              "$ref": "#/components/schemas/FurnitureItem"
+              "$ref": "#/components/schemas/FurnitureItem-Input"
+            },
+            "maxItems": 200,
+            "title": "Items",
+            "type": "array"
+          },
+          "obstacles": {
+            "items": {
+              "$ref": "#/components/schemas/Obstacle"
+            },
+            "maxItems": 50,
+            "title": "Obstacles",
+            "type": "array"
+          },
+          "room": {
+            "$ref": "#/components/schemas/Room"
+          },
+          "rules": {
+            "$ref": "#/components/schemas/Rules"
+          },
+          "schema_version": {
+            "const": 3,
+            "title": "Schema Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "schema_version",
+          "display_unit",
+          "room",
+          "items",
+          "obstacles",
+          "rules"
+        ],
+        "title": "SceneDocument",
+        "type": "object"
+      },
+      "SceneDocument-Output": {
+        "additionalProperties": false,
+        "properties": {
+          "display_unit": {
+            "$ref": "#/components/schemas/DisplayUnit"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/FurnitureItem-Output"
             },
             "maxItems": 200,
             "title": "Items",
@@ -1951,6 +2380,76 @@
         "title": "Severity",
         "type": "string"
       },
+      "ShareLinkSummary": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "created_at",
+          "expires_at"
+        ],
+        "title": "ShareLinkSummary",
+        "type": "object"
+      },
+      "SharedRoom": {
+        "description": "What anyone with the link sees. Nothing about the owner.",
+        "properties": {
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "report": {
+            "$ref": "#/components/schemas/ValidationReport"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          },
+          "scene": {
+            "$ref": "#/components/schemas/SceneDocument-Output"
+          },
+          "shared_at": {
+            "format": "date-time",
+            "title": "Shared At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "revision",
+          "shared_at",
+          "expires_at",
+          "scene",
+          "report"
+        ],
+        "title": "SharedRoom",
+        "type": "object"
+      },
       "SignedOut": {
         "properties": {
           "provider_logout_url": {
@@ -2020,6 +2519,15 @@
           "not_run"
         ],
         "title": "StopReason",
+        "type": "string"
+      },
+      "Style": {
+        "enum": [
+          "minimal",
+          "warm",
+          "classic"
+        ],
+        "title": "Style",
         "type": "string"
       },
       "SwingDirection": {
@@ -2214,6 +2722,49 @@
           "access_requirement_count"
         ],
         "title": "ValidationReport",
+        "type": "object"
+      },
+      "Variant": {
+        "additionalProperties": false,
+        "properties": {
+          "depth_mm": {
+            "maximum": 20000.0,
+            "minimum": 10.0,
+            "title": "Depth Mm",
+            "type": "integer"
+          },
+          "height_mm": {
+            "maximum": 10000.0,
+            "minimum": 10.0,
+            "title": "Height Mm",
+            "type": "integer"
+          },
+          "id": {
+            "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "width_mm": {
+            "maximum": 20000.0,
+            "minimum": 10.0,
+            "title": "Width Mm",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "width_mm",
+          "depth_mm",
+          "height_mm"
+        ],
+        "title": "Variant",
         "type": "object"
       },
       "WallEnd": {
@@ -2427,6 +2978,146 @@
           }
         },
         "summary": "Assistant Info"
+      }
+    },
+    "/api/v1/catalog": {
+      "get": {
+        "operationId": "getCatalog",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Catalog"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Catalog"
+      }
+    },
+    "/api/v1/catalog/favourites": {
+      "get": {
+        "operationId": "listFavourites",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Favourites"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          }
+        },
+        "summary": "List Favourites"
+      }
+    },
+    "/api/v1/catalog/favourites/{family_id}": {
+      "delete": {
+        "operationId": "removeFavourite",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "family_id",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+              "title": "Family Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Remove Favourite"
+      },
+      "put": {
+        "operationId": "addFavourite",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "family_id",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+              "title": "Family Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Favourite"
       }
     },
     "/api/v1/furniture-templates": {
@@ -3952,6 +4643,261 @@
         "summary": "Save Scene"
       }
     },
+    "/api/v1/projects/{project_id}/share-links": {
+      "get": {
+        "operationId": "listShareLinks",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ShareLinkSummary"
+                  },
+                  "title": "Response Listsharelinks",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Links"
+      },
+      "post": {
+        "operationId": "createShareLink",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateShareLink"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedShareLink"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Create Link"
+      }
+    },
+    "/api/v1/projects/{project_id}/share-links/{link_id}": {
+      "delete": {
+        "operationId": "revokeShareLink",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "link_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Link Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Revoke Link"
+      }
+    },
+    "/api/v1/shared/{token}": {
+      "get": {
+        "operationId": "getSharedRoom",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Za-z0-9_-]{20,100}$",
+              "title": "Token",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SharedRoom"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Shared Room"
+      }
+    },
     "/api/v1/validate": {
       "post": {
         "operationId": "validateScene",
@@ -3959,7 +4905,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SceneDocument"
+                "$ref": "#/components/schemas/SceneDocument-Input"
               }
             }
           },

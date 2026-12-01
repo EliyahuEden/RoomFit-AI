@@ -22,7 +22,15 @@ from sqlalchemy import func, select, update
 from roomfit.api.auth_routes import safe_return_path
 from roomfit.api.security import RedactAuthQuery
 from roomfit.config import Settings, production_problems
-from roomfit.db.models import Identity, Project, Proposal, SceneRevision, User, UserSession
+from roomfit.db.models import (
+    CatalogFavourite,
+    Identity,
+    Project,
+    Proposal,
+    SceneRevision,
+    User,
+    UserSession,
+)
 from roomfit.main import create_app
 from roomfit.oidc import OIDCClient
 from tests.api.conftest import ORIGIN, create, desk, scene
@@ -484,7 +492,13 @@ def test_sign_out_offers_the_providers_sign_out_when_it_has_one(
 
 # ---------------------------------------------------------------- every protected route
 
-PUBLIC_API = {"/api/health", "/api/v1/furniture-templates", "/api/auth/logout"}
+PUBLIC_API = {
+    "/api/health",
+    "/api/v1/furniture-templates",
+    "/api/v1/catalog",
+    "/api/v1/shared/{token}",
+    "/api/auth/logout",
+}
 
 
 def api_operations(client: TestClient) -> list[tuple[str, str]]:
@@ -534,8 +548,9 @@ def test_one_user_cannot_reach_anothers_rooms(
     # Proposal and assistant routes are checked across users in test_proposals.py
     # and test_assistant.py.
     # History and room management are checked across users in test_history.py,
-    # layout options in test_layouts.py.
+    # layout options in test_layouts.py, share links in test_share.py.
     history = "/api/v1/projects/{project_id}/revisions"
+    shares = "/api/v1/projects/{project_id}/share-links"
     assert sorted(scoped) == [
         "/api/v1/projects/{project_id}",
         runs,
@@ -552,6 +567,8 @@ def test_one_user_cannot_reach_anothers_rooms(
         history + "/{revision}",
         history + "/{revision}/restore",
         "/api/v1/projects/{project_id}/scene",
+        shares,
+        shares + "/{link_id}",
     ]
 
     assert other.get(f"/api/v1/projects/{room['id']}").status_code == 404
@@ -612,6 +629,9 @@ def rows_for(client: TestClient, user: uuid.UUID) -> dict[str, int]:
         .select_from(SceneRevision)
         .where(SceneRevision.created_by == user),
         "proposals": select(func.count()).select_from(Proposal).where(Proposal.created_by == user),
+        "favourites": select(func.count())
+        .select_from(CatalogFavourite)
+        .where(CatalogFavourite.user_id == user),
     }
     with client.app.state.session_factory() as db:  # type: ignore[attr-defined]
         return {name: db.scalar(query) or 0 for name, query in queries.items()}
@@ -641,6 +661,7 @@ def test_account_deletion_removes_everything_of_that_user_only(
         }
         url = f"/api/v1/projects/{project['id']}/proposals"
         assert client.post(url, json=suggestion).status_code == 201
+        assert client.put("/api/v1/catalog/favourites/rug").status_code == 204
     kept = project
     leaver_user, stayer_user = user_id_of(leaver, leaver_id), user_id_of(stayer, stayer_id)
     stayer_rows = rows_for(stayer, stayer_user)
@@ -684,6 +705,24 @@ def test_sign_in_codes_are_removed_from_the_access_log() -> None:
 
     assert "secret-code" not in record.getMessage()
     assert "/api/auth/callback?[redacted]" in record.getMessage()
+
+
+def test_share_tokens_are_removed_from_the_access_log() -> None:
+    token = "Zx9_secret-token-value-0123456789abcdef"
+    record = logging.LogRecord(
+        "uvicorn.access",
+        logging.INFO,
+        "",
+        0,
+        '%s - "%s %s HTTP/%s" %d',
+        ("127.0.0.1:1", "GET", f"/api/v1/shared/{token}", "1.1", 200),
+        None,
+    )
+
+    assert RedactAuthQuery().filter(record)
+
+    assert token not in record.getMessage()
+    assert "/api/v1/shared/[redacted]" in record.getMessage()
 
 
 SAFE_PRODUCTION: dict[str, object] = {

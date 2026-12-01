@@ -28,6 +28,7 @@ from roomfit.geometry.models import (
     Rotation,
 )
 from roomfit.geometry.report import Severity, ValidationReport
+from roomfit.layout import LayoutOutcome, generate_layouts
 from roomfit.proposals.compare import issue_differences, scene_changes
 from roomfit.proposals.operations import (
     AddItem,
@@ -38,9 +39,11 @@ from roomfit.proposals.operations import (
     apply_operations,
 )
 
-TOOLS_VERSION = "1"
+TOOLS_VERSION = "2"
 MAX_ADDED_ITEMS = 5
 MAX_REPORTED_ISSUES = 25
+# Within a run's deadline: the search stops here and returns what it has.
+ARRANGE_TIME_LIMIT_S = 8.0
 
 Alias = Annotated[str, StringConstraints(pattern=r"^[fn]\d{1,3}$")]
 ShortText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)]
@@ -75,6 +78,11 @@ class AddArgs(_Args):
     x_mm: Position
     y_mm: Position
     rotation_deg: Rotation
+
+
+class ArrangeArgs(_Args):
+    keep_in_place: list[Alias] = Field(max_length=200)
+    option: Annotated[int, Field(strict=True, ge=1, le=3)]
 
 
 class Explanation(_Args):
@@ -180,6 +188,23 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
             "rotation_deg": _TURN,
         },
     ),
+    _tool(
+        "arrange_furniture",
+        "Let RoomFit's layout search rearrange your draft. It tries many positions and "
+        "returns only arrangements the fit engine passes with no conflicts, so prefer it "
+        "over moving pieces one by one when several pieces or a door are involved. It "
+        "may move every piece except locked ones, rugs, and the ones you list in "
+        "keep_in_place. Option 1 is its best; 2 and 3 are different alternatives. "
+        "Your draft becomes that option, and the reply says what moved.",
+        {
+            "keep_in_place": {
+                "type": "array",
+                "items": _ITEM,
+                "description": "Pieces that must stay exactly where they are in your draft.",
+            },
+            "option": {**_INT, "description": "1, 2 or 3."},
+        },
+    ),
     _tool("start_over", "Discard your draft and return to the room as it is.", {}),
     _tool(
         "submit_proposal",
@@ -241,6 +266,7 @@ class CandidateSession:
             "move_furniture": (MoveArgs, self._move),
             "rotate_furniture": (RotateArgs, self._rotate),
             "add_furniture": (AddArgs, self._add),
+            "arrange_furniture": (ArrangeArgs, self._arrange),
             "start_over": (NoArgs, self._start_over),
             "submit_proposal": (SubmitArgs, self._submit),
         }
@@ -363,6 +389,45 @@ class CandidateSession:
         alias = f"n{len(self._added)}"
         self._real[alias] = item_id
         return {"item": alias, **self._summary(validate_scene(self.candidate()))}
+
+    def _arrange(self, args: ArrangeArgs) -> dict[str, Any]:
+        draft = self.candidate()
+        kept = {self._item(alias).id for alias in args.keep_in_place}
+        search_scene = draft.model_copy(
+            update={
+                "items": [
+                    item.model_copy(update={"locked": True}) if item.id in kept else item
+                    for item in draft.items
+                ]
+            }
+        )
+        result = generate_layouts(search_scene, seed=0, time_limit_s=ARRANGE_TIME_LIMIT_S)
+        if result.outcome is not LayoutOutcome.FOUND:
+            return {"arranged": False, "why": result.reasons, "note": "Your draft is unchanged."}
+        if args.option > len(result.options):
+            raise ToolError(
+                "no_such_option", f"Only {len(result.options)} option(s) were found this time."
+            )
+        chosen = result.options[args.option - 1]
+        moved = []
+        for move in chosen.operations:
+            alias = self._alias_of(move.item_id)
+            self._place(alias, move.x_mm, move.y_mm, move.rotation_deg)
+            moved.append(
+                {
+                    "item": alias,
+                    "x_mm": move.x_mm,
+                    "y_mm": move.y_mm,
+                    "rotation_deg": move.rotation_deg,
+                }
+            )
+        return {
+            "arranged": True,
+            "options_found": len(result.options),
+            "moved": moved,
+            "clear_floor_m2": round(chosen.scores.open_floor_area_mm2 / 1e6, 2),
+            **self._summary(validate_scene(self.candidate())),
+        }
 
     def _start_over(self, _: NoArgs) -> dict[str, Any]:
         self._moves.clear()

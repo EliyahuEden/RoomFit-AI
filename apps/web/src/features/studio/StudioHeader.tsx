@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import { ArrowLeftIcon, RedoIcon, UndoIcon } from "@/components/icons";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -18,6 +19,8 @@ type Props = {
   onUndo: () => void;
   onRedo: () => void;
   onSave: () => void;
+  /** Share and print, beside Save. */
+  share?: ReactNode;
 };
 
 export function StudioHeader(props: Props) {
@@ -54,6 +57,7 @@ export function StudioHeader(props: Props) {
           title="Redo (Ctrl+Shift+Z)" onClick={props.onRedo}>
           <RedoIcon /> Redo
         </button>
+        {props.share}
         <button type="button" className="btn btn-primary" disabled={!props.canSave}
           title="Save (Ctrl+S)" onClick={props.onSave}>
           Save

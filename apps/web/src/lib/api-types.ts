@@ -89,6 +89,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Catalog */
+        get: operations["getCatalog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/favourites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Favourites */
+        get: operations["listFavourites"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/favourites/{family_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Add Favourite */
+        put: operations["addFavourite"];
+        post?: never;
+        /** Remove Favourite */
+        delete: operations["removeFavourite"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/furniture-templates": {
         parameters: {
             query?: never;
@@ -382,6 +434,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{project_id}/share-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Links */
+        get: operations["listShareLinks"];
+        put?: never;
+        /** Create Link */
+        post: operations["createShareLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/share-links/{link_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Revoke Link */
+        delete: operations["revokeShareLink"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shared/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Shared Room */
+        get: operations["getSharedRoom"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/validate": {
         parameters: {
             query?: never;
@@ -421,6 +525,19 @@ export interface components {
              * @enum {string}
              */
             op: "add_item";
+        };
+        /**
+         * Appearance
+         * @description How an item looks: a catalog family's model, in one of its finishes.
+         *
+         *     Only the 2D and 3D views read it; the engine never does. Ids that the
+         *     catalog no longer has are kept and drawn as a plain box.
+         */
+        Appearance: {
+            /** Family Id */
+            family_id: string;
+            /** Finish Id */
+            finish_id: string;
         };
         /** ApplyRequest */
         ApplyRequest: {
@@ -475,10 +592,24 @@ export interface components {
             /** Steps */
             steps: components["schemas"]["RunStep"][];
         };
+        /** Catalog */
+        Catalog: {
+            /** Families */
+            families: components["schemas"]["Family"][];
+            /** Finishes */
+            finishes: components["schemas"]["Finish"][];
+            /** Version */
+            version: string;
+        };
+        /**
+         * Category
+         * @enum {string}
+         */
+        Category: "bedroom" | "living" | "dining" | "office" | "storage" | "decor";
         /** Change */
         Change: {
-            after: components["schemas"]["FurnitureItem"] | null;
-            before: components["schemas"]["FurnitureItem"] | null;
+            after: components["schemas"]["FurnitureItem-Output"] | null;
+            before: components["schemas"]["FurnitureItem-Output"] | null;
             /** Item Id */
             item_id: string;
             kind: components["schemas"]["ChangeKind"];
@@ -504,7 +635,7 @@ export interface components {
         CreateProjectRequest: {
             /** Name */
             name: string;
-            scene: components["schemas"]["SceneDocument"];
+            scene: components["schemas"]["SceneDocument-Input"];
         };
         /** CreateProposalRequest */
         CreateProposalRequest: {
@@ -514,6 +645,39 @@ export interface components {
             operations: (components["schemas"]["MoveItem"] | components["schemas"]["AddItem"] | components["schemas"]["RemoveItem"] | components["schemas"]["SetDimensions"])[];
             /** Title */
             title: string;
+        };
+        /** CreateShareLink */
+        CreateShareLink: {
+            /**
+             * Expires In Days
+             * @default 7
+             * @enum {integer}
+             */
+            expires_in_days: 1 | 7 | 30;
+            /** Revision */
+            revision: number;
+        };
+        /** CreatedShareLink */
+        CreatedShareLink: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Revision */
+            revision: number;
+            /** Token */
+            token: string;
         };
         /** DecisionResult */
         DecisionResult: {
@@ -594,15 +758,83 @@ export interface components {
          * @enum {string}
          */
         Face: "front" | "back" | "left" | "right";
+        /** Family */
+        Family: {
+            /** Access */
+            access: components["schemas"]["AccessRequirement"][];
+            category: components["schemas"]["Category"];
+            /** Finishes */
+            finishes: string[];
+            /** Id */
+            id: string;
+            kind: components["schemas"]["ItemKind"];
+            /** Name */
+            name: string;
+            /** Shape */
+            shape: string;
+            /** Styles */
+            styles: components["schemas"]["Style"][];
+            /** Variants */
+            variants: components["schemas"]["Variant"][];
+        };
+        /** Favourites */
+        Favourites: {
+            /** Family Ids */
+            family_ids: string[];
+        };
+        /** Finish */
+        Finish: {
+            /** Color */
+            color: string;
+            /** Id */
+            id: string;
+            material: components["schemas"]["FinishMaterial"];
+            /** Name */
+            name: string;
+        };
+        /**
+         * FinishMaterial
+         * @enum {string}
+         */
+        FinishMaterial: "wood" | "paint" | "fabric" | "metal";
         /**
          * FitStatus
          * @enum {string}
          */
         FitStatus: "valid" | "partially_verified" | "invalid" | "unknown";
         /** FurnitureItem */
-        FurnitureItem: {
+        "FurnitureItem-Input": {
             /** Access */
             access: components["schemas"]["AccessRequirement"][];
+            appearance?: components["schemas"]["Appearance"] | null;
+            /** Depth Mm */
+            depth_mm: number;
+            dimension_source: components["schemas"]["DimensionSource"];
+            /** Elevation Mm */
+            elevation_mm: number;
+            /** Height Mm */
+            height_mm: number;
+            /** Id */
+            id: string;
+            kind: components["schemas"]["ItemKind"];
+            /** Locked */
+            locked: boolean;
+            /** Name */
+            name: string;
+            /** Rotation Deg */
+            rotation_deg: number;
+            /** Width Mm */
+            width_mm: number;
+            /** X Mm */
+            x_mm: number;
+            /** Y Mm */
+            y_mm: number;
+        };
+        /** FurnitureItem */
+        "FurnitureItem-Output": {
+            /** Access */
+            access: components["schemas"]["AccessRequirement"][];
+            appearance: components["schemas"]["Appearance"] | null;
             /** Depth Mm */
             depth_mm: number;
             dimension_source: components["schemas"]["DimensionSource"];
@@ -674,7 +906,7 @@ export interface components {
             /** Operations */
             operations: components["schemas"]["MoveItem"][];
             report: components["schemas"]["ValidationReport"];
-            scene: components["schemas"]["SceneDocument"];
+            scene: components["schemas"]["SceneDocument-Output"];
             scores: components["schemas"]["LayoutScores"];
         };
         /**
@@ -757,6 +989,7 @@ export interface components {
         NewItem: {
             /** Access */
             access: components["schemas"]["AccessRequirement"][];
+            appearance?: components["schemas"]["Appearance"] | null;
             /** Depth Mm */
             depth_mm: number;
             /** Elevation Mm */
@@ -859,7 +1092,7 @@ export interface components {
             report: components["schemas"]["ValidationReport"];
             /** Revision */
             revision: number;
-            scene: components["schemas"]["SceneDocument"];
+            scene: components["schemas"]["SceneDocument-Output"];
             /**
              * Updated At
              * Format: date-time
@@ -906,7 +1139,7 @@ export interface components {
             /** Can Undo */
             can_undo: boolean;
             candidate_report: components["schemas"]["ValidationReport"];
-            candidate_scene: components["schemas"]["SceneDocument"];
+            candidate_scene: components["schemas"]["SceneDocument-Output"];
             /** Changes */
             changes: components["schemas"]["Change"][];
             /**
@@ -999,7 +1232,7 @@ export interface components {
             report: components["schemas"]["ValidationReport"];
             /** Revision */
             revision: number;
-            scene: components["schemas"]["SceneDocument"];
+            scene: components["schemas"]["SceneDocument-Output"];
         };
         /** RevisionSummary */
         RevisionSummary: {
@@ -1049,13 +1282,28 @@ export interface components {
         SaveSceneRequest: {
             /** Expected Revision */
             expected_revision: number;
-            scene: components["schemas"]["SceneDocument"];
+            scene: components["schemas"]["SceneDocument-Input"];
         };
         /** SceneDocument */
-        SceneDocument: {
+        "SceneDocument-Input": {
             display_unit: components["schemas"]["DisplayUnit"];
             /** Items */
-            items: components["schemas"]["FurnitureItem"][];
+            items: components["schemas"]["FurnitureItem-Input"][];
+            /** Obstacles */
+            obstacles: components["schemas"]["Obstacle"][];
+            room: components["schemas"]["Room"];
+            rules: components["schemas"]["Rules"];
+            /**
+             * Schema Version
+             * @constant
+             */
+            schema_version: 3;
+        };
+        /** SceneDocument */
+        "SceneDocument-Output": {
+            display_unit: components["schemas"]["DisplayUnit"];
+            /** Items */
+            items: components["schemas"]["FurnitureItem-Output"][];
             /** Obstacles */
             obstacles: components["schemas"]["Obstacle"][];
             room: components["schemas"]["Room"];
@@ -1087,6 +1335,48 @@ export interface components {
          * @enum {string}
          */
         Severity: "error" | "warning";
+        /** ShareLinkSummary */
+        ShareLinkSummary: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Revision */
+            revision: number;
+        };
+        /**
+         * SharedRoom
+         * @description What anyone with the link sees. Nothing about the owner.
+         */
+        SharedRoom: {
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Name */
+            name: string;
+            report: components["schemas"]["ValidationReport"];
+            /** Revision */
+            revision: number;
+            scene: components["schemas"]["SceneDocument-Output"];
+            /**
+             * Shared At
+             * Format: date-time
+             */
+            shared_at: string;
+        };
         /** SignedOut */
         SignedOut: {
             /** Provider Logout Url */
@@ -1110,6 +1400,11 @@ export interface components {
          * @enum {string}
          */
         StopReason: "enough_found" | "all_positions_tried" | "node_budget" | "time_limit" | "not_run";
+        /**
+         * Style
+         * @enum {string}
+         */
+        Style: "minimal" | "warm" | "classic";
         /**
          * SwingDirection
          * @enum {string}
@@ -1177,6 +1472,19 @@ export interface components {
             /** Issues */
             issues: components["schemas"]["ValidationIssue"][];
             status: components["schemas"]["FitStatus"];
+        };
+        /** Variant */
+        Variant: {
+            /** Depth Mm */
+            depth_mm: number;
+            /** Height Mm */
+            height_mm: number;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Width Mm */
+            width_mm: number;
         };
         /**
          * WallEnd
@@ -1349,6 +1657,140 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getCatalog: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Catalog"];
+                };
+            };
+        };
+    };
+    listFavourites: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Favourites"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    addFavourite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                family_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    removeFavourite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                family_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -2530,6 +2972,205 @@ export interface operations {
             };
         };
     };
+    listShareLinks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShareLinkSummary"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    createShareLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateShareLink"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedShareLink"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    revokeShareLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                link_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getSharedRoom: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SharedRoom"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     validateScene: {
         parameters: {
             query?: never;
@@ -2539,7 +3180,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SceneDocument"];
+                "application/json": components["schemas"]["SceneDocument-Input"];
             };
         };
         responses: {

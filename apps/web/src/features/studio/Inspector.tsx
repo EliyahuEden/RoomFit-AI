@@ -7,6 +7,7 @@ import type { ItemPatch } from "@/lib/scene/store";
 
 import { CheckIcon, LockIcon, RotateLeftIcon, RotateRightIcon } from "@/components/icons";
 
+import { useCatalog } from "../catalog/useCatalog";
 import { LengthField } from "../LengthField";
 import { AccessEditor } from "./AccessEditor";
 
@@ -57,6 +58,8 @@ export function Inspector({ item, unit, full, onChange, onDuplicate, onRemove }:
           valueMm={item.elevation_mm}
           onCommit={(elevation_mm) => onChange({ elevation_mm })} />
       )}
+
+      <LookPicker item={item} onChange={onChange} />
 
       {item.dimension_source === "unconfirmed" ? (
         <div className="rounded-md bg-caution-wash p-3 text-xs text-caution">
@@ -150,5 +153,69 @@ function TextField({
         }}
       />
     </label>
+  );
+}
+
+/** Which model draws the item, and its finish. Looks only: no fit result changes. */
+function LookPicker({ item, onChange }: { item: Item; onChange: (patch: ItemPatch) => void }) {
+  const { catalog } = useCatalog();
+  if (!catalog) return null;
+  const families = catalog.families.filter((f) => f.kind === item.kind);
+  const current = item.appearance
+    ? catalog.families.find((f) => f.id === item.appearance!.family_id)
+    : undefined;
+  if (families.length === 0 && !item.appearance) return null;
+  const finishes = new Map(catalog.finishes.map((f) => [f.id, f]));
+
+  return (
+    <fieldset className="space-y-2">
+      <legend className="label">Look</legend>
+      <select
+        className="field"
+        aria-label="Model"
+        value={item.appearance?.family_id ?? ""}
+        onChange={(event) => {
+          const family = families.find((f) => f.id === event.target.value);
+          onChange({
+            appearance: family ? { family_id: family.id, finish_id: family.finishes[0]! } : null,
+          });
+        }}
+      >
+        <option value="">Plain shape</option>
+        {item.appearance && !current && (
+          <option value={item.appearance.family_id}>No longer in the catalog</option>
+        )}
+        {families.map((family) => (
+          <option key={family.id} value={family.id}>
+            {family.name}
+          </option>
+        ))}
+      </select>
+      {current && item.appearance && (
+        <div className="flex flex-wrap items-center gap-1.5" role="radiogroup" aria-label="Finish">
+          {current.finishes.map((id) => {
+            const finish = finishes.get(id);
+            const chosen = item.appearance!.finish_id === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                role="radio"
+                aria-checked={chosen}
+                aria-label={finish?.name ?? id}
+                title={finish?.name ?? id}
+                onClick={() => onChange({ appearance: { family_id: current.id, finish_id: id } })}
+                className="size-6 cursor-pointer rounded-full border border-line ring-offset-2 ring-offset-sheet aria-checked:ring-2 aria-checked:ring-ink"
+                style={{ background: finish?.color ?? "#d8cfc2" }}
+              />
+            );
+          })}
+          <span className="ms-1 text-xs text-muted">
+            {finishes.get(item.appearance.finish_id)?.name ?? ""}
+          </span>
+        </div>
+      )}
+      <p className="text-xs text-muted">Changes how it looks, never what fits.</p>
+    </fieldset>
   );
 }

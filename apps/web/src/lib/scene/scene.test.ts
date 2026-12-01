@@ -23,6 +23,7 @@ const item = (id: string, patch: Partial<Item> = {}): Item => ({
   elevation_mm: 0,
   access: [],
   locked: false,
+  appearance: null,
   ...patch,
 });
 

@@ -14,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from roomfit.geometry.models import (
     MAX_ACCESS_REQUIREMENTS,
     AccessRequirement,
+    Appearance,
     DimensionSource,
     Elevation,
     FootprintLength,
@@ -56,6 +57,8 @@ class NewItem(_Operation):
     y_mm: Position
     rotation_deg: Rotation
     access: list[AccessRequirement] = Field(max_length=MAX_ACCESS_REQUIREMENTS)
+    # Looks only; the engine ignores it.
+    appearance: Appearance | None = None
 
 
 class AddItem(_Operation):

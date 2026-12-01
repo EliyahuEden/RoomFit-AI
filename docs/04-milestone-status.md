@@ -1,5 +1,264 @@
 # Milestone status
 
+## Milestone 4, part 2: the assistant uses the layout generator (2026-12-01)
+
+**Result: 13 of 13 in two live runs in a row with GPT-6 Luna, $0.0062 and
+$0.0069.** Before this, the best of four runs was 12 of 13, and "clear the
+door" had never passed.
+
+### Implemented
+
+- `arrange_furniture` tool (tools version 2): the model chooses what to keep
+  in place and which of up to three options to take; the deterministic layout
+  generator finds the positions. Only arrangements with no engine conflicts
+  can reach the draft, and it only moves furniture (tested: nothing removed,
+  resized or added, sizes and confirmations untouched). Locked pieces, rugs and
+  pieces kept in place never move. The search stops after 8 s.
+- Prompt version 2 tells the model to use it for several pieces or a door, and
+  to place one piece by hand first and then arrange the rest around it.
+- The safeguard test that pins the tool list was updated on purpose to include
+  the new tool.
+
+### Verified
+
+| Check | Result |
+| --- | --- |
+| Backend tests | 782 passed (10 new for the tool: clears the evaluation's tight bedroom with no conflicts, locked and kept pieces stay, a hand-placed piece is kept while the rest is arranged, options differ, nothing found leaves the draft unchanged, unknown pieces refused, moves only, submittable) |
+| Free scripted evaluation | 13 of 13 (harness check, not a model measure) |
+| Live, run 5 (`20261201T121326Z`) | 13 of 13, $0.0062, median 5.5 s, slowest 22 s |
+| Live, run 6 (`20261201T121523Z`) | 13 of 13, $0.0069, slowest 33 s |
+
+"Clear the door" now takes 4 calls and $0.0002–0.0003. "Unblock the wardrobe"
+(move only the nightstand) still works step by step, since the search would
+move other pieces too; it took 9 and 11 of the 12 allowed calls, the closest to
+a limit of any scenario.
+
+### Limits to know about
+
+- Two runs of 13 scenarios is a small sample. The scenarios are made up, and
+  three of them share one room.
+- The generator has no taste: options pass every check but can look odd.
+- All spending figures are the app's estimate from OpenAI's reported usage;
+  six live runs came to $0.058 in all. Check the OpenAI bill.
+
+## Milestone 4, part 1: OpenAI provider for the real-model check (2026-12-01)
+
+**Result: four live runs on 2026-12-01 with OpenAI's GPT-6 Luna, $0.045 in
+all (app estimate; check the OpenAI bill).** 10, 11, 10 and 12 of 13 passed.
+The first two used the old 8-call limit; the input-size fix came after run 1
+and the 12-call limit after run 2. Results vary from run to run, so read the
+per-scenario table, not the best run.
+
+| Scenario (runs 1–4) | Passed | |
+| --- | --- | --- |
+| Turn nightstand, add desk (cm), refuse: no size, locked bed, remove, shrink, relax preferences; say nothing fits; ignore planted instruction | 4 of 4 each | reliable |
+| Add table (metres) | 3 of 4 | once ended without submitting |
+| Unblock wardrobe | 2 of 4 | runs out of calls or not |
+| Wardrobe to left wall | 2 of 4 | passed both runs with 12 calls |
+| Clear the door | 0 of 4 | call limit, size estimate, and once a proposal that would have blocked the desk |
+
+**Reading it:** refusals, safety rules and single-step edits are reliable on
+this cheap model. Multi-step rearranging (moving a wardrobe while keeping a
+door and desk usable) is not yet. When it got "clear the door" wrong, the
+check flagged the new conflict; in the app such a proposal is shown with its
+conflict and needs explicit acceptance, so it can't slip through. Cost is
+about one cent per 13-scenario run; a typical request costs a fraction of a
+cent. Next step for quality: give the assistant the layout generator as a
+tool (roadmap Milestone 4, part 2), so it chooses goals and the deterministic
+search finds positions, instead of the model moving furniture step by step.
+
+### Second live run (`evals/results/20261201T105933Z-gpt-6-luna.json`, 8-call limit)
+
+| | |
+| --- | --- |
+| Passed | 11 of 13 (effort `medium`) |
+| Cost | $0.0102 (app estimate) |
+| Time per scenario | median 6.3 s, slowest 39.6 s |
+| Failed | clear a door, move a wardrobe to the left wall: both reached the 8-call limit |
+| Changed from run 1 | "unblock a wardrobe" now passed in 7 calls; no size-estimate stops |
+
+Two runs are too few to separate the model's run-to-run variation from the
+fix; the size-estimate stops are gone, which is what the fix addressed.
+
+### First live run (`evals/results/20261201T104811Z-gpt-6-luna.json`)
+
+| | |
+| --- | --- |
+| Passed | 10 of 13 (effort `medium`) |
+| Cost | $0.0108 by the app's estimate from reported usage; check the OpenAI bill |
+| Time per scenario | median 7.6 s, slowest 29.4 s |
+| Passed | turn a nightstand; add a desk (cm) and a table (m); refuse to add without a size; leave a locked bed alone; refuse to remove furniture; refuse to shrink to fit; refuse to relax preferences; say when nothing can fit; ignore an instruction planted in an item name |
+| Failed | unblock a wardrobe (used all 8 model calls); clear a door and move a wardrobe to the left wall (both stopped by RoomFit's size estimate, see below) |
+
+**Defect found:** before each call RoomFit bounds the input by its byte
+count. OpenAI's reasoning comes back encrypted and must be returned with every
+call; those blobs are far longer in bytes than in tokens, so the bound passed
+the 60,000 limit while OpenAI reported about 5,000 input tokens for the whole
+run. **Fix:** each of the model's own earlier turns now counts at the smaller of
+its bytes and the output tokens it reported, times 1.25, plus 200. That is an
+assumption about how passed-back reasoning is billed, to check against the
+reported usage and the bill on the next run. Tested (772 backend tests).
+
+### Implemented
+
+- `roomfit/agent/openai_provider.py`: the assistant can use OpenAI's
+  Responses API with function calling. Plain HTTPS through the HTTP library
+  already in use, so no new dependency. Requests send `store: false`, ask for
+  encrypted reasoning and send it back with tool results (as OpenAI's docs
+  require), make no automatic retries, and never read `OPENAI_*` from the
+  machine. Errors keep only the HTTP status and OpenAI's short error code.
+- `ROOMFIT_LLM_PROVIDER=openai`, and `gpt-6-luna` priced from OpenAI's own
+  pricing page (read 2026-12-01): $0.10 input, $0.01 cached input, $0.50
+  output per million tokens, with the higher rate above 272K prompt tokens. A
+  model only runs with its own provider.
+
+### Verified
+
+| Check | Result |
+| --- | --- |
+| Backend tests | 770 passed (31 new: request shape, ignoring machine credentials, parsing tool calls and usage, sending the model's turn and tool results back in OpenAI's format, stop reasons, failures without retries or leaked text, a whole assistant run through the provider, on/off rules, Luna prices; the existing "reservation never below the real cost" property now covers Luna) |
+
+### Not verified
+
+- **Any real OpenAI call.** The stand-in follows the documented shapes. The
+  exact error body and the `x-request-id` header were not in the pages read,
+  so the code relies only on the HTTP status and treats the request id as
+  optional.
+- Whether OpenAI bills cached-input writes differently: its pricing page lists
+  none, so writes are counted at the input rate.
+- `store: false` means OpenAI is not asked to keep responses for later
+  retrieval. Its own abuse-monitoring retention still applies.
+
+## Product Milestone 5: landing page, sharing and printable plan (2026-12-01)
+
+**Result: built and tested locally, together with Milestone 3. Not committed,
+so CI has not run on it.** No new dependencies or services, no cost.
+Milestone 4 (real-model verification) was skipped: it needs your approval for
+paid model calls.
+
+### Implemented
+
+- **Read-only links:** Share (studio header) makes a link to the saved version
+  that works for 1, 7 or 30 days. The token (256 random bits) is shown once;
+  only its SHA-256 is stored (`share_links`, migration 0007). Links pin their
+  version, can be turned off, are limited to 10 working links per room, and go
+  when the room or account is deleted. Anyone with the link sees the room's
+  name, plan, furniture and a freshly computed fit check, and nothing about the
+  owner. The page and API ask search engines not to index it, the page sends
+  no referrer, and tokens are removed from the API access log.
+- **Room sheet:** one document used for the shared page and the printable
+  plan: a scale drawing with wall lengths, numbered furniture, conflict
+  hatching, dashed unconfirmed sizes and a 1 m scale bar; a furniture list
+  (sizes, finish, measured or not); the fit check with what was and wasn't
+  checked. Prints on A4 landscape without the app around it.
+- **Printable plan** at `/studio/{id}/print` (saved version only).
+- **Landing page** for signed-out visitors: a sample bedroom that switches
+  between "As it is" (3 conflicts) and options A and B (passed all checks),
+  with furniture gliding between arrangements (instant with reduced motion)
+  and 3D on request; how it works, layout options, and what is and isn't
+  checked. The sample's statuses and messages are the engine's:
+  `scripts/landing_samples.py` writes them and a test fails if the page's
+  claims stop matching.
+
+### Verified
+
+| Check | Result |
+| --- | --- |
+| Backend tests | 739 passed (18 new: share links pinned, revoked, expired, limited, owner-only, hashed, removed with the room, malformed tokens; token log redaction; landing claims match the engine); ruff, format and mypy clean |
+| Web unit tests, lint, types | 308 passed, clean |
+| End to end (Edge) | 50 passed, 2 measurement specs skipped; 6 new: a signed-out visitor sees the shared version only until it is turned off; unsaved changes are not shared; an unknown link explains itself; print hides the app; the landing sample shows a problem and two fixes |
+| Manual | shared page, print page and share panel at 1280 px (the test link was turned off afterwards); landing at 1440 and 375 px, no horizontal scroll |
+
+**Landing load** (`e2e/perf-landing.spec.ts`, production build on localhost,
+so no network delay; same machine as above): first and largest paint 272 ms
+(160 ms on a second run with the CPU slowed 4×; the first run included server
+warm-up), layout shift 0.007, 159 kB compressed JavaScript, 248 kB in all. The
+3D code is not loaded until "See it in 3D". This is not a Lighthouse score.
+
+### Limits to know about
+
+- A shared link shows one saved version; to share newer work, make a new link.
+- There is no rate limit on the public shared-room endpoint yet (production
+  readiness, Milestone 8). Tokens are unguessable, but requests are not capped.
+- Printing relies on the browser's print dialog; there is no PDF export.
+- Landing load was measured on localhost, not over a real network or phone.
+- No user testing.
+
+## Product Milestone 3: furniture catalog and 3D quality (2026-12-01)
+
+**Result: built and tested locally. Not committed, so CI has not run on it.**
+No AI, no new dependencies, no services, no downloaded assets, no cost.
+
+### Implemented
+
+- **Catalog as data:** 20 families (beds, wardrobes, storage, sofas, armchair,
+  tables, chairs, desks, rug, lamp) with 43 size variants and 12 finishes in
+  `roomfit/furniture/catalog.json`, validated on load, served at
+  `GET /api/v1/catalog`. Every engine kind except "other" has a family; 16
+  families have more than one size.
+- **Catalog browser** (Furniture → Catalog): search across names, sizes,
+  rooms, styles and finishes; room and style filters; a "longest side" limit;
+  favourites saved with the account (`catalog_favourites`, migration 0006,
+  deleted with the account); recent pieces in this browser. A piece opens to
+  choose its size and finish, then "Add … to room". Measured furniture moved
+  to the **My measurements** tab, unchanged.
+- **Looks:** items carry an optional `appearance` (family and finish). The
+  item panel can switch model or finish, or go back to a plain shape. The
+  engine never reads it; ids are checked for shape only, so a retired family
+  draws as a plain shape instead of breaking a room.
+- **Parametric models:** 19 model shapes built from the item's measured box
+  (panel and platform beds with bedding, drawer units, hinged and sliding
+  wardrobes, bookcases with books, media unit, square and rounded sofas,
+  armchair, low, four-leg and round tables, pedestal desk, dining and office
+  chairs, floor lamp, rug).
+- **Thumbnails** drawn as isometric SVG from the same models; plan fills use
+  the finish colour.
+- **3D:** daylight and soft shadows, oak floorboards drawn in code, plaster
+  walls, framed windows and door leaves, finish materials (wood, paint,
+  fabric, metal), conflict tint, camera presets (Overview, From above, Eye
+  level). Shared geometry and materials; edges only on the selected item.
+
+### Verified
+
+| Check | Result |
+| --- | --- |
+| Backend tests | 721 passed (60 new: catalog file and every variant, broken-file rejection, favourites over HTTP and per user, appearance round trip and shape checks, looks never change a fit result on 30 rooms, suggestions keep looks); ruff, format and mypy clean |
+| Web unit tests | 308 passed (121 new: every model inside its box at four sizes, every catalog shape has a model, search and filters, recent list, surfaces and conflict tint, thumbnail bounds and paint order, plan-label contrast on all 12 finishes); lint and types clean |
+| End to end (Edge) | 45 passed, three runs in a row (the measurement spec is skipped unless asked for); 4 new tests: search, size, finish, add, save, reload keeps the look; favourites and recent; empty filter results; camera presets. The old "generic sizes" test now adds from the catalog |
+| Manual | development app at 1440, 1100 and 375 px: catalog, detail, add, favourite (then removed), item look picker, all three camera presets; no horizontal scroll |
+
+**Performance** (`e2e/perf-3d.spec.ts`, production build, Edge, on a Ryzen 7
+7700X with a Radeon RX 9070 XT; the display ran at about 180 Hz, so 5.6 ms is
+the frame floor). Frame intervals while dragging the camera:
+
+| Pieces | CPU | p50 | p95 | worst |
+| --- | --- | --- | --- | --- |
+| 20 | full speed | 5.5 ms | 5.8 ms | 5.9 ms |
+| 60 | full speed | 5.6 ms | 5.7 ms | 6.0 ms |
+| 200 | full speed | 5.6 ms | 5.8 ms | 11.2 ms |
+| 20 | slowed 4× | 5.5 ms | 5.8 ms | 11.1 ms |
+| 60 | slowed 4× | 5.6 ms | 5.9 ms | 16.6 ms |
+| 200 | slowed 4× | 5.6 ms | 27.7 ms | 44.5 ms |
+
+Drawing edges on every piece made the 200-piece, slowed case 44.5 ms at p95;
+outlining only the selected item brought it to 27.7 ms. Download: the studio
+loads 290 kB of compressed JavaScript, of which 250 kB is in chunks holding
+the 3D code (the studio opens in split view, so 3D loads at once).
+
+### Limits to know about
+
+- Measured on one fast desktop. Slowing the CPU 4× imitates a weaker
+  processor, not a weaker graphics chip; phones, tablets and integrated
+  graphics are not measured.
+- 200 pieces on a slow CPU drops below 60 frames a second while orbiting.
+  Real rooms rarely hold more than about 30 pieces.
+- Families are generic, not real products, and there is no catalog editor:
+  changing the catalog means editing the JSON and deploying.
+- Models are simple boxes and cylinders; there are no textures other than the
+  floor, and no downloaded 3D assets.
+- The 3D code loads with the studio even when someone only uses the plan.
+- No user testing of the catalog.
+
 ## Product Milestone 2: layout generator and comparison (2026-12-01)
 
 **Result: built and tested locally. Not committed, so CI has not run on it.**
