@@ -31,7 +31,7 @@ const emptyRoom = (vertices = rectangle(4000, 3000)) => ({
   vertices,
   ceiling_height_mm: 2600,
   openings: [],
-  features_confirmed: false,
+  features_confirmed: false, size_estimated: false,
 });
 
 const scene = (...items: Item[]): Scene => ({

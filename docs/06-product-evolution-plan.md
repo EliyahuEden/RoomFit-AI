@@ -8,7 +8,10 @@ section 1 says so.
 > (layout generator and comparison) are committed. Milestone 3 (catalog and 3D
 > quality) and Milestone 5 (landing page, sharing, printable plan) are built
 > and tested locally, not yet committed. Milestone 4 (real-model check with
-> GPT-6 Luna, and the assistant using the layout generator) is done locally. Reports are in
+> GPT-6 Luna, and the assistant using the layout generator) is done locally.
+> Milestone 6 part 1 (private photo storage, durable jobs, rooms started from
+> photos, no inference), Milestone 7 (furniture library coloured from photos) and Milestone 8's local parts (rate limits,
+> Content-Security-Policy, a restore drill) are built; its hosted parts wait on hosting decisions. Reports are in
 > [04-milestone-status.md](04-milestone-status.md). The audit below describes the
 > code *before* Milestone 1; in particular, revision history and restore, room
 > measurement editing, plan pan and zoom, and rename, duplicate and delete now
@@ -67,7 +70,8 @@ pre-reserved costs.
   It needs splitting before more features land on it.
 - The catalog lives in Python code; it needs to become data with metadata.
 - No pan or zoom on the plan; large rooms get small.
-- No rate limiting anywhere; no Content-Security-Policy header.
+- No rate limiting anywhere; no Content-Security-Policy header. (Both added in
+  Milestone 8 part 1.)
 - The in-process run executor is fine for the assistant but not for minutes-long
   CV jobs.
 - 200 crowded items take about 0.4 s to validate (measured); fine for editing, too

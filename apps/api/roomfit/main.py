@@ -1,4 +1,5 @@
 import logging
+import threading
 from collections.abc import AsyncIterator
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
@@ -8,7 +9,6 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import OperationalError
-from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from roomfit.agent.factory import build_provider, why_disabled
 from roomfit.api import (
@@ -16,18 +16,31 @@ from roomfit.api import (
     auth_routes,
     catalog_routes,
     layout_routes,
+    library_routes,
+    photo_routes,
     proposal_routes,
     share_routes,
 )
 from roomfit.api.limits import BodyLimitMiddleware
+from roomfit.api.ratelimit import RateLimiter, RateLimitMiddleware
 from roomfit.api.routes import router
-from roomfit.api.security import RedactAuthQuery, SameOriginMiddleware
+from roomfit.api.security import RedactAuthQuery, SameOriginMiddleware, TrustedHostExceptHealth
 from roomfit.auth import NotSignedIn
 from roomfit.config import Settings, get_settings, production_problems, serves_the_public
-from roomfit.db import agent_runs, budget, proposals, repository, share_links
+from roomfit.db import (
+    agent_runs,
+    budget,
+    library,
+    photos,
+    proposals,
+    repository,
+    share_links,
+)
 from roomfit.db.session import make_engine, make_session_factory
+from roomfit.jobs.worker import all_handlers, build_store, work
 from roomfit.oidc import OIDCClient
 from roomfit.proposals.operations import InvalidOperation
+from roomfit.storage import StorageError
 
 logger = logging.getLogger("roomfit")
 
@@ -45,8 +58,28 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(running: FastAPI) -> AsyncIterator[None]:
+        stop = threading.Event()
+        worker = None
+        if settings.jobs_in_process:
+            worker = threading.Thread(
+                target=work,
+                args=(
+                    running.state.session_factory,
+                    all_handlers(
+                        running.state.session_factory, running.state.object_store, settings
+                    ),
+                    stop,
+                ),
+                name="jobs",
+                daemon=True,
+            )
+            worker.start()
         yield
+        stop.set()
+        if worker is not None:
+            worker.join(timeout=10)
         running.state.agent_executor.shutdown(wait=False, cancel_futures=True)
+        running.state.object_store.close()
 
     app = FastAPI(
         lifespan=lifespan,
@@ -68,14 +101,35 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.model_provider = build_provider(settings)
     if app.state.model_provider is None:
         logger.info("assistant disabled: %s", why_disabled(settings))
+    app.state.object_store = build_store(settings)
+    if not public:
+        # Production buckets are made by hand; locally it is made on first start.
+        try:
+            app.state.object_store.create_bucket()
+        except StorageError as error:
+            logger.warning("photo storage unavailable, uploads will fail: %s", error)
     app.state.agent_executor = ThreadPoolExecutor(max_workers=4, thread_name_prefix="assistant")
     access_log = logging.getLogger("uvicorn.access")
     if not any(isinstance(f, RedactAuthQuery) for f in access_log.filters):
         access_log.addFilter(RedactAuthQuery())
-    # Added last runs first: host check, then origin check, then the body limit.
-    app.add_middleware(BodyLimitMiddleware, max_bytes=settings.max_request_bytes)
+    # Added last runs first: host check, rate limit, origin check, then the body limit.
+    app.add_middleware(
+        BodyLimitMiddleware,
+        max_bytes=settings.max_request_bytes,
+        larger={
+            photo_routes.UPLOAD_PATH: settings.max_photo_bytes,
+            library_routes.UPLOAD_PATH: settings.max_photo_bytes,
+        },
+    )
     app.add_middleware(SameOriginMiddleware, origin=settings.public_origin)
-    app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.allowed_hosts)
+    app.state.rate_limiter = RateLimiter()
+    if settings.rate_limits:
+        app.add_middleware(
+            RateLimitMiddleware,
+            limiter=app.state.rate_limiter,
+            proxy_secret=settings.proxy_secret.get_secret_value(),
+        )
+    app.add_middleware(TrustedHostExceptHealth, allowed_hosts=settings.allowed_hosts)
     app.include_router(router)
     app.include_router(auth_routes.router)
     app.include_router(proposal_routes.router)
@@ -84,6 +138,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(catalog_routes.router)
     app.include_router(share_routes.owner_router)
     app.include_router(share_routes.public_router)
+    app.include_router(photo_routes.router)
+    app.include_router(library_routes.router)
     _add_error_handlers(app)
     return app
 
@@ -193,6 +249,38 @@ def _add_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(layout_routes.LayoutBusy)
     async def layout_busy(_: Request, __: layout_routes.LayoutBusy) -> JSONResponse:
         return _error(429, "layout_busy", "Layout options are already being worked out.")
+
+    @app.exception_handler(library.LibraryItemNotFound)
+    async def no_library_item(_: Request, __: library.LibraryItemNotFound) -> JSONResponse:
+        return _error(404, "library_item_not_found", "That saved piece does not exist.")
+
+    @app.exception_handler(library.LibraryFull)
+    async def library_full(_: Request, __: library.LibraryFull) -> JSONResponse:
+        return _error(409, "library_limit", "Your furniture library is full.")
+
+    @app.exception_handler(photos.PhotoNotFound)
+    async def no_photo(_: Request, __: photos.PhotoNotFound) -> JSONResponse:
+        return _error(404, "photo_not_found", "That photo does not exist.")
+
+    @app.exception_handler(photos.PhotoLimitReached)
+    async def too_many_photos(_: Request, __: photos.PhotoLimitReached) -> JSONResponse:
+        return _error(409, "photo_limit", "This room has as many photos as it can hold.")
+
+    @app.exception_handler(photo_routes.UnsupportedPhoto)
+    async def bad_photo(_: Request, __: photo_routes.UnsupportedPhoto) -> JSONResponse:
+        return _error(415, "unsupported_photo", "Use a JPEG, PNG or WebP photo.")
+
+    @app.exception_handler(photo_routes.PhotoTooLarge)
+    async def big_photo(_: Request, __: photo_routes.PhotoTooLarge) -> JSONResponse:
+        return _error(413, "body_too_large", "The request is too large.")
+
+    @app.exception_handler(photo_routes.PhotoNotReady)
+    async def not_ready(_: Request, __: photo_routes.PhotoNotReady) -> JSONResponse:
+        return _error(409, "photo_not_ready", "This photo is still being prepared.")
+
+    @app.exception_handler(photo_routes.StorageUnavailable)
+    async def no_storage(_: Request, __: photo_routes.StorageUnavailable) -> JSONResponse:
+        return _error(503, "storage_unavailable", "Photos can't be reached right now. Try again.")
 
     @app.exception_handler(catalog_routes.FamilyNotFound)
     async def no_family(_: Request, __: catalog_routes.FamilyNotFound) -> JSONResponse:

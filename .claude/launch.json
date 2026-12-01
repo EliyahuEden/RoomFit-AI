@@ -6,7 +6,8 @@
       "runtimeExecutable": "apps/api/.venv/Scripts/python.exe",
       "runtimeArgs": ["-m", "uvicorn", "roomfit.main:create_app", "--factory", "--app-dir", "apps/api", "--host", "127.0.0.1", "--port", "8100"],
       "port": 8100,
-      "autoPort": false
+      "autoPort": false,
+      "env": { "ROOMFIT_JOBS_IN_PROCESS": "true" }
     },
     {
       "name": "web",

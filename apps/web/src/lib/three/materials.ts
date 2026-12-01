@@ -23,6 +23,19 @@ const channels = (hex: string) =>
 const toHex = (values: number[]) =>
   `#${values.map((v) => Math.round(Math.min(255, Math.max(0, v))).toString(16).padStart(2, "0")).join("")}`;
 
+function luminance(hex: string): number {
+  return channels(hex)
+    .map((v) => v / 255)
+    .map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+    .reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i]!, 0);
+}
+
+/** WCAG contrast ratio between two colours, 1 to 21. */
+export function contrast(a: string, b: string): number {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi! + 0.05) / (lo! + 0.05);
+}
+
 /** Mix `hex` toward `target` by `amount` (0 keeps it, 1 is the target). */
 export function mix(hex: string, target: string, amount: number): string {
   const a = channels(hex);

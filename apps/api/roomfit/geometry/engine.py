@@ -24,10 +24,14 @@ from roomfit.geometry.shapes import AREA_TOLERANCE_MM2, make_solid, room_polygon
 
 __all__ = ["AREA_TOLERANCE_MM2", "ENGINE_VERSION", "validate_scene"]
 
-ENGINE_VERSION = "0.2.0"
+ENGINE_VERSION = "0.3.0"
 
 # Warnings that mean the result cannot yet be relied on. Others are advice.
-UNVERIFYING_WARNINGS = {IssueCode.DIMENSIONS_UNCONFIRMED, IssueCode.TIGHT_FIT}
+UNVERIFYING_WARNINGS = {
+    IssueCode.DIMENSIONS_UNCONFIRMED,
+    IssueCode.ROOM_SIZE_ESTIMATED,
+    IssueCode.TIGHT_FIT,
+}
 
 
 def validate_scene(scene: SceneDocument) -> ValidationReport:
@@ -82,6 +86,16 @@ def validate_scene(scene: SceneDocument) -> ValidationReport:
             _skip(
                 Check.WINDOWS_AND_FIXED_OBSTACLES,
                 "You haven't confirmed that every door, window and fixed obstacle is added.",
+            )
+        )
+
+    if scene.room.size_estimated:
+        issues.append(
+            ValidationIssue(
+                code=IssueCode.ROOM_SIZE_ESTIMATED,
+                severity=Severity.WARNING,
+                message="The room's size is estimated. Measure the walls and ceiling, then "
+                "confirm them.",
             )
         )
 

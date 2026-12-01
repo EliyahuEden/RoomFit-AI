@@ -145,7 +145,7 @@ def test_a_locked_item_cannot_be_touched(operation: dict) -> None:
         apply_operations(base_scene(), OPERATIONS.validate_python([operation]))
 
 
-LOOK = {"family_id": "panel-bed", "finish_id": "walnut"}
+LOOK = {"family_id": "panel-bed", "finish_id": "walnut", "color": "#7a5c3e"}
 
 
 def test_moving_or_resizing_keeps_an_items_look() -> None:

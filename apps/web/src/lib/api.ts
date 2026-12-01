@@ -1,5 +1,6 @@
 import type { components } from "./api-types";
 import type { Catalog } from "./catalog";
+import type { LibraryFields, LibraryItem } from "./library";
 import type { ProjectDetail, ProjectSummary, Report, Scene } from "./scene/types";
 
 export type ProjectCard = components["schemas"]["ProjectCard"];
@@ -18,10 +19,26 @@ export type LayoutOption = components["schemas"]["LayoutOption"];
 export type LayoutScores = components["schemas"]["LayoutScores"];
 export type MoveOperation = LayoutOption["operations"][number];
 export type AssistantRun = components["schemas"]["AssistantRun"];
+export type Photo = components["schemas"]["PhotoSummary"];
+export type PhotoType = "image/jpeg" | "image/png" | "image/webp";
 
 const runPath = (projectId: string, runId?: string) =>
   `/v1/projects/${encodeURIComponent(projectId)}/assistant-runs` +
   (runId ? `/${encodeURIComponent(runId)}` : "");
+
+const photoPath = (projectId: string, photoId?: string) =>
+  `/v1/projects/${encodeURIComponent(projectId)}/photos` +
+  (photoId ? `/${encodeURIComponent(photoId)}` : "");
+
+const libraryPath = (itemId?: string) =>
+  "/v1/library" + (itemId ? `/${encodeURIComponent(itemId)}` : "");
+
+export const libraryPhotoUrl = (itemId: string, size: "full" | "thumbnail") =>
+  `/api${libraryPath(itemId)}/photo/image?size=${size}`;
+
+/** Served by the API after an ownership check; same origin, so the page's policy allows it. */
+export const photoUrl = (projectId: string, photoId: string, size: "full" | "thumbnail") =>
+  `/api${photoPath(projectId, photoId)}/image?size=${size}`;
 
 const proposalPath = (projectId: string, proposalId?: string) =>
   `/v1/projects/${encodeURIComponent(projectId)}/proposals` +
@@ -51,7 +68,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     response = await fetch(`/api${path}`, {
       cache: "no-store",
       ...init,
-      headers: init.body ? { "content-type": "application/json" } : undefined,
+      headers: init.headers ?? (init.body ? { "content-type": "application/json" } : undefined),
     });
   } catch (error) {
     if (error instanceof DOMException && error.name === "AbortError") throw error;
@@ -171,6 +188,28 @@ export const api = {
     request<AssistantRun>(runPath(projectId, runId)),
   cancelAssistantRun: (projectId: string, runId: string) =>
     request<AssistantRun>(`${runPath(projectId, runId)}/cancel`, { method: "POST" }),
+  photos: (projectId: string) => request<Photo[]>(photoPath(projectId)),
+  /** The file itself is the body, not a form. */
+  uploadPhoto: (projectId: string, file: Blob, type: PhotoType) =>
+    request<Photo>(photoPath(projectId), {
+      method: "POST",
+      body: file,
+      headers: { "content-type": type },
+    }),
+  deletePhoto: (projectId: string, photoId: string) =>
+    request<void>(photoPath(projectId, photoId), { method: "DELETE" }),
+  library: () => request<LibraryItem[]>(libraryPath()),
+  createLibraryItem: (fields: LibraryFields) =>
+    request<LibraryItem>(libraryPath(), json("POST", fields)),
+  updateLibraryItem: (id: string, fields: LibraryFields) =>
+    request<LibraryItem>(libraryPath(id), json("PUT", fields)),
+  deleteLibraryItem: (id: string) => request<void>(libraryPath(id), { method: "DELETE" }),
+  uploadLibraryPhoto: (id: string, file: Blob, type: PhotoType) =>
+    request<Photo>(`${libraryPath(id)}/photo`, {
+      method: "POST",
+      body: file,
+      headers: { "content-type": type },
+    }),
   validate: (scene: Scene, signal: AbortSignal) =>
     request<Report>("/v1/validate", json("POST", scene, signal)),
 };

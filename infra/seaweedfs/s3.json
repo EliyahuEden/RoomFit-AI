@@ -1,0 +1,11 @@
+{
+  "identities": [
+    {
+      "name": "roomfit-local",
+      "credentials": [
+        { "accessKey": "roomfit-local", "secretKey": "roomfit-local-only-storage-secret" }
+      ],
+      "actions": ["Read", "Write", "List", "Tagging", "Admin"]
+    }
+  ]
+}

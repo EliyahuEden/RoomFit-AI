@@ -19,7 +19,7 @@ import {
 } from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 
-import type { Catalog } from "@/lib/catalog";
+import { finishOf, type Catalog } from "@/lib/catalog";
 import { roomBounds, walls } from "@/lib/scene/footprint";
 import { onWall, wallInfos } from "@/lib/scene/openings";
 import type { Item, Obstacle, Room, Scene } from "@/lib/scene/types";
@@ -396,9 +396,7 @@ function Furniture({
   const family = item.appearance
     ? catalog?.families.find((f) => f.id === item.appearance!.family_id)
     : undefined;
-  const finish = item.appearance
-    ? catalog?.finishes.find((f) => f.id === item.appearance!.finish_id)
-    : undefined;
+  const finish = finishOf(catalog, item.appearance ?? null) ?? undefined;
   const shape = family?.shape ?? null;
   const parts = useMemo(
     () => furnitureParts(item.kind, item.width_mm, item.depth_mm, item.height_mm, shape),

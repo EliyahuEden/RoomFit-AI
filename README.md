@@ -9,7 +9,10 @@ geometry engine deciding what fits.
 > Milestones 1 (design system, tabbed studio, history and restore, room
 > resizing, room management), 2 (deterministic layout options, no AI), 3
 > (furniture catalog, better 3D) and 5 (landing page, read-only links, printable
-> plan) are done. The assistant (Milestones C and 4) has been checked against a
+> plan) are done, part 1 of 6 (rooms from photos with private, metadata-free
+> photo storage; nothing is measured from photos), 7 (your own furniture,
+> coloured from a photo), plus the local parts of 8 (rate limits, Content-Security-Policy,
+> a restore drill). The assistant (Milestones C and 4) has been checked against a
 > real model, OpenAI's GPT-6 Luna (13 of 13 evaluation scenarios in two runs),
 > and is **off by default**. The fit
 > engine uses simplified models: see [what it
@@ -18,8 +21,8 @@ geometry engine deciding what fits.
 
 ## Run it locally
 
-You need Python 3.12+, Node 24+ and Docker (for PostgreSQL and the test sign-in
-provider). Commands are
+You need Python 3.12+, Node 24+ and Docker (for PostgreSQL, photo storage and
+the test sign-in provider). Commands are
 PowerShell, run from the repository root.
 
 First-time setup:
@@ -54,6 +57,14 @@ apps/api/.venv/Scripts/python -m uvicorn roomfit.main:create_app --factory --app
 npm --prefix apps/web run dev
 ```
 
+Photos are cleaned of metadata by a background worker. Run it in a third
+terminal, or start the API with `$env:ROOMFIT_JOBS_IN_PROCESS = "true"` to run
+jobs inside it:
+
+```powershell
+apps/api/.venv/Scripts/python -m roomfit.jobs.worker
+```
+
 Open <http://localhost:3100> (use `localhost`, not `127.0.0.1`, or sign-in will
 not match its cookie). API docs are at <http://127.0.0.1:8100/docs>.
 
@@ -85,6 +96,23 @@ measurements**. To measure 3D frame times and download sizes on your machine
 ```powershell
 $env:RF_PERF = "1"; $env:PW_CHANNEL = "msedge"; npx playwright test e2e/perf-3d.spec.ts
 ```
+
+### Rooms from photos
+
+"No measurements yet? Start from photos" creates a room from rough sizes,
+marked as estimated: it can't pass all checks until you confirm you've measured
+the walls and ceiling. Photos sit in the Room tab as private references. They
+are stored in S3-compatible storage (locally SeaweedFS on port 8333, since
+MinIO's images are no longer published), cleaned of location and camera
+details, and deleted with their room or account. Nothing is measured from them.
+
+### Your own furniture
+
+**My furniture** in the studio keeps pieces you own: pick the catalog model
+it looks most like and its material, type its sizes, and add a photo. The
+photo's main colours are offered for the piece's colour. Saved pieces can be
+added to any room. Shapes stay parametric; nothing is read from the photo
+except colours.
 
 ### Sharing and printing
 
@@ -157,11 +185,26 @@ supports the authorization code flow with PKCE. Register
 `ROOMFIT_OIDC_CLIENT_SECRET` (see [.env.example](.env.example)). Only Dex has been
 tested.
 
+### Before serving anyone else
+
+- A free setup (Render, Neon, Cloudflare R2, Auth0) is prepared in
+  `render.yaml`, with step-by-step instructions in
+  [docs/07-deployment.md](docs/07-deployment.md). Nothing is deployed.
+- Set the same `ROOMFIT_PROXY_SECRET` (32+ characters) on the web server and
+  the API, and `ROOMFIT_PROXY_HOPS` to the number of proxies in front of the
+  web server. The API's rate limits key on the address the web server reports.
+- The limits are per API process; add limits at the hosting edge too.
+- Check that backups restore. Locally:
+
+```powershell
+apps/api/.venv/Scripts/python scripts/restore_drill.py
+```
+
 On macOS or Linux, use `apps/api/.venv/bin/python`.
 
 ## Test
 
-PostgreSQL and Dex must be running (`docker compose up -d --wait`). The API tests create and wipe `roomfit_test`; the
+PostgreSQL, the photo storage and Dex must be running (`docker compose up -d --wait`). The API tests create and wipe `roomfit_test`; the
 end-to-end tests create and wipe `roomfit_e2e`. Your development data is not touched.
 
 In `apps/api`, with the virtual environment active:

@@ -9,9 +9,10 @@ import uuid
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
-from roomfit.db.models import Project, SceneRevision, User
+from roomfit.db.models import Photo, Project, SceneRevision, User
 from roomfit.geometry import SceneDocument
 from roomfit.geometry.upgrade import upgrade_document
+from roomfit.photos.cleanup import schedule_file_deletion
 
 
 class ProjectNotFound(Exception):
@@ -223,8 +224,9 @@ def rename_project(
 
 
 def delete_project(session: Session, owner_id: uuid.UUID, project_id: uuid.UUID) -> None:
-    """Permanent. Revisions, proposals and assistant runs cascade with it."""
+    """Permanent. Revisions, proposals, assistant runs and photos cascade with it."""
     project = lock_project(session, owner_id, project_id)
+    schedule_file_deletion(session, Photo.project_id == project.id)
     session.delete(project)
     session.commit()
 

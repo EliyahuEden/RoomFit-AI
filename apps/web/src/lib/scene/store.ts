@@ -28,6 +28,7 @@ export type Action =
   | { type: "setObstacles"; obstacles: Obstacle[] }
   | { type: "setRules"; rules: Rules }
   | { type: "setFeaturesConfirmed"; confirmed: boolean }
+  | { type: "setSizeEstimated"; estimated: boolean }
   /** New room measurements. Openings and furniture keep their positions. */
   | { type: "setRoom"; vertices: Point[]; ceiling_height_mm: number }
   | { type: "gestureBegin" }
@@ -122,6 +123,10 @@ export function reducer(state: EditorState, action: Action): EditorState {
           // New measurements need a fresh look at what is in the room.
           features_confirmed: false,
         },
+      });
+    case "setSizeEstimated":
+      return replace(state, {
+        room: { ...state.present.room, size_estimated: action.estimated },
       });
     case "setFeaturesConfirmed":
       return replace(state, {

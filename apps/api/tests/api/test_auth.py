@@ -548,7 +548,9 @@ def test_one_user_cannot_reach_anothers_rooms(
     # Proposal and assistant routes are checked across users in test_proposals.py
     # and test_assistant.py.
     # History and room management are checked across users in test_history.py,
-    # layout options in test_layouts.py, share links in test_share.py.
+    # layout options in test_layouts.py, share links in test_share.py, photos in
+    # test_photos.py.
+    photos = "/api/v1/projects/{project_id}/photos"
     history = "/api/v1/projects/{project_id}/revisions"
     shares = "/api/v1/projects/{project_id}/share-links"
     assert sorted(scoped) == [
@@ -558,6 +560,9 @@ def test_one_user_cannot_reach_anothers_rooms(
         runs + "/{run_id}/cancel",
         "/api/v1/projects/{project_id}/duplicate",
         "/api/v1/projects/{project_id}/layouts",
+        photos,
+        photos + "/{photo_id}",
+        photos + "/{photo_id}/image",
         proposals,
         proposals + "/{proposal_id}",
         proposals + "/{proposal_id}/apply",
@@ -733,6 +738,9 @@ SAFE_PRODUCTION: dict[str, object] = {
     "oidc_client_secret": "a-long-random-production-secret",
     "database_url": "postgresql+psycopg://app:Zr8@db.internal:5432/roomfit",
     "allowed_hosts": ["roomfit.example.com"],
+    "storage_endpoint": "https://storage.example.com",
+    "storage_secret_key": "a-long-random-storage-secret",
+    "proxy_secret": "a-long-random-proxy-secret-of-40-characters",
 }
 
 
@@ -754,6 +762,11 @@ def test_safe_production_settings_start_without_api_docs() -> None:
         {"database_url": "postgresql+psycopg://roomfit:roomfit_local_only@db:5432/roomfit"},
         {"allowed_hosts": ["localhost"]},
         {"allowed_hosts": ["*"]},
+        {"rate_limits": False},
+        {"proxy_secret": "short"},
+        {"storage_endpoint": "http://storage.example.com"},
+        {"storage_endpoint": "http://127.0.0.1:8333"},
+        {"storage_secret_key": "roomfit-local-only-storage-secret"},
     ],
     ids=lambda d: f"{next(iter(d))}={next(iter(d.values()))}",
 )

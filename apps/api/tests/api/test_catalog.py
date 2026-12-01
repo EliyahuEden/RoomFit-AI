@@ -50,7 +50,19 @@ def test_an_item_keeps_its_appearance_through_save_and_reload(client: TestClient
 
     item = client.get(f"/api/v1/projects/{project['id']}").json()["scene"]["items"][0]
 
+    assert item["appearance"] == {**look, "color": None}
+
+
+def test_a_colour_from_a_photo_is_kept_and_must_be_a_plain_hex(client: TestClient) -> None:
+    look = {"family_id": "four-leg-desk", "finish_id": "walnut", "color": "#7a5c3e"}
+    project = create(client, body=scene(desk(appearance=look)))
+    item = client.get(f"/api/v1/projects/{project['id']}").json()["scene"]["items"][0]
     assert item["appearance"] == look
+
+    for bad in ("red", "#7A5C3E", "#7a5c3", "url(x)"):
+        body = scene(desk(appearance={**look, "color": bad}))
+        response = client.post("/api/v1/projects", json={"name": "x", "scene": body})
+        assert response.status_code == 422, bad
 
 
 def test_an_item_without_appearance_reads_back_as_none(client: TestClient) -> None:

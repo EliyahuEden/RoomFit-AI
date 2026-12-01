@@ -47,10 +47,22 @@
         "title": "AddItem",
         "type": "object"
       },
-      "Appearance": {
+      "Appearance-Input": {
         "additionalProperties": false,
         "description": "How an item looks: a catalog family's model, in one of its finishes.\n\nOnly the 2D and 3D views read it; the engine never does. Ids that the\ncatalog no longer has are kept and drawn as a plain box.",
         "properties": {
+          "color": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-f]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
           "family_id": {
             "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
             "title": "Family Id",
@@ -65,6 +77,41 @@
         "required": [
           "family_id",
           "finish_id"
+        ],
+        "title": "Appearance",
+        "type": "object"
+      },
+      "Appearance-Output": {
+        "additionalProperties": false,
+        "description": "How an item looks: a catalog family's model, in one of its finishes.\n\nOnly the 2D and 3D views read it; the engine never does. Ids that the\ncatalog no longer has are kept and drawn as a plain box.",
+        "properties": {
+          "color": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-f]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "family_id": {
+            "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+            "title": "Family Id",
+            "type": "string"
+          },
+          "finish_id": {
+            "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+            "title": "Finish Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "family_id",
+          "finish_id",
+          "color"
         ],
         "title": "Appearance",
         "type": "object"
@@ -854,7 +901,7 @@
           "appearance": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/Appearance"
+                "$ref": "#/components/schemas/Appearance-Input"
               },
               {
                 "type": "null"
@@ -959,7 +1006,7 @@
           "appearance": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/Appearance"
+                "$ref": "#/components/schemas/Appearance-Output"
               },
               {
                 "type": "null"
@@ -1139,7 +1186,8 @@
           "walkway_unreachable",
           "opening_obstructed",
           "tight_fit",
-          "dimensions_unconfirmed"
+          "dimensions_unconfirmed",
+          "room_size_estimated"
         ],
         "title": "IssueCode",
         "type": "string"
@@ -1341,6 +1389,158 @@
         "title": "LayoutScores",
         "type": "object"
       },
+      "LibraryItemFields": {
+        "additionalProperties": false,
+        "properties": {
+          "color": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-f]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "depth_mm": {
+            "maximum": 20000.0,
+            "minimum": 10.0,
+            "title": "Depth Mm",
+            "type": "integer"
+          },
+          "dimension_source": {
+            "$ref": "#/components/schemas/DimensionSource"
+          },
+          "family_id": {
+            "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+            "title": "Family Id",
+            "type": "string"
+          },
+          "finish_id": {
+            "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+            "title": "Finish Id",
+            "type": "string"
+          },
+          "height_mm": {
+            "maximum": 10000.0,
+            "minimum": 10.0,
+            "title": "Height Mm",
+            "type": "integer"
+          },
+          "name": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "width_mm": {
+            "maximum": 20000.0,
+            "minimum": 10.0,
+            "title": "Width Mm",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "family_id",
+          "finish_id",
+          "width_mm",
+          "depth_mm",
+          "height_mm",
+          "dimension_source"
+        ],
+        "title": "LibraryItemFields",
+        "type": "object"
+      },
+      "LibraryItemOut": {
+        "properties": {
+          "color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "depth_mm": {
+            "title": "Depth Mm",
+            "type": "integer"
+          },
+          "dimension_source": {
+            "$ref": "#/components/schemas/DimensionSource"
+          },
+          "family_id": {
+            "title": "Family Id",
+            "type": "string"
+          },
+          "finish_id": {
+            "title": "Finish Id",
+            "type": "string"
+          },
+          "height_mm": {
+            "title": "Height Mm",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ItemKind"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "photo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PhotoSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "width_mm": {
+            "title": "Width Mm",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "family_id",
+          "finish_id",
+          "color",
+          "width_mm",
+          "depth_mm",
+          "height_mm",
+          "dimension_source",
+          "created_at",
+          "updated_at",
+          "photo"
+        ],
+        "title": "LibraryItemOut",
+        "type": "object"
+      },
       "Me": {
         "properties": {
           "email": {
@@ -1420,7 +1620,7 @@
           "appearance": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/Appearance"
+                "$ref": "#/components/schemas/Appearance-Input"
               },
               {
                 "type": "null"
@@ -1589,6 +1789,106 @@
         ],
         "title": "ObstacleKind",
         "type": "string"
+      },
+      "PhotoColour": {
+        "properties": {
+          "hex": {
+            "title": "Hex",
+            "type": "string"
+          },
+          "share": {
+            "title": "Share",
+            "type": "number"
+          }
+        },
+        "required": [
+          "hex",
+          "share"
+        ],
+        "title": "PhotoColour",
+        "type": "object"
+      },
+      "PhotoSummary": {
+        "properties": {
+          "colours": {
+            "items": {
+              "$ref": "#/components/schemas/PhotoColour"
+            },
+            "title": "Colours",
+            "type": "array"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "failure": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failure"
+          },
+          "height": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "processing",
+              "ready",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "width": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Width"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "width",
+          "height",
+          "notes",
+          "colours",
+          "failure",
+          "created_at"
+        ],
+        "title": "PhotoSummary",
+        "type": "object"
       },
       "Point": {
         "additionalProperties": false,
@@ -2110,7 +2410,7 @@
         "title": "RevisionSummary",
         "type": "object"
       },
-      "Room": {
+      "Room-Input": {
         "additionalProperties": false,
         "properties": {
           "ceiling_height_mm": {
@@ -2145,6 +2445,11 @@
             "title": "Openings",
             "type": "array"
           },
+          "size_estimated": {
+            "default": false,
+            "title": "Size Estimated",
+            "type": "boolean"
+          },
           "vertices": {
             "items": {
               "$ref": "#/components/schemas/Point"
@@ -2160,6 +2465,66 @@
           "ceiling_height_mm",
           "openings",
           "features_confirmed"
+        ],
+        "title": "Room",
+        "type": "object"
+      },
+      "Room-Output": {
+        "additionalProperties": false,
+        "properties": {
+          "ceiling_height_mm": {
+            "maximum": 10000.0,
+            "minimum": 1500.0,
+            "title": "Ceiling Height Mm",
+            "type": "integer"
+          },
+          "features_confirmed": {
+            "title": "Features Confirmed",
+            "type": "boolean"
+          },
+          "openings": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "door": "#/components/schemas/Door",
+                  "window": "#/components/schemas/Window"
+                },
+                "propertyName": "kind"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/Door"
+                },
+                {
+                  "$ref": "#/components/schemas/Window"
+                }
+              ]
+            },
+            "maxItems": 20,
+            "title": "Openings",
+            "type": "array"
+          },
+          "size_estimated": {
+            "default": false,
+            "title": "Size Estimated",
+            "type": "boolean"
+          },
+          "vertices": {
+            "items": {
+              "$ref": "#/components/schemas/Point"
+            },
+            "maxItems": 6,
+            "minItems": 4,
+            "title": "Vertices",
+            "type": "array"
+          }
+        },
+        "required": [
+          "vertices",
+          "ceiling_height_mm",
+          "openings",
+          "features_confirmed",
+          "size_estimated"
         ],
         "title": "Room",
         "type": "object"
@@ -2263,7 +2628,7 @@
             "type": "array"
           },
           "room": {
-            "$ref": "#/components/schemas/Room"
+            "$ref": "#/components/schemas/Room-Input"
           },
           "rules": {
             "$ref": "#/components/schemas/Rules"
@@ -2308,7 +2673,7 @@
             "type": "array"
           },
           "room": {
-            "$ref": "#/components/schemas/Room"
+            "$ref": "#/components/schemas/Room-Output"
           },
           "rules": {
             "$ref": "#/components/schemas/Rules"
@@ -3142,6 +3507,456 @@
         "summary": "Furniture Templates"
       }
     },
+    "/api/v1/library": {
+      "get": {
+        "operationId": "listLibrary",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LibraryItemOut"
+                  },
+                  "title": "Response Listlibrary",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          }
+        },
+        "summary": "List Library"
+      },
+      "post": {
+        "operationId": "createLibraryItem",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LibraryItemFields"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryItemOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Create Library Item"
+      }
+    },
+    "/api/v1/library/{item_id}": {
+      "delete": {
+        "operationId": "deleteLibraryItem",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Item Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Delete Library Item"
+      },
+      "put": {
+        "operationId": "updateLibraryItem",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Item Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LibraryItemFields"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryItemOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Update Library Item"
+      }
+    },
+    "/api/v1/library/{item_id}/photo": {
+      "post": {
+        "description": "Replaces the piece's photo, if it had one.",
+        "operationId": "uploadLibraryPhoto",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Item Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoSummary"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unsupported Media Type"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Upload Library Photo"
+      }
+    },
+    "/api/v1/library/{item_id}/photo/image": {
+      "get": {
+        "operationId": "getLibraryPhotoImage",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Item Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "default": "full",
+              "enum": [
+                "full",
+                "thumbnail"
+              ],
+              "title": "Size",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/jpeg": {}
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unsupported Media Type"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Library Photo Image"
+      }
+    },
     "/api/v1/projects": {
       "get": {
         "operationId": "listProjects",
@@ -3847,6 +4662,351 @@
           }
         },
         "summary": "Generate"
+      }
+    },
+    "/api/v1/projects/{project_id}/photos": {
+      "get": {
+        "operationId": "listPhotos",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PhotoSummary"
+                  },
+                  "title": "Response Listphotos",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Photos"
+      },
+      "post": {
+        "operationId": "uploadPhoto",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoSummary"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unsupported Media Type"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Upload Photo"
+      }
+    },
+    "/api/v1/projects/{project_id}/photos/{photo_id}": {
+      "delete": {
+        "operationId": "deletePhoto",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "photo_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Photo Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Photo"
+      }
+    },
+    "/api/v1/projects/{project_id}/photos/{photo_id}/image": {
+      "get": {
+        "operationId": "getPhotoImage",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "photo_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Photo Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "default": "full",
+              "enum": [
+                "full",
+                "thumbnail"
+              ],
+              "title": "Size",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/jpeg": {}
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unsupported Media Type"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Photo Image"
       }
     },
     "/api/v1/projects/{project_id}/proposals": {

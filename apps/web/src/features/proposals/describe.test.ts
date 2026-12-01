@@ -51,7 +51,7 @@ describe("describing a change", () => {
 describe("adopting an applied change in the editor", () => {
   const scene = (items: Item[]): Scene => ({
     schema_version: 3, display_unit: "cm",
-    room: { vertices: rectangle(4000, 3000), ceiling_height_mm: 2600, openings: [], features_confirmed: false },
+    room: { vertices: rectangle(4000, 3000), ceiling_height_mm: 2600, openings: [], features_confirmed: false, size_estimated: false },
     items, obstacles: [], rules: { ...DEFAULT_RULES },
   });
 

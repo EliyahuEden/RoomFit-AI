@@ -134,7 +134,10 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
   const wide = useIsWide();
   const view = chosenView ?? (wide ? "split" : "plan");
   const [snap, setSnap] = useState(true);
-  const [leftTab, setLeftTab] = useState<"furniture" | "room">("furniture");
+  // A room started from photos opens on its measurements and photos.
+  const [leftTab, setLeftTab] = useState<"furniture" | "room">(
+    project.scene.room.size_estimated ? "room" : "furniture",
+  );
   const [rightTab, setRightTab] = useState<RightTab>("fit");
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<{
@@ -486,7 +489,7 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
               <Library unit={scene.display_unit} full={full} onAdd={add} />
             </div>
             <div hidden={leftTab !== "room"}>
-              <RoomPanel scene={editorScene} dispatch={dispatch} />
+              <RoomPanel projectId={project.id} scene={editorScene} dispatch={dispatch} />
             </div>
           </div>
         </aside>

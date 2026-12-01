@@ -34,10 +34,10 @@ describe("reading a room's measurements back", () => {
   });
 
   it.each(CORNERS)("keeps every wall in place when resized (%s cut)", (corner) => {
-    const before = wallInfos({ vertices: lShape(4000, 3000, 1500, 1200, corner), ceiling_height_mm: 2600, openings: [], features_confirmed: false });
+    const before = wallInfos({ vertices: lShape(4000, 3000, 1500, 1200, corner), ceiling_height_mm: 2600, openings: [], features_confirmed: false, size_estimated: false });
     const after = wallInfos({
       vertices: outlineOf({ shape: "l", width: 5000, depth: 3500, notchWidth: 1000, notchDepth: 900, corner }),
-      ceiling_height_mm: 2600, openings: [], features_confirmed: false,
+      ceiling_height_mm: 2600, openings: [], features_confirmed: false, size_estimated: false,
     });
     expect(after.map((w) => w.side)).toEqual(before.map((w) => w.side));
   });
@@ -60,7 +60,7 @@ const door = (patch: Partial<Door> = {}): Door => ({
 });
 
 const room = (openings = [door()]): Room => ({
-  vertices: rectangle(4000, 3000), ceiling_height_mm: 2600, openings, features_confirmed: true,
+  vertices: rectangle(4000, 3000), ceiling_height_mm: 2600, openings, features_confirmed: true, size_estimated: false,
 });
 
 describe("what a room edit would break", () => {

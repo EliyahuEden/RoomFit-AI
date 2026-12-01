@@ -49,6 +49,7 @@ WallIndex = Annotated[int, _int(0, 5)]
 WallOffset = Annotated[int, _int(0, MAX_COORD_MM)]
 OpeningWidth = Annotated[int, _int(100, 10_000)]
 CatalogId = Annotated[str, StringConstraints(pattern=r"^[a-z0-9][a-z0-9-]{0,39}$")]
+HexColour = Annotated[str, StringConstraints(pattern=r"^#[0-9a-f]{6}$")]
 
 
 class ItemKind(StrEnum):
@@ -152,6 +153,9 @@ class Room(_Model):
     # The user's statement that every door, window and fixed obstacle is entered.
     # An empty list alone does not show that there is nothing there.
     features_confirmed: bool
+    # True while the walls and ceiling are guesses (a room started from photos).
+    # The engine checks the layout but never calls it a fit until it is measured.
+    size_estimated: bool = False
 
     @model_validator(mode="after")
     def _check_shape_and_openings(self) -> Self:
@@ -237,6 +241,9 @@ class Appearance(_Model):
 
     family_id: CatalogId
     finish_id: CatalogId
+    # A colour taken from the user's photo of the piece, drawn instead of the
+    # finish's own colour. The finish still sets the material (wood, fabric...).
+    color: HexColour | None = None
 
 
 class FurnitureItem(_Model):

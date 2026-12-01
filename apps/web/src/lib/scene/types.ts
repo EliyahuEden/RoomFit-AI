@@ -3,7 +3,7 @@ import type { components } from "../api-types";
 type Schemas = components["schemas"];
 
 export type Scene = Schemas["SceneDocument-Output"];
-export type Room = Schemas["Room"];
+export type Room = Schemas["Room-Output"];
 export type Point = Schemas["Point"];
 export type Item = Schemas["FurnitureItem-Output"];
 export type ItemKind = Schemas["ItemKind"];

@@ -169,7 +169,7 @@ def test_the_run_is_traced_and_costed(assistant: Callable) -> None:
         record.tools_version,
         record.engine_version,
         record.schema_version,
-    ) == ("anthropic", "claude-opus-5-5", "2", "2", "0.2.0", 3)
+    ) == ("anthropic", "claude-opus-5-5", "2", "2", "0.3.0", 3)
     ledger = rows(client, select(LlmCall).where(LlmCall.run_id == run_id))
     assert [c.outcome for c in ledger] == ["tool_use"] * 3
     assert all(c.cost_microusd < c.reserved_microusd for c in ledger)

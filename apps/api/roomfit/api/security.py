@@ -3,6 +3,7 @@
 import logging
 
 from starlette.datastructures import Headers, MutableHeaders
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
@@ -66,3 +67,20 @@ class RedactAuthQuery(logging.Filter):
             elif path.startswith(SHARED_PREFIX):
                 record.args = (*args[:2], f"{SHARED_PREFIX}[redacted]", *args[3:])
         return True
+
+
+HEALTH_PATH = "/api/health"
+
+
+class TrustedHostExceptHealth(TrustedHostMiddleware):
+    """Refuse unknown Host headers (DNS rebinding), except on the health check.
+
+    Hosting platforms probe health from inside their network with a Host header
+    of their choosing. The health check returns no user data.
+    """
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] == "http" and scope["path"] == HEALTH_PATH:
+            await self.app(scope, receive, send)
+            return
+        await super().__call__(scope, receive, send)

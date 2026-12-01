@@ -48,6 +48,7 @@ def database_url() -> str:
 
 
 ORIGIN = "http://testserver"
+TEST_BUCKET = "roomfit-photos-test"
 
 
 @pytest.fixture
@@ -60,6 +61,8 @@ def make_client(database_url: str) -> Iterator[Callable[..., TestClient]]:
             "database_url": database_url,
             "allowed_hosts": ["testserver"],
             "public_url": ORIGIN,
+            # Its own bucket, so development photos are never touched.
+            "storage_bucket": TEST_BUCKET,
             **overrides,
         }
         app = create_app(Settings(**options))  # type: ignore[arg-type]
@@ -77,6 +80,7 @@ def make_client(database_url: str) -> Iterator[Callable[..., TestClient]]:
     yield build
     for client in clients:
         client.close()
+        client.app.state.object_store.close()  # type: ignore[attr-defined]
         client.app.state.engine.dispose()  # type: ignore[attr-defined]
 
 
@@ -95,6 +99,7 @@ def scene(*items: dict, unit: str = "cm") -> dict:
             "ceiling_height_mm": 2600,
             "openings": [],
             "features_confirmed": False,
+            "size_estimated": False,
         },
         "items": list(items),
         "obstacles": [],

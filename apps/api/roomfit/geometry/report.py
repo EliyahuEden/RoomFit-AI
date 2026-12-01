@@ -30,6 +30,7 @@ class IssueCode(StrEnum):
     OPENING_OBSTRUCTED = "opening_obstructed"
     TIGHT_FIT = "tight_fit"
     DIMENSIONS_UNCONFIRMED = "dimensions_unconfirmed"
+    ROOM_SIZE_ESTIMATED = "room_size_estimated"
 
 
 class Check(StrEnum):

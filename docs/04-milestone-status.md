@@ -1,5 +1,268 @@
 # Milestone status
 
+## Deployment preparation: free hosting and Auth0 sign-in (2026-12-01)
+
+**Result: prepared and tested locally, not deployed.** You asked for free
+hosting and chose Auth0. No account was created and nothing was published.
+
+### Decided
+
+| Part | Choice | Why |
+| --- | --- | --- |
+| Web and API | Render free web services, `render.yaml` | $0, deploys from GitHub, TLS included. Sleeps when idle |
+| Database | Neon free Postgres | Free with no end date; Render's free database is deleted after 30 days |
+| Photos | Cloudflare R2 | 10 GB free, S3 API, works with RoomFit's client (region `auto`) |
+| Sign-in | Auth0 | Free plan; standard OpenID Connect, no code change |
+
+### Changed
+
+- **Visitor addresses for rate limits.** On Render the API is reachable
+  directly, so trusting `X-Forwarded-For` there could let anyone fake an
+  address. The web server now strips any visitor-sent RoomFit headers, takes
+  the address the hosting proxy appended, and sends it with a shared secret;
+  the API believes it only with that secret (constant-time comparison, must
+  parse as an IP address). Serving the public now requires a 32-character
+  `ROOMFIT_PROXY_SECRET`. This also closes the local gap noted in Milestone 8
+  part 1. Checked with a stand-in API behind a production build: a faked
+  `X-Forwarded-For` entry and faked RoomFit headers were not passed on.
+- **Health check answers any Host header**, so a platform can probe it from its
+  own network; every other route still refuses unknown hosts. The existing test
+  that expected the health check to refuse was changed on purpose and now
+  checks three other routes instead.
+- `ROOMFIT_MAX_PHOTO_PIXELS` (default 50 million, 24 million on the free plan's
+  512 MB instance).
+- The web build stops with a clear message on Render if the API address is
+  missing, instead of quietly calling localhost.
+- `render.yaml` and [07-deployment.md](07-deployment.md): accounts to create,
+  values to copy, checks after deploying, and what is still missing before
+  inviting people.
+
+### Verified
+
+| Check | Result |
+| --- | --- |
+| Backend tests | 865 passed (new: reported address believed only with the secret, wrong or missing secret and bad addresses ignored, short secret refused in production, health check answers any Host while three other routes refuse, smaller pixel limit) |
+| Web unit tests | 332 passed (3 new for the visitor address) |
+| End to end, production build with the shared secret | 55 passed, 2 skipped |
+
+### Not verified
+
+- `render.yaml` has not been run by Render; the keys were checked against
+  Render's Blueprint documentation, not its validator.
+- Auth0, Neon and R2 have not been connected; RoomFit has only been tested
+  against the local Dex, PostgreSQL and SeaweedFS. Free allowances were read
+  from current pages and third-party write-ups and can change.
+
+## Milestone 7: furniture from a photo (2026-12-01)
+
+**Result: built and tested locally, version 1 as planned.** Not committed, so
+CI has not run on it. No paid service, no AI, no new dependencies: a photo
+gives a piece its colour, never its size or shape.
+
+### Implemented
+
+- **Furniture library** (`/api/v1/library`): pieces you own, saved once per
+  account and added to any room. Each has a name, the catalog model it looks
+  most like (which sets its kind and its 3D shape), a finish (which sets the
+  material), your sizes, and whether you measured them. Checked against the
+  catalog: unknown models, finishes a model doesn't come in, and thick rugs are
+  refused. Up to 100 pieces; owner-only, other users get 404.
+- **One photo per piece**, cleaned of metadata by the same job as room photos;
+  a new photo replaces the old one and its files are deleted. Deleting a piece
+  or the account deletes its photo files.
+- **Colour from the photo.** The photo's five main colours are offered as
+  swatches, with a suggestion that skips white, grey and black backdrops. The
+  choice is yours; nothing is applied until you pick. It is stored as
+  `appearance.color` (optional, plain lowercase hex) and drawn in the plan, the
+  3D view, thumbnails and the printed sheet. The engine never reads it.
+- **Readable plans with any colour:** catalog finishes are lifted toward paper
+  by a fixed amount; a photo colour is lifted further until ink labels on it
+  reach 4.5:1 (tested from black to white).
+- **Studio:** the left panel's "My measurements" tab is now "My furniture":
+  saved pieces with "Add to room", "Save a piece from a photo", and the existing
+  one-off form, renamed "Just for this room". The item panel shows "Colour from
+  your photo"; choosing a catalog finish replaces it.
+
+### Verified
+
+| Check | Result |
+| --- | --- |
+| Backend tests | 856 passed (15 new: library create, list, update, delete; catalog checks; cross-user 404s; photo cleaning, replacement and file deletion; deletion with piece and account; limits; colour format) |
+| Web unit tests | 329 passed (16 new: the colour suggestion, label contrast on photo colours, the finish override, the item a piece becomes, plan ink matching its token) |
+| End to end, production build | 55 passed, 2 skipped (RF_PERF). New: save a piece with a photo, use the suggested colour, add it to a room, see it in a second room, delete it |
+| Manual, development servers | Saved a desk from a drawn photo, applied the colour, added it, checked plan, 3D and the item panel. The test room and piece were deleted afterwards and the photo files removed by the job |
+
+### Defects found and fixed
+
+- A rate-limit test could fail on a slow machine because the allowance refilled
+  during the test; the limiter's clock is now frozen in those tests.
+- The library header and the sizes line wrapped in the narrow panel.
+
+### Limits to know about
+
+- **The model is the nearest catalog shape.** A piece looks like one of 20
+  parametric families in your colour, not like the product in the photo.
+- One colour per piece: a two-tone sofa is drawn in one colour.
+- Sizes are typed, never read from the photo. Product-listing sizes should be
+  left unconfirmed until measured.
+- The suggestion is a heuristic; a piece photographed against a coloured wall
+  may suggest the wall.
+- Editing a saved piece's sizes, model or name is possible through the API but
+  not yet in the panel (delete and save it again).
+- Rooms keep their own copy: changing a saved piece does not change rooms it is
+  already in.
+
+## Milestone 6, part 1: private photo storage, durable jobs, rooms started from photos (2026-12-01)
+
+**Result: built and tested locally.** Not committed, so CI has not run on it.
+No paid service, no AI: nothing is measured or recognised from photos. One new
+dependency, Pillow (image decoding), and one new local service.
+
+**Storage substitution.** You chose MinIO, but its images are no longer
+published: Docker Hub reports `minio/minio` does not exist, and quay.io
+refuses access without an account. The local storage is therefore SeaweedFS
+4.56 (Apache 2.0, `chrislusf/seaweedfs`). RoomFit only uses the plain S3 API
+(put, get, delete, bucket check), so MinIO, Amazon S3, Cloudflare R2 or any
+S3-compatible service can replace it through settings.
+
+### Implemented
+
+- **Rooms started from photos.** "No measurements yet? Start from photos" on
+  the new-room page. Rough sizes are saved with `room.size_estimated: true`
+  (schema field, default false, so older rooms count as measured). The engine
+  checks everything as usual but adds a `room_size_estimated` warning, so the
+  room cannot reach "passed all checks" until you tick "I've measured every wall
+  and the ceiling". Engine version 0.3.0.
+- **Photos as private references** in the studio's Room tab: add, view larger,
+  delete, with hints for low resolution, too dark or too bright. They never set
+  a size. Not included in share links or printed plans.
+- **Upload API** (`/api/v1/projects/{id}/photos`): the raw file as the body
+  (JPEG, PNG or WebP; the first bytes must match the declared type), up to
+  15 MB (the 512 KB limit stays for every other request), 12 per room, 200 per
+  account. Owner-only; another user's room or photo answers 404. Images are
+  served by the API after the ownership check: the bucket is never public.
+- **Metadata removal** (`roomfit/photos/processing.py`): decoded, turned upright
+  from the EXIF orientation, re-encoded from pixels only as JPEG (longest side
+  2560 px, plus a 480 px thumbnail). EXIF (including GPS and camera serial),
+  XMP, comments, PNG text and colour profiles are not carried over. Over 50
+  megapixels is refused before decoding. The original upload is deleted once
+  processed, or when processing gives up.
+- **Durable jobs** (`roomfit/jobs/`): a PostgreSQL queue claimed with
+  `FOR UPDATE SKIP LOCKED` and a 5-minute lease, retries with doubling delays,
+  a give-up handler, and jobs that are only visible if the transaction that
+  added them commits. Run `python -m roomfit.jobs.worker`, or set
+  `ROOMFIT_JOBS_IN_PROCESS=true` (development, end-to-end tests).
+- **Deletion reaches storage.** Deleting a photo, a room or the account queues
+  deletion of the files in the same transaction. A photo deleted mid-processing
+  leaves no files.
+- **Start-up guard:** serving the public needs an https storage address and a
+  non-local storage key.
+- Signing requests (AWS Signature Version 4) is written here, about 60 lines on
+  the existing HTTP client, instead of adding an SDK. It matches AWS's two
+  published S3 examples.
+
+### Verified
+
+| Check | Result |
+| --- | --- |
+| Backend tests | 841 passed (44 new: signing against AWS's examples; metadata removal including GPS, serial, comments, PNG text and ICC; orientation; transparency; refusals; the queue's retry, backoff, give-up, permanent failure, lease expiry, crash on the last attempt, rollback; upload, view, limits, cross-user 404s, file deletion with photo, room and account; storage down; the estimated-room warning on golden scenes) |
+| Web unit tests | 313 passed |
+| End to end, production build | 54 passed, 2 skipped (RF_PERF). New: start from photos, estimated warning, upload, view, refuse a fake JPEG, confirm measurements, save, reload, delete |
+| Manual, development servers | Created an estimated room, uploaded a photo, viewer, confirmation; the browser reported nothing blocked. The test room was deleted afterwards and its files were removed by the job |
+
+### Defects found and fixed
+
+- The photo viewer's image collapsed to zero height inside its flex column;
+  now sized from the photo's dimensions.
+- SeaweedFS gives each bucket its own volumes; a low volume cap made uploads
+  fail with HTTP 500 once a second bucket existed. The cap is now 64.
+
+### Limits to know about
+
+- **Nothing is inferred from photos.** "Start from photos" means rough sizes
+  you type, plus photos to look at. A vision model that drafts the shape or
+  marks doors would be a paid service and needs your approval.
+- The uploaded original, with its metadata, sits in private storage for the
+  seconds until the job processes it.
+- Colour profiles are dropped, not converted, so photos from wide-gamut
+  cameras can look slightly less saturated.
+- Duplicating a room does not copy its photos.
+- The account limit can be exceeded by one if two uploads to different rooms
+  race; the room limit is exact.
+- Production storage (bucket creation, encryption at rest, lifecycle rules for
+  stray uploads, backups) depends on the hosting choice. The restore drill
+  covers the database, not the photo files.
+- Main colours are computed and stored but not used yet; Milestone 7 (furniture
+  from a photo) is meant to use them.
+
+## Milestone 8, part 1: rate limits, Content-Security-Policy, restore drill (2026-12-01)
+
+**Result: the parts that need no hosting decision are built and tested
+locally.** Not committed, so CI has not run on them. No new dependencies, no
+services, no cost. Monitoring, hosted backups, privacy pages and an
+independent security review still depend on choosing hosting and a sign-in
+provider.
+
+### Implemented
+
+- **Per-client rate limits** in the API (`roomfit/api/ratelimit.py`): token
+  buckets keyed by the client address. Sign-in start and callback: 20 at once,
+  then one every 15 s. Public shared links: 60, then 1 a second. Everything else
+  under `/api/`: 600, then 10 a second (dragging furniture asks for a fit check
+  up to about 8 times a second). `/api/health` is exempt. Over the limit: 429
+  `rate_limited` with `Retry-After`. The API refuses to serve the public with
+  `ROOMFIT_RATE_LIMITS=false`.
+- **Content-Security-Policy on every page** (`apps/web/src/proxy.ts`): scripts
+  run only with a fresh 128-bit nonce per request (`'strict-dynamic'`), no
+  `unsafe-eval` in production, nothing from other origins, no plugins, no
+  framing, `base-uri 'none'`. Inline style attributes stay allowed, because React
+  renders some and they cannot carry a nonce. Every page now renders per request
+  so its scripts get that nonce.
+- Also `Cross-Origin-Opener-Policy: same-origin` and a `Permissions-Policy` that
+  turns off camera, microphone, location, payment and USB. Milestone 6 will need
+  to revisit camera if it captures photos in the page.
+- **Restore drill** (`scripts/restore_drill.py`): dumps the local database in
+  PostgreSQL's custom format, restores it into a scratch database, and compares
+  row counts for every table, the schema version, and a checksum of every row
+  of the core tables.
+
+### Verified
+
+| Check | Result |
+| --- | --- |
+| Backend tests | 797 passed, three runs in a row (11 new: which paths get which limit, burst and refill, separate allowances, forgetting refilled clients never resets a drained one, 429 with `Retry-After` over HTTP, health exempt; the start-up guard refuses limits turned off) |
+| Web unit tests | 313 passed (5 new for the policy) |
+| End to end, production build | 52 passed, 2 skipped (the RF_PERF measurements). New: the policy header has a fresh nonce on every request and Next.js puts it on its scripts; the studio, 3D view, sharing, printing, landing and shared page run with no violation reported by the browser. The whole suite ran under the new limits without tripping them |
+| Landing load | Largest paint 248 ms on localhost (272 ms before every page rendered per request), same 159 kB of JavaScript |
+| Restore drill | Matches: 19 checks on the development database (15 rows, schema 0007), about 15 s |
+| Security review | Nothing found at its bar. A review by the author of the code, not an independent audit |
+
+### Defect found and fixed
+
+The first rate-limit tests called the sign-in route without the test
+provider, which opened a real connection to the local Dex and left it open. A
+later, unrelated test then failed on the unclosed-socket warning. They now
+use the callback route, which shares the sign-in allowance and contacts no one.
+
+### Limits to know about
+
+- **Buckets live in each API process's memory.** With several processes the
+  real limit is multiplied by their number, and a restart resets them. Limits
+  at the hosting edge are still needed.
+- **Client addresses need correct proxy settings.** Next.js passes on a
+  browser's `X-Forwarded-For` unchanged and does not add the visitor's address.
+  A deployment needs a proxy in front of Next.js that appends the visitor's
+  address, and uvicorn's `--forwarded-allow-ips` set to the Next.js server's
+  address only. Otherwise visitors can fake addresses or all share one
+  allowance. Locally, uvicorn trusts 127.0.0.1, so the header can be faked on
+  your own machine.
+- Clients are addresses, so people behind one office or mobile network share an
+  allowance. The limits are generous for that reason.
+- The restore drill proves the procedure on local data. Production backups
+  (schedule, retention, point-in-time recovery, encryption, how deletion reaches
+  them) depend on the hosting choice.
+- Load measured on localhost only.
+
 ## Milestone 4, part 2: the assistant uses the layout generator (2026-12-01)
 
 **Result: 13 of 13 in two live runs in a row with GPT-6 Luna, $0.0062 and
@@ -178,8 +441,8 @@ warm-up), layout shift 0.007, 159 kB compressed JavaScript, 248 kB in all. The
 ### Limits to know about
 
 - A shared link shows one saved version; to share newer work, make a new link.
-- There is no rate limit on the public shared-room endpoint yet (production
-  readiness, Milestone 8). Tokens are unguessable, but requests are not capped.
+- There was no rate limit on the public shared-room endpoint at this point;
+  Milestone 8 part 1 added one.
 - Printing relies on the browser's print dialog; there is no PDF export.
 - Landing load was measured on localhost, not over a real network or phone.
 - No user testing.
@@ -554,7 +817,8 @@ sign-out address was not checked. This was a review by the author of the code,
 ### Needed before public use
 
 - A hosted provider, tested for real: only Dex has been used.
-- Rate limits on sign-in and the API.
+- Rate limits on sign-in and the API (added in Milestone 8 part 1, per process;
+  edge limits still needed).
 - Scrub `/api/auth/callback` queries from web-server and proxy logs. Only the
   API's own access log is redacted.
 - Data export, "sign out everywhere", and a recent sign-in before deletion.

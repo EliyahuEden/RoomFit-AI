@@ -47,7 +47,7 @@ function sceneWith(count: number) {
     schema_version: 3, display_unit: "cm",
     room: {
       vertices: [{ x_mm: 0, y_mm: 0 }, { x_mm: side, y_mm: 0 }, { x_mm: side, y_mm: side }, { x_mm: 0, y_mm: side }],
-      ceiling_height_mm: 2600, openings: [], features_confirmed: false,
+      ceiling_height_mm: 2600, openings: [], features_confirmed: false, size_estimated: false,
     },
     items, obstacles: [],
     rules: { walkway_width_mm: null, fit_margin_mm: 10, window_clearance_mm: 100 },

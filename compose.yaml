@@ -30,5 +30,23 @@ services:
       interval: 2s
       timeout: 3s
       retries: 30
+  storage:
+    # Local S3-compatible photo storage. MinIO's images are no longer published,
+    # so this is SeaweedFS; RoomFit only uses the plain S3 API, so any
+    # S3-compatible service can replace it. Credentials are in infra/seaweedfs/s3.json.
+    image: chrislusf/seaweedfs:4.56
+    command: ["server", "-dir=/data", "-ip=127.0.0.1", "-ip.bind=0.0.0.0", "-volume.max=64",
+      "-master.volumeSizeLimitMB=64", "-s3", "-s3.port=8333", "-s3.config=/etc/seaweedfs/s3.json"]
+    ports:
+      - "127.0.0.1:8333:8333"
+    volumes:
+      - storagedata:/data
+      - ./infra/seaweedfs/s3.json:/etc/seaweedfs/s3.json:ro
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:8333/healthz"]
+      interval: 2s
+      timeout: 3s
+      retries: 60
 volumes:
   pgdata:
+  storagedata:

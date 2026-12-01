@@ -1,7 +1,7 @@
 /**
  * End-to-end tests run the real stack: a production web build, the real API,
- * real PostgreSQL (a separate throwaway database) and the local test sign-in
- * provider. Start the last two first: docker compose up -d --wait
+ * real PostgreSQL (a separate throwaway database), the local photo storage and
+ * the local test sign-in provider. Start those first: docker compose up -d --wait
  */
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -13,6 +13,8 @@ const WEB_PORT = 3110;
 // A local stand-in for the model API. No real model is ever called by these tests.
 const STUB_MODEL_PORT = 8111;
 const root = fileURLToPath(new URL("../..", import.meta.url));
+// Shared by the web server and the API, as in production. A test value.
+const PROXY_SECRET = "e2e-proxy-secret-not-used-anywhere-real";
 
 const venvPython = `${root}apps/api/.venv/${process.platform === "win32" ? "Scripts/python.exe" : "bin/python"}`;
 const python = process.env.ROOMFIT_PYTHON ?? (existsSync(venvPython) ? venvPython : "python");
@@ -67,6 +69,10 @@ export default defineConfig({
         ROOMFIT_LLM_USER_DAILY_COST_CAP_USD: "100",
         ROOMFIT_LLM_USER_DAILY_RUNS: "200",
         ROOMFIT_PUBLIC_URL: `http://localhost:${WEB_PORT}`,
+        // Photos go to their own bucket in the local storage; jobs run in the API.
+        ROOMFIT_STORAGE_BUCKET: "roomfit-photos-e2e",
+        ROOMFIT_JOBS_IN_PROCESS: "true",
+        ROOMFIT_PROXY_SECRET: PROXY_SECRET,
         ROOMFIT_DATABASE_URL:
           process.env.ROOMFIT_E2E_DATABASE_URL ??
           "postgresql+psycopg://roomfit:roomfit_local_only@127.0.0.1:5433/roomfit_e2e",
@@ -80,6 +86,7 @@ export default defineConfig({
       env: {
         ROOMFIT_API_ORIGIN: `http://127.0.0.1:${API_PORT}`,
         ROOMFIT_DIST_DIR: ".next-e2e",
+        ROOMFIT_PROXY_SECRET: PROXY_SECRET,
         NEXT_TELEMETRY_DISABLED: "1",
       },
     },

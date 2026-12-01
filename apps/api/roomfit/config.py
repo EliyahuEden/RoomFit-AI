@@ -11,6 +11,9 @@ LOCAL_DATABASE_URL = "postgresql+psycopg://roomfit:roomfit_local_only@127.0.0.1:
 LOCAL_OIDC_ISSUER = "http://127.0.0.1:5556/dex"
 LOCAL_OIDC_CLIENT_ID = "roomfit-local"
 LOCAL_OIDC_CLIENT_SECRET = "roomfit-local-only-secret"
+# The local storage in compose.yaml (infra/seaweedfs/s3.json). Public on purpose.
+LOCAL_STORAGE_ENDPOINT = "http://127.0.0.1:8333"
+LOCAL_STORAGE_SECRET = "roomfit-local-only-storage-secret"
 
 _LOOPBACK = {"localhost", "127.0.0.1", "::1"}
 
@@ -24,6 +27,10 @@ class Settings(BaseSettings):
     allowed_hosts: list[str] = ["localhost", "127.0.0.1"]
     max_request_bytes: int = 512 * 1024
     max_projects_per_user: int = 100
+    # Per-client request limits (roomfit/api/ratelimit.py). Required when serving the public.
+    rate_limits: bool = True
+    # Shared with the web server, which sends it with the visitor's address.
+    proxy_secret: SecretStr = SecretStr("")
 
     # The web origin people use. Redirects, cookies and the cross-site request
     # check are all based on it.
@@ -33,6 +40,23 @@ class Settings(BaseSettings):
     oidc_client_secret: SecretStr = SecretStr(LOCAL_OIDC_CLIENT_SECRET)
     session_lifetime_hours: int = 168
     session_idle_hours: int = 24
+
+    # Room photos: private S3-compatible storage.
+    storage_endpoint: str = LOCAL_STORAGE_ENDPOINT
+    storage_bucket: str = "roomfit-photos"
+    storage_access_key: str = "roomfit-local"
+    storage_secret_key: SecretStr = SecretStr(LOCAL_STORAGE_SECRET)
+    storage_region: str = "us-east-1"
+    max_photo_bytes: int = 15 * 1024 * 1024
+    # Decoding needs about 3 bytes a pixel, more while scaling: lower it on small machines.
+    max_photo_pixels: int = 50_000_000
+    max_photos_per_room: int = 12
+    # Bounds one account's storage: about 3 GB at the largest photo size.
+    max_photos_per_user: int = 200
+    max_library_items: int = 100
+    # Run background jobs inside the API process (development and tests).
+    # Otherwise run `python -m roomfit.jobs.worker` beside it.
+    jobs_in_process: bool = False
 
     # The assistant. Off unless a provider, a key and a monthly cap are all set.
     # Only these settings are used: never the machine's own ANTHROPIC_* or OPENAI_* values.
@@ -89,6 +113,16 @@ def production_problems(settings: Settings) -> list[str]:
         problems.append("ROOMFIT_DATABASE_URL uses the local development credentials.")
     if set(settings.allowed_hosts) <= _LOOPBACK or "*" in settings.allowed_hosts:
         problems.append("ROOMFIT_ALLOWED_HOSTS must name the real hosts, without wildcards.")
+    if urlsplit(settings.storage_endpoint).scheme != "https":
+        problems.append("ROOMFIT_STORAGE_ENDPOINT must use https.")
+    if settings.storage_secret_key.get_secret_value() in ("", LOCAL_STORAGE_SECRET):
+        problems.append("ROOMFIT_STORAGE_SECRET_KEY is missing or the local test value.")
+    if settings.storage_endpoint == LOCAL_STORAGE_ENDPOINT:
+        problems.append("ROOMFIT_STORAGE_ENDPOINT points at the local test storage.")
+    if len(settings.proxy_secret.get_secret_value()) < 32:
+        problems.append("ROOMFIT_PROXY_SECRET must be set, at least 32 characters.")
+    if not settings.rate_limits:
+        problems.append("ROOMFIT_RATE_LIMITS must stay on.")
     return problems
 
 

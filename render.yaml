@@ -1,0 +1,91 @@
+# Render Blueprint: RoomFit on Render's free web services.
+# Nothing here costs money on its own; see docs/07-deployment.md for the free
+# database (Neon), photo storage (Cloudflare R2) and sign-in (Auth0) it needs.
+# Free services sleep after 15 minutes without visits and take about a minute
+# to wake. Values marked `sync: false` are asked for when the Blueprint is created.
+
+envVarGroups:
+  - name: roomfit-shared
+    envVars:
+      # Lets the API believe the visitor address the web server reports.
+      - key: ROOMFIT_PROXY_SECRET
+        generateValue: true
+
+services:
+  - type: web
+    name: roomfit-api
+    runtime: python
+    plan: free
+    region: frankfurt
+    rootDir: apps/api
+    buildCommand: pip install -c constraints.txt .
+    # Migrations run on start: a free service has no pre-deploy step, and there is one instance.
+    startCommand: >-
+      alembic upgrade head &&
+      ROOMFIT_ALLOWED_HOSTS="[\"$RENDER_EXTERNAL_HOSTNAME\"]"
+      uvicorn roomfit.main:create_app --factory --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    autoDeployTrigger: "off"
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.11
+      - key: ROOMFIT_ENV
+        value: production
+      - fromGroup: roomfit-shared
+      # The web address people use, e.g. https://roomfit-web.onrender.com
+      - key: ROOMFIT_PUBLIC_URL
+        sync: false
+      # Neon: postgresql+psycopg://USER:PASSWORD@HOST/DB?sslmode=require
+      - key: ROOMFIT_DATABASE_URL
+        sync: false
+      # Auth0: https://YOUR-TENANT.REGION.auth0.com/ (with the final slash)
+      - key: ROOMFIT_OIDC_ISSUER
+        sync: false
+      - key: ROOMFIT_OIDC_CLIENT_ID
+        sync: false
+      - key: ROOMFIT_OIDC_CLIENT_SECRET
+        sync: false
+      # Cloudflare R2: https://ACCOUNT_ID.r2.cloudflarestorage.com
+      - key: ROOMFIT_STORAGE_ENDPOINT
+        sync: false
+      - key: ROOMFIT_STORAGE_BUCKET
+        value: roomfit-photos
+      - key: ROOMFIT_STORAGE_REGION
+        value: auto
+      - key: ROOMFIT_STORAGE_ACCESS_KEY
+        sync: false
+      - key: ROOMFIT_STORAGE_SECRET_KEY
+        sync: false
+      # No separate worker on the free plan: photo jobs run inside the API.
+      - key: ROOMFIT_JOBS_IN_PROCESS
+        value: "true"
+      # The free instance has 512 MB; decoding a 50-megapixel photo could exceed it.
+      - key: ROOMFIT_MAX_PHOTO_PIXELS
+        value: "24000000"
+      # The assistant stays off: turning it on starts paid model usage.
+      - key: ROOMFIT_LLM_PROVIDER
+        value: disabled
+
+  - type: web
+    name: roomfit-web
+    runtime: node
+    plan: free
+    region: frankfurt
+    rootDir: apps/web
+    buildCommand: npm ci && npm run build
+    startCommand: npx next start --hostname 0.0.0.0 --port $PORT
+    healthCheckPath: /
+    autoDeployTrigger: "off"
+    envVars:
+      - key: NODE_VERSION
+        value: 24.22.1
+      - key: NEXT_TELEMETRY_DISABLED
+        value: "1"
+      - fromGroup: roomfit-shared
+      # The API's public address, e.g. https://roomfit-api.onrender.com
+      # Read at build time: rebuild the web service after changing it.
+      - key: ROOMFIT_API_ORIGIN
+        sync: false
+      # Render's proxy appends the visitor's address to X-Forwarded-For.
+      - key: ROOMFIT_PROXY_HOPS
+        value: "1"

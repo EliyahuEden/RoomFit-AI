@@ -138,3 +138,9 @@ export const SearchIcon = make(
 export const StarIcon = make(
   <path d="M10 3.5l1.95 4.1 4.5.55-3.3 3.1.85 4.45L10 13.5l-4 2.2.85-4.45-3.3-3.1 4.5-.55z" />,
 );
+export const CameraIcon = make(
+  <>
+    <path d="M3.5 7A1.5 1.5 0 0 1 5 5.5h1.75L8 4h4l1.25 1.5H15A1.5 1.5 0 0 1 16.5 7v7a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 14z" />
+    <circle cx="10" cy="10.25" r="2.75" />
+  </>,
+);

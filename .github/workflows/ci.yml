@@ -40,6 +40,9 @@ jobs:
           cache: pip
           cache-dependency-path: apps/api/constraints.txt
       - run: pip install -c constraints.txt -e ".[dev]"
+      # Photo storage for the upload tests (S3-compatible, see compose.yaml).
+      - run: docker compose up -d --wait storage
+        working-directory: .
       - run: ruff check .
       - run: ruff format --check .
       - run: mypy

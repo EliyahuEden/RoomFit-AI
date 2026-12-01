@@ -3,6 +3,7 @@ import uuid
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
@@ -28,7 +29,7 @@ def revisions(client: TestClient, project_id: str) -> list[int]:
 
 
 def test_health_checks_the_database(client: TestClient) -> None:
-    assert client.get("/api/health").json() == {"status": "ok", "engine_version": "0.2.0"}
+    assert client.get("/api/health").json() == {"status": "ok", "engine_version": "0.3.0"}
 
 
 def test_templates_are_listed(client: TestClient) -> None:
@@ -165,5 +166,16 @@ def test_oversized_body_is_rejected(make_client: MakeClient) -> None:
     assert client.post("/api/v1/validate", content=chunks, headers=headers).status_code == 413
 
 
-def test_foreign_host_header_is_rejected(client: TestClient) -> None:
-    assert client.get("/api/health", headers={"host": "evil.example"}).status_code == 400
+@pytest.mark.parametrize(
+    ("method", "path"),
+    [("GET", "/api/v1/projects"), ("GET", "/api/auth/me"), ("POST", "/api/v1/validate")],
+)
+def test_foreign_host_header_is_rejected(client: TestClient, method: str, path: str) -> None:
+    assert client.request(method, path, headers={"host": "evil.example"}).status_code == 400
+
+
+def test_only_the_health_check_answers_any_host(client: TestClient) -> None:
+    # Hosting platforms probe it from inside their network with their own Host.
+    # It returns a status and the engine version, nothing about any user.
+    response = client.get("/api/health", headers={"host": "10.0.0.7:10000"})
+    assert response.json() == {"status": "ok", "engine_version": "0.3.0"}

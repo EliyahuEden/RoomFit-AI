@@ -37,7 +37,7 @@ const CORNERS: { value: NotchCorner; label: string }[] = [
 ];
 
 /** Fields start empty on purpose: a pre-filled measurement is easy to mistake for a real one. */
-export function RoomForm() {
+export function RoomForm({ estimated = false }: { estimated?: boolean }) {
   const router = useRouter();
   const [name, setName] = useState("");
   const [unit, setUnit] = useState<DisplayUnit>("cm");
@@ -108,6 +108,8 @@ export function RoomForm() {
           ceiling_height_mm: ceiling,
           openings: [],
           features_confirmed: false,
+          // Estimates stay marked, and block "passed all checks", until measured.
+          size_estimated: estimated,
         },
         items: [],
         obstacles: [],

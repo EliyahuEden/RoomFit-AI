@@ -9,7 +9,8 @@ from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from roomfit.db.models import Identity, User, UserSession
+from roomfit.db.models import Identity, Photo, User, UserSession
+from roomfit.photos.cleanup import schedule_file_deletion
 
 # Writing "last seen" on every request would be a write per read.
 TOUCH_INTERVAL = timedelta(minutes=5)
@@ -90,6 +91,7 @@ def email_of(db: Session, user_id: uuid.UUID) -> str | None:
 
 
 def delete_account(db: Session, user_id: uuid.UUID) -> None:
-    """Hard delete. Identities, sessions, rooms and revisions cascade from the user."""
+    """Hard delete. Identities, sessions, rooms, revisions and photos cascade from the user."""
+    schedule_file_deletion(db, Photo.owner_id == user_id)
     db.execute(delete(User).where(User.id == user_id))
     db.commit()

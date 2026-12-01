@@ -66,3 +66,10 @@ describe("plan labels on furniture finishes", () => {
     expect(contrast(token("ink"), mix(color, PLAN_PAPER, PLAN_LIFT))).toBeGreaterThanOrEqual(4.5);
   });
 });
+
+describe("plan ink", () => {
+  it("matches the ink token", async () => {
+    const { PLAN_INK } = await import("../features/studio/colors");
+    expect(PLAN_INK).toBe(token("ink"));
+  });
+});

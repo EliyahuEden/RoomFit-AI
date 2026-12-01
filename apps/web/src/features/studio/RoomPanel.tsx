@@ -2,6 +2,8 @@
 
 import type { Dispatch } from "react";
 
+import { CautionIcon } from "@/components/icons";
+import { PhotosPanel } from "@/features/photos/PhotosPanel";
 import type { Action } from "@/lib/scene/store";
 import { DEFAULT_RULES, LIMITS, type DisplayUnit, type Rules, type Scene } from "@/lib/scene/types";
 
@@ -10,10 +12,37 @@ import { ObstaclesEditor } from "./ObstaclesEditor";
 import { OpeningsEditor } from "./OpeningsEditor";
 import { RoomSizeEditor } from "./RoomSizeEditor";
 
-export function RoomPanel({ scene, dispatch }: { scene: Scene; dispatch: Dispatch<Action> }) {
+export function RoomPanel({
+  projectId,
+  scene,
+  dispatch,
+}: {
+  projectId: string;
+  scene: Scene;
+  dispatch: Dispatch<Action>;
+}) {
   const unit = scene.display_unit;
   return (
     <div className="space-y-6">
+      {scene.room.size_estimated && (
+        <div className="space-y-2 rounded-lg bg-caution-wash p-3 text-sm" data-testid="size-estimated">
+          <p className="flex gap-2 font-semibold text-caution">
+            <span className="mt-0.5 shrink-0"><CautionIcon size={14} /></span>
+            These measurements are estimates
+          </p>
+          <p className="text-xs text-ink">
+            Fit checks still run, but the room can’t pass all checks until you measure every wall
+            and the ceiling and enter them below.
+          </p>
+          <label className="flex items-start gap-2 text-xs">
+            <input type="checkbox" className="mt-0.5 accent-(--color-accent)"
+              onChange={(event) => {
+                if (event.target.checked) dispatch({ type: "setSizeEstimated", estimated: false });
+              }} />
+            I’ve measured every wall and the ceiling, and the sizes below are right.
+          </label>
+        </div>
+      )}
       <RoomSizeEditor
         // A new unit or new measurements start a fresh form.
         key={`${unit}:${JSON.stringify(scene.room.vertices)}:${scene.room.ceiling_height_mm}`}
@@ -48,6 +77,8 @@ export function RoomPanel({ scene, dispatch }: { scene: Scene; dispatch: Dispatc
           </span>
         </span>
       </label>
+
+      <PhotosPanel projectId={projectId} />
 
       <RulesEditor key={unit} rules={scene.rules} unit={unit}
         onChange={(rules) => dispatch({ type: "setRules", rules })} />

@@ -1,5 +1,6 @@
 import { NewRoomPage } from "@/features/projects/NewRoomPage";
 
-export default function Page() {
-  return <NewRoomPage />;
+export default async function Page({ searchParams }: { searchParams: Promise<{ from?: string }> }) {
+  const { from } = await searchParams;
+  return <NewRoomPage fromPhotos={from === "photos"} />;
 }

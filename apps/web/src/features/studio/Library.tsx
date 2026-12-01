@@ -6,6 +6,7 @@ import { LIMITS, type DisplayUnit, type Item, type ItemKind } from "@/lib/scene/
 import { parseLengthInRange } from "@/lib/scene/units";
 
 import { CatalogBrowser } from "../catalog/CatalogBrowser";
+import { LibraryPanel } from "../library/LibraryPanel";
 
 export type NewItem = Pick<
   Item,
@@ -39,7 +40,7 @@ export function Library({ unit, full, onAdd }: Props) {
             onClick={() => setSource(value)}
             className="-mb-px min-h-8 cursor-pointer border-b-2 border-transparent text-xs font-semibold text-muted transition-colors duration-150 hover:text-ink aria-pressed:border-ink aria-pressed:text-ink"
           >
-            {value === "catalog" ? "Catalog" : "My measurements"}
+            {value === "catalog" ? "Catalog" : "My furniture"}
           </button>
         ))}
       </div>
@@ -47,7 +48,8 @@ export function Library({ unit, full, onAdd }: Props) {
       <div hidden={source !== "catalog"}>
         <CatalogBrowser unit={unit} full={full} onAdd={onAdd} />
       </div>
-      <div hidden={source !== "own"}>
+      <div hidden={source !== "own"} className="space-y-6">
+        <LibraryPanel unit={unit} full={full} onAdd={onAdd} />
         <CustomItemForm unit={unit} full={full} onAdd={onAdd} />
       </div>
       {full && <p className="text-xs text-muted">A room holds up to {LIMITS.items} items.</p>}
@@ -99,7 +101,7 @@ function CustomItemForm({ unit, full, onAdd }: Props) {
   return (
     <form onSubmit={submit} noValidate aria-labelledby="custom-title" className="space-y-2">
       <h2 id="custom-title" className="section-title">
-        Your furniture
+        Just for this room
       </h2>
       <input
         className="field"

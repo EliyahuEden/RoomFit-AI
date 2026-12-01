@@ -157,6 +157,17 @@ provider: the user signs in there; RoomFit never sees a password
 - **Start-up guard:** with a non-local public address, or `ROOMFIT_ENV=production`,
   the API refuses to start on HTTP, loopback addresses, the test client or secret,
   local database credentials, or local-only or wildcard allowed hosts.
+- **Rate limits [M8]:** per client address, in each API process's memory:
+  sign-in 20 then one per 15 s, shared links 60 then 1/s, the rest of the API
+  600 then 10/s; health checks exempt. The start-up guard refuses them off.
+  The visitor's address comes from the web server (`x-roomfit-client-ip`,
+  taken `ROOMFIT_PROXY_HOPS` entries from the right of `X-Forwarded-For`) and
+  is believed only with the shared `ROOMFIT_PROXY_SECRET`; otherwise the
+  connection's address is used. The health check skips the Host check so a
+  platform can probe it.
+- **Content-Security-Policy [M8]:** `src/proxy.ts` sets a per-request nonce;
+  scripts need it (`'strict-dynamic'`), nothing loads from other origins, no
+  framing. Pages render per request for that reason.
 - Any standard provider can replace Dex through settings. Switching providers
   later changes every (issuer, subject) pair, so existing accounts would need a
   deliberate migration.
@@ -495,6 +506,49 @@ wider lens). Geometry is three shared unit shapes scaled per part, and
 materials are shared by look, so 200 pieces do not mean thousands of
 geometries. Only the selected item gets edge lines. Rendering is on demand
 (no frames while nothing changes).
+
+## Photos and background jobs [M6]
+
+```text
+photos  id uuid PK · project_id FK→projects CASCADE · owner_id FK→users CASCADE
+        status processing|ready|failed · upload_bytes · width · height
+        notes jsonb · colours jsonb · failure · created_at · processed_at
+jobs    id uuid PK · kind · payload jsonb · status queued|running|done|failed
+        attempts · max_attempts · run_after · locked_until · last_error
+        created_at · finished_at          (no foreign keys: outlives what it cleans)
+```
+
+```text
+browser ──POST raw file──► API: owner check, type by first bytes, ≤15 MB
+                           store incoming/{id} ─► row "processing" + job, one commit
+worker  ──claim (SKIP LOCKED, 5 min lease)──► decode, upright, pixels-only JPEG
+                           store photos/{id}.jpg + thumbnail ─► row "ready"
+                           delete incoming/{id}
+browser ──GET …/image──► API: owner check, stream from storage
+```
+
+Storage keys follow from the photo id, so clean-up needs no row. Deleting a
+photo, room or account adds a file-deletion job in the same transaction. The
+S3 client (`roomfit/storage.py`) signs its own requests, takes its address and
+keys explicitly, and uses path-style addresses. Retries double from 5 s up to
+10 minutes; a job whose worker died on its last attempt is given up, not run
+again.
+
+## Furniture library [M7]
+
+```text
+library_items  id uuid PK · owner_id FK→users CASCADE · name · family_id · finish_id
+               color (hex, nullable) · width_mm · depth_mm · height_mm
+               dimension_source · created_at · updated_at
+photos         + library_item_id FK→library_items CASCADE; project_id now nullable;
+               CHECK exactly one of project_id, library_item_id
+```
+
+A saved piece is copied into a room as an ordinary item (kind from its family,
+access from its family, `appearance {family_id, finish_id, color}`), so the
+engine, proposals and history treat it like any other piece. `color` replaces
+the finish's colour wherever the finish is looked up (`finishOf` in
+`lib/catalog.ts`); the finish still decides the material.
 
 ## Sharing and printing [M5]
 

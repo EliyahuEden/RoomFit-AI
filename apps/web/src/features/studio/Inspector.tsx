@@ -177,7 +177,9 @@ function LookPicker({ item, onChange }: { item: Item; onChange: (patch: ItemPatc
         onChange={(event) => {
           const family = families.find((f) => f.id === event.target.value);
           onChange({
-            appearance: family ? { family_id: family.id, finish_id: family.finishes[0]! } : null,
+            appearance: family
+              ? { family_id: family.id, finish_id: family.finishes[0]!, color: null }
+              : null,
           });
         }}
       >
@@ -193,9 +195,16 @@ function LookPicker({ item, onChange }: { item: Item; onChange: (patch: ItemPatc
       </select>
       {current && item.appearance && (
         <div className="flex flex-wrap items-center gap-1.5" role="radiogroup" aria-label="Finish">
+          {item.appearance.color && (
+            <button type="button" role="radio" aria-checked={true} aria-label="Colour from your photo"
+              title="Colour from your photo"
+              className="size-6 cursor-default rounded-full border border-line ring-2 ring-ink ring-offset-2 ring-offset-sheet"
+              style={{ background: item.appearance.color }} />
+          )}
           {current.finishes.map((id) => {
             const finish = finishes.get(id);
-            const chosen = item.appearance!.finish_id === id;
+            // Choosing a catalog finish replaces a photo colour.
+            const chosen = !item.appearance!.color && item.appearance!.finish_id === id;
             return (
               <button
                 key={id}
@@ -204,14 +213,18 @@ function LookPicker({ item, onChange }: { item: Item; onChange: (patch: ItemPatc
                 aria-checked={chosen}
                 aria-label={finish?.name ?? id}
                 title={finish?.name ?? id}
-                onClick={() => onChange({ appearance: { family_id: current.id, finish_id: id } })}
+                onClick={() =>
+                  onChange({ appearance: { family_id: current.id, finish_id: id, color: null } })
+                }
                 className="size-6 cursor-pointer rounded-full border border-line ring-offset-2 ring-offset-sheet aria-checked:ring-2 aria-checked:ring-ink"
                 style={{ background: finish?.color ?? "#d8cfc2" }}
               />
             );
           })}
           <span className="ms-1 text-xs text-muted">
-            {finishes.get(item.appearance.finish_id)?.name ?? ""}
+            {item.appearance.color
+              ? `Photo colour, ${finishes.get(item.appearance.finish_id)?.name.toLowerCase() ?? ""} material`
+              : (finishes.get(item.appearance.finish_id)?.name ?? "")}
           </span>
         </div>
       )}

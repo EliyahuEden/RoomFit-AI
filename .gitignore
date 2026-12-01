@@ -26,3 +26,6 @@ apps/api/evals/results/
 .env.*
 !.env.example
 .claude/settings.local.json
+
+# Database dumps from scripts/restore_drill.py --keep
+backups/
