@@ -404,13 +404,43 @@ code. Each has a hand-written reference that the real engine accepts. Reference
 runs test the harness only. `--live` runs a real model under a cost ceiling and
 writes a report. **No live run has happened.**
 
-### Layout generation (Milestone D)
-The model turns language into constraints and preferences. A deterministic search
-produces positions: wall-anchored candidate positions per item, backtracking with
-pruning on hard constraints, then scoring on soft objectives with a diversity
-filter. Benchmark against CP-SAT on the golden scenes. Seeded, so runs replay.
-Results use the `found / proven_infeasible / none_found` outcomes from the
-[PRD review](01-prd-review.md).
+### Layout generation [M2]
+`roomfit/layout/` is pure and needs no model. It arranges every unlocked piece
+except rugs; locked items, rugs and obstacles stay put.
+
+1. **Candidates:** each item against each wall with its back, left or right side
+   to the wall (never its front), every 100 mm plus wall ends and the edges of
+   doors and windows. Tables and chairs also get a 200 mm free grid; chairs are
+   also tried pulled up to a placed desk or table.
+2. **Static pruning:** a candidate must be inside the room, clear of fixed
+   things, outside every door's swing (using the engine's own door check), have
+   its own access space clear, and leave locked items' access possible.
+3. **Search:** most constrained item first, chairs last. Each step rejects
+   overlaps and access zones it blocks. After each large item, when walking
+   routes are checked, the real engine checks the partial room: every check is
+   monotonic, so an error then cannot be fixed later. A complete arrangement is
+   kept only if the engine finds no error.
+4. **Variety:** up to 12 seeded restarts share the node budget; positions used
+   by earlier options are tried last. An option counts as new only if a large
+   item changes wall or rotation, or moves more than 500 mm.
+5. **Outcomes:** `found`; `proven_infeasible` only from necessary conditions
+   (fixed things already break a rule, an item taller than the ceiling, an item
+   that fits the room at no angle, or more floor needed than is free);
+   `none_found` otherwise, always saying it is not a proof.
+6. **Scores,** each shown on its own: largest clear wall-aligned rectangle of
+   floor (100 mm grid), least spare access space (up to 1 m), desk to nearest
+   window. Default order is clear floor; the user can reorder.
+
+Defaults: 40,000 nodes (an engine call counts 25), 10 s wall-clock safety limit,
+at most 20 pieces, 3 options. The same seed and node budget give the same result;
+a run stopped by the time limit says so. CP-SAT was not needed: the benchmark
+met its gates without it (plan D9).
+
+`POST /api/v1/projects/{id}/layouts` returns options for the revision the user
+is on and changes nothing; one search per user at a time. Choosing an option
+creates an ordinary proposal from its `move_item` operations, so the server
+re-applies and re-checks it, and apply, reject and undo work as for any other
+suggestion.
 
 ## 6. Geometry engine design
 

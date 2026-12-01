@@ -12,6 +12,10 @@ export type ProposalSummary = components["schemas"]["ProposalSummary"];
 export type ProposalDetail = components["schemas"]["ProposalDetail"];
 export type DecisionResult = components["schemas"]["DecisionResult"];
 export type AssistantInfo = components["schemas"]["AssistantInfo"];
+export type LayoutResponse = components["schemas"]["LayoutResponse"];
+export type LayoutOption = components["schemas"]["LayoutOption"];
+export type LayoutScores = components["schemas"]["LayoutScores"];
+export type MoveOperation = LayoutOption["operations"][number];
 export type AssistantRun = components["schemas"]["AssistantRun"];
 
 const runPath = (projectId: string, runId?: string) =>
@@ -105,6 +109,21 @@ export const api = {
       json("PUT", { expected_revision: expectedRevision, scene }),
     ),
   proposals: (projectId: string) => request<ProposalSummary[]>(proposalPath(projectId)),
+  createProposal: (
+    projectId: string,
+    baseRevision: number,
+    title: string,
+    operations: MoveOperation[],
+  ) =>
+    request<ProposalDetail>(
+      proposalPath(projectId),
+      json("POST", { base_revision: baseRevision, title, operations }),
+    ),
+  layouts: (projectId: string, baseRevision: number, seed: number) =>
+    request<LayoutResponse>(
+      `/v1/projects/${encodeURIComponent(projectId)}/layouts`,
+      json("POST", { base_revision: baseRevision, seed }),
+    ),
   proposal: (projectId: string, id: string) =>
     request<ProposalDetail>(proposalPath(projectId, id)),
   applyProposal: (projectId: string, id: string, expectedRevision: number, accept: boolean) =>

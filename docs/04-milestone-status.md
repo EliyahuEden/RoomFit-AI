@@ -1,5 +1,57 @@
 # Milestone status
 
+## Product Milestone 2: layout generator and comparison (2026-12-01)
+
+**Result: built and tested locally. Not committed, so CI has not run on it.**
+No AI, no new dependencies, no services, no cost. This is plan 05's Milestone D
+(D-1 to D-4).
+
+### Implemented
+
+- **D-1, benchmark rooms:** 30 rooms in `apps/api/tests/layout/rooms.py`: 18
+  ordinary, 7 crowded (including an L-shape, sliding and double doors, a locked
+  wardrobe, a rug, a radiator), 4 provably impossible and 1 that is impossible
+  but not provably so.
+- **D-2, search:** `roomfit/layout/`: wall-anchored and grid candidates,
+  static pruning with the engine's own door and access checks, budgeted seeded
+  backtracking, partial engine checks after large items, and the full engine as
+  the only judge of a finished layout.
+- **D-3, variety and scores:** options must differ by wall, rotation or more
+  than 500 mm for a large item. Scores are separate measurements: clear floor,
+  spare access space, desk to window.
+- **D-4, comparison:** Suggestions → Show layout options. A comparison screen
+  shows up to three options with plans (including doors and windows), status
+  and scores, reorderable by any score. Preview draws an option on the plan and
+  in 3D with outlines of where things are now; choosing creates an ordinary
+  proposal, so review, apply and undo are unchanged. "Show other options" uses
+  the next seed.
+- `POST /api/v1/projects/{id}/layouts`, one search per user at a time.
+
+### Verified
+
+| Check | Result |
+| --- | --- |
+| Benchmark gates (`scripts/layout_benchmark.py`, 3 seeds, 75 solvable runs) | at least one option 100% (gate 90%), two distinct 100% (gate 80%); slowest 1.4 s, median 0.3 s (gate 10 s), measured while other tests ran; 0 invalid options; 0 solvable rooms called impossible |
+| Backend tests | 661 passed (new: 121 generator and score tests, 8 API tests); ruff, format and mypy clean |
+| Safeguards | 9 removed one at a time (final engine check, distinctness, locked items, rugs, each of 4 proofs, node budget); the tests caught every one |
+| Proof soundness | property test: a random arrangement that already fits is never called impossible |
+| Same seed, same result | checked on three rooms, and over HTTP |
+| Web unit tests, lint, types | 187 passed, clean |
+| End to end (Edge) | 41 passed, three runs in a row; 3 new tests: compare → preview → review → apply → undo; unsaved work blocks asking; an impossible room explains why |
+| Manual | development app at 1440 px and 375 px: comparison, preview, no horizontal scroll |
+
+### Limits to know about
+
+- Only right-angle rotations and fixed position steps are tried, so "none
+  found" can happen when a layout exists. The app says so every time.
+- Scores are geometry, not taste: nothing yet prefers a bed's headboard on a
+  wall over its side, or a desk facing a window. Options can look odd though
+  they pass every check.
+- It rearranges what is there; it does not add or remove furniture.
+- The benchmark rooms are made up, not measured homes. No user testing.
+- The search runs inside the web request (at most about 10 s), which is fine
+  locally but would need a job queue before public use.
+
 ## Product Milestone 1: design foundation and studio essentials (2026-11-30)
 
 **Result: built and tested locally. Not committed, so CI has not run on it.** No

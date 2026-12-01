@@ -785,6 +785,188 @@
         "title": "ItemKind",
         "type": "string"
       },
+      "LayoutOption": {
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "operations": {
+            "items": {
+              "$ref": "#/components/schemas/MoveItem"
+            },
+            "title": "Operations",
+            "type": "array"
+          },
+          "report": {
+            "$ref": "#/components/schemas/ValidationReport"
+          },
+          "scene": {
+            "$ref": "#/components/schemas/SceneDocument"
+          },
+          "scores": {
+            "$ref": "#/components/schemas/LayoutScores"
+          }
+        },
+        "required": [
+          "label",
+          "operations",
+          "scene",
+          "report",
+          "scores"
+        ],
+        "title": "LayoutOption",
+        "type": "object"
+      },
+      "LayoutOutcome": {
+        "enum": [
+          "found",
+          "proven_infeasible",
+          "none_found"
+        ],
+        "title": "LayoutOutcome",
+        "type": "string"
+      },
+      "LayoutRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "base_revision": {
+            "maximum": 2000000000.0,
+            "minimum": 1.0,
+            "title": "Base Revision",
+            "type": "integer"
+          },
+          "count": {
+            "default": 3,
+            "maximum": 3.0,
+            "minimum": 1.0,
+            "title": "Count",
+            "type": "integer"
+          },
+          "seed": {
+            "default": 0,
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Seed",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "base_revision"
+        ],
+        "title": "LayoutRequest",
+        "type": "object"
+      },
+      "LayoutResponse": {
+        "properties": {
+          "arranged_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Arranged Ids",
+            "type": "array"
+          },
+          "base_revision": {
+            "title": "Base Revision",
+            "type": "integer"
+          },
+          "kept_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Kept Ids",
+            "type": "array"
+          },
+          "nodes": {
+            "title": "Nodes",
+            "type": "integer"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/LayoutOption"
+            },
+            "title": "Options",
+            "type": "array"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/LayoutOutcome"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "seed": {
+            "title": "Seed",
+            "type": "integer"
+          },
+          "stopped_by": {
+            "$ref": "#/components/schemas/StopReason"
+          }
+        },
+        "required": [
+          "outcome",
+          "options",
+          "reasons",
+          "stopped_by",
+          "arranged_ids",
+          "kept_ids",
+          "nodes",
+          "seed",
+          "base_revision"
+        ],
+        "title": "LayoutResponse",
+        "type": "object"
+      },
+      "LayoutScores": {
+        "properties": {
+          "desk_to_window_mm": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Desk To Window Mm"
+          },
+          "least_spare_access_mm": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Least Spare Access Mm"
+          },
+          "open_floor_area_mm2": {
+            "title": "Open Floor Area Mm2",
+            "type": "integer"
+          },
+          "open_floor_depth_mm": {
+            "title": "Open Floor Depth Mm",
+            "type": "integer"
+          },
+          "open_floor_width_mm": {
+            "title": "Open Floor Width Mm",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "open_floor_width_mm",
+          "open_floor_depth_mm",
+          "open_floor_area_mm2",
+          "least_spare_access_mm",
+          "desk_to_window_mm"
+        ],
+        "title": "LayoutScores",
+        "type": "object"
+      },
       "Me": {
         "properties": {
           "email": {
@@ -1828,6 +2010,17 @@
         ],
         "title": "StartRunRequest",
         "type": "object"
+      },
+      "StopReason": {
+        "enum": [
+          "enough_found",
+          "all_positions_tried",
+          "node_budget",
+          "time_limit",
+          "not_run"
+        ],
+        "title": "StopReason",
+        "type": "string"
       },
       "SwingDirection": {
         "enum": [
@@ -2873,6 +3066,96 @@
           }
         },
         "summary": "Duplicate Project"
+      }
+    },
+    "/api/v1/projects/{project_id}/layouts": {
+      "post": {
+        "operationId": "generateLayouts",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LayoutRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LayoutResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Generate"
       }
     },
     "/api/v1/projects/{project_id}/proposals": {

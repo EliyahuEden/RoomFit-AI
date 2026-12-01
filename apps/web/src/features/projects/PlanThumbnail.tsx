@@ -4,6 +4,8 @@ import type { ItemKind } from "@/lib/scene/types";
 export type ThumbnailPlan = {
   outline: [number, number][];
   items: { kind: string; corners: [number, number][] }[];
+  /** Doors and windows as stretches of wall, when known. */
+  openings?: { kind: "door" | "window"; from: [number, number]; to: [number, number] }[];
 };
 
 const points = (corners: [number, number][]) => corners.map(([x, y]) => `${x},${y}`).join(" ");
@@ -29,6 +31,11 @@ export function PlanThumbnail({ plan, label }: { plan: ThumbnailPlan; label: str
     >
       <polygon points={points(plan.outline)} fill="var(--color-sheet)" stroke="var(--color-ink)"
         strokeWidth={stroke * 2} strokeLinejoin="miter" />
+      {plan.openings?.map((opening, index) => (
+        <line key={`o${index}`} x1={opening.from[0]} y1={opening.from[1]} x2={opening.to[0]}
+          y2={opening.to[1]} strokeWidth={stroke * 4} strokeLinecap="butt"
+          stroke={opening.kind === "door" ? "var(--color-wood)" : "#a9c3cf"} />
+      ))}
       {plan.items.map((item, index) => (
         <polygon key={index} points={points(item.corners)}
           fill={ITEM_FILLS[item.kind as ItemKind] ?? ITEM_FILLS.other}

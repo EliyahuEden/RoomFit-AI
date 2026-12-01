@@ -4,8 +4,9 @@ Written 2026-11-30 against commit `53af342`. Every audit statement below was
 checked in the code or in CI that day. Nothing in sections 4–9 is built unless
 section 1 says so.
 
-> **Progress:** Milestone 1 (design foundation and studio essentials) is built
-> and tested locally, not yet committed. Its report is in
+> **Progress:** Milestone 1 (design foundation and studio essentials) is
+> committed. Milestone 2 (layout generator and comparison) is built and tested
+> locally, not yet committed. Its report is in
 > [04-milestone-status.md](04-milestone-status.md). The audit below describes the
 > code *before* Milestone 1; in particular, revision history and restore, room
 > measurement editing, plan pan and zoom, and rename, duplicate and delete now

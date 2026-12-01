@@ -11,7 +11,7 @@ from sqlalchemy.exc import OperationalError
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from roomfit.agent.factory import build_provider, why_disabled
-from roomfit.api import assistant_routes, auth_routes, proposal_routes
+from roomfit.api import assistant_routes, auth_routes, layout_routes, proposal_routes
 from roomfit.api.limits import BodyLimitMiddleware
 from roomfit.api.routes import router
 from roomfit.api.security import RedactAuthQuery, SameOriginMiddleware
@@ -73,6 +73,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(auth_routes.router)
     app.include_router(proposal_routes.router)
     app.include_router(assistant_routes.router)
+    app.include_router(layout_routes.router)
     _add_error_handlers(app)
     return app
 
@@ -178,6 +179,10 @@ def _add_error_handlers(app: FastAPI) -> None:
             "quota_exceeded",
             "You've reached today's assistant limit. It resets at midnight UTC.",
         )
+
+    @app.exception_handler(layout_routes.LayoutBusy)
+    async def layout_busy(_: Request, __: layout_routes.LayoutBusy) -> JSONResponse:
+        return _error(429, "layout_busy", "Layout options are already being worked out.")
 
     @app.exception_handler(OperationalError)
     async def database_down(_: Request, exc: OperationalError) -> JSONResponse:

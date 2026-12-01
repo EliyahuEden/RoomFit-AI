@@ -211,6 +211,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{project_id}/layouts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Generate */
+        post: operations["generateLayouts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{project_id}/proposals": {
         parameters: {
             query?: never;
@@ -650,6 +667,68 @@ export interface components {
          * @enum {string}
          */
         ItemKind: "bed" | "wardrobe" | "desk" | "chair" | "sofa" | "table" | "storage" | "rug" | "other";
+        /** LayoutOption */
+        LayoutOption: {
+            /** Label */
+            label: string;
+            /** Operations */
+            operations: components["schemas"]["MoveItem"][];
+            report: components["schemas"]["ValidationReport"];
+            scene: components["schemas"]["SceneDocument"];
+            scores: components["schemas"]["LayoutScores"];
+        };
+        /**
+         * LayoutOutcome
+         * @enum {string}
+         */
+        LayoutOutcome: "found" | "proven_infeasible" | "none_found";
+        /** LayoutRequest */
+        LayoutRequest: {
+            /** Base Revision */
+            base_revision: number;
+            /**
+             * Count
+             * @default 3
+             */
+            count: number;
+            /**
+             * Seed
+             * @default 0
+             */
+            seed: number;
+        };
+        /** LayoutResponse */
+        LayoutResponse: {
+            /** Arranged Ids */
+            arranged_ids: string[];
+            /** Base Revision */
+            base_revision: number;
+            /** Kept Ids */
+            kept_ids: string[];
+            /** Nodes */
+            nodes: number;
+            /** Options */
+            options: components["schemas"]["LayoutOption"][];
+            outcome: components["schemas"]["LayoutOutcome"];
+            /** Reasons */
+            reasons: string[];
+            /** Seed */
+            seed: number;
+            stopped_by: components["schemas"]["StopReason"];
+        };
+        /** LayoutScores */
+        LayoutScores: {
+            /** Desk To Window Mm */
+            desk_to_window_mm: number | null;
+            /** Least Spare Access Mm */
+            least_spare_access_mm: number | null;
+            /** Open Floor Area Mm2 */
+            open_floor_area_mm2: number;
+            /** Open Floor Depth Mm */
+            open_floor_depth_mm: number;
+            /** Open Floor Width Mm */
+            open_floor_width_mm: number;
+        };
         /** Me */
         Me: {
             /** Email */
@@ -1026,6 +1105,11 @@ export interface components {
             /** Request */
             request: string;
         };
+        /**
+         * StopReason
+         * @enum {string}
+         */
+        StopReason: "enough_found" | "all_positions_tried" | "node_budget" | "time_limit" | "not_run";
         /**
          * SwingDirection
          * @enum {string}
@@ -1778,6 +1862,77 @@ export interface operations {
             };
             /** @description Unprocessable Entity */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    generateLayouts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LayoutRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LayoutResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

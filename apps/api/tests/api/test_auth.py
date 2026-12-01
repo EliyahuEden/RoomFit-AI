@@ -533,7 +533,8 @@ def test_one_user_cannot_reach_anothers_rooms(
     runs = "/api/v1/projects/{project_id}/assistant-runs"
     # Proposal and assistant routes are checked across users in test_proposals.py
     # and test_assistant.py.
-    # History and room management are checked across users in test_history.py.
+    # History and room management are checked across users in test_history.py,
+    # layout options in test_layouts.py.
     history = "/api/v1/projects/{project_id}/revisions"
     assert sorted(scoped) == [
         "/api/v1/projects/{project_id}",
@@ -541,6 +542,7 @@ def test_one_user_cannot_reach_anothers_rooms(
         runs + "/{run_id}",
         runs + "/{run_id}/cancel",
         "/api/v1/projects/{project_id}/duplicate",
+        "/api/v1/projects/{project_id}/layouts",
         proposals,
         proposals + "/{proposal_id}",
         proposals + "/{proposal_id}/apply",

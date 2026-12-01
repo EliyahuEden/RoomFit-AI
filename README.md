@@ -6,10 +6,11 @@ Plan real furniture in a measured room, in 2D and 3D, with a deterministic
 geometry engine deciding what fits.
 
 > **Status: local development only.** Milestones A, B, E0 and product
-> Milestone 1 (design system, tabbed studio, history and restore, room resizing,
-> room management) are done. Milestone
+> Milestones 1 (design system, tabbed studio, history and restore, room
+> resizing, room management) and 2 (deterministic layout options, no AI) are
+> done. Milestone
 > C is built but **its AI path has never run against a real model**, and the
-> assistant is **off by default**. There is no layout generator yet. The fit
+> assistant is **off by default**. The fit
 > engine uses simplified models: see [what it
 > assumes](docs/02-architecture.md#modelling-decisions) and the [milestone
 > status](docs/04-milestone-status.md).
@@ -69,6 +70,17 @@ account, sign in with it once, then run:
 
 ```powershell
 apps/api/.venv/Scripts/python scripts/claim_dev_rooms.py --email ana@example.test
+```
+
+### Layout options
+
+In a room with furniture, open **Suggestions → Show layout options**. RoomFit
+works out up to three arrangements itself (no AI, no cost), checks each with the
+fit engine, and shows them side by side. Preview one, then review and apply it
+like any suggestion. To measure the generator against its benchmark rooms:
+
+```powershell
+apps/api/.venv/Scripts/python scripts/layout_benchmark.py
 ```
 
 ### Trying suggested changes

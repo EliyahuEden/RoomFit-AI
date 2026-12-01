@@ -15,6 +15,9 @@ import { CubeIcon, PlanIcon, SplitIcon } from "@/components/icons";
 import { SplitPane } from "@/components/SplitPane";
 import { Tabs } from "@/components/Tabs";
 import { AssistantPanel } from "@/features/assistant/AssistantPanel";
+import { LayoutComparison } from "@/features/layouts/LayoutComparison";
+import { LayoutOptionReview } from "@/features/layouts/LayoutOptionReview";
+import { LayoutPanel } from "@/features/layouts/LayoutPanel";
 import { ghostsBetween } from "@/features/history/ghosts";
 import { HistoryPanel } from "@/features/history/HistoryPanel";
 import { RevisionReview } from "@/features/history/RevisionReview";
@@ -27,6 +30,8 @@ import {
   isSignedOut,
   messageOf,
   signInUrl,
+  type LayoutOption,
+  type LayoutResponse,
   type ProposalDetail,
   type ProposalSummary,
   type RevisionDetail,
@@ -57,7 +62,9 @@ type RightTab = "fit" | "item" | "suggestions" | "history";
 /** Something shown instead of the editor's own scene. It never changes the editor. */
 type Viewing =
   | { kind: "proposal"; detail: ProposalDetail }
-  | { kind: "revision"; detail: RevisionDetail };
+  | { kind: "revision"; detail: RevisionDetail }
+  | { kind: "layouts"; result: LayoutResponse; seed: number }
+  | { kind: "layout"; result: LayoutResponse; seed: number; option: LayoutOption };
 
 const WIDE_QUERY = "(min-width: 1280px)";
 
@@ -95,30 +102,31 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
   const [suggestionsVersion, setSuggestionsVersion] = useState(0);
   const previewing = viewing !== null;
 
+  /** What is drawn instead of the editor's scene. The layout list draws none. */
+  const viewed = useMemo(() => {
+    if (!viewing || viewing.kind === "layouts") return null;
+    if (viewing.kind === "proposal") {
+      return {
+        scene: viewing.detail.candidate_scene,
+        report: viewing.detail.candidate_report,
+        ghosts: ghostsOf(viewing.detail.changes),
+      };
+    }
+    const shown = viewing.kind === "revision" ? viewing.detail : viewing.option;
+    return {
+      scene: shown.scene,
+      report: shown.report,
+      ghosts: ghostsBetween(editorScene.items, shown.scene.items),
+    };
+  }, [viewing, editorScene.items]);
   const scene = useMemo(
     () =>
-      viewing
-        ? {
-            ...(viewing.kind === "proposal"
-              ? viewing.detail.candidate_scene
-              : viewing.detail.scene),
-            display_unit: editorScene.display_unit,
-          }
-        : editorScene,
-    [viewing, editorScene],
+      viewed ? { ...viewed.scene, display_unit: editorScene.display_unit } : editorScene,
+    [viewed, editorScene],
   );
-  const report = viewing
-    ? viewing.kind === "proposal"
-      ? viewing.detail.candidate_report
-      : viewing.detail.report
-    : live.report;
-  const freshness = viewing ? "current" : live.freshness;
-  const ghosts = useMemo(() => {
-    if (!viewing) return undefined;
-    return viewing.kind === "proposal"
-      ? ghostsOf(viewing.detail.changes)
-      : ghostsBetween(editorScene.items, viewing.detail.scene.items);
-  }, [viewing, editorScene.items]);
+  const report = viewed ? viewed.report : live.report;
+  const freshness = viewed ? "current" : live.freshness;
+  const ghosts = viewed?.ghosts;
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [chosenView, setView] = useState<ViewMode | null>(null);
@@ -283,6 +291,34 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
     });
   };
 
+  const showLayouts = (result: LayoutResponse, seed: number) => {
+    setViewing({ kind: "layouts", result, seed });
+    setDecisionError(null);
+    setSelectedId(null);
+  };
+
+  const moreLayouts = () => {
+    if (viewing?.kind !== "layouts") return;
+    const seed = viewing.seed + 1;
+    void decide(async () => {
+      showLayouts(await api.layouts(project.id, state.revision, seed), seed);
+    });
+  };
+
+  const chooseLayout = () => {
+    if (viewing?.kind !== "layout" || dirty) return;
+    const { option } = viewing;
+    void decide(async () => {
+      const detail = await api.createProposal(
+        project.id,
+        state.revision,
+        `Layout option ${option.label}`,
+        option.operations,
+      );
+      setViewing({ kind: "proposal", detail });
+    });
+  };
+
   const undoSuggestion = (proposal: ProposalSummary) => {
     if (dirty) return;
     void decide(async () => {
@@ -391,7 +427,11 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
         <p role="note" className="bg-accent-wash px-4 py-2 text-sm font-medium text-accent">
           {viewing.kind === "proposal"
             ? "Preview of a suggested change. Your room has not changed, and editing is paused. Dashed outlines show where things were."
-            : `Viewing version ${viewing.detail.revision}. Your room has not changed, and editing is paused. Dashed outlines show where things are now.`}
+            : viewing.kind === "revision"
+              ? `Viewing version ${viewing.detail.revision}. Your room has not changed, and editing is paused. Dashed outlines show where things are now.`
+              : viewing.kind === "layouts"
+                ? "Layout options. Your room has not changed, and editing is paused."
+                : `Preview of layout option ${viewing.option.label}. Your room has not changed, and editing is paused. Dashed outlines show where things are now.`}
         </p>
       )}
 
@@ -477,7 +517,18 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
           </div>
 
           <div className="relative min-h-0 flex-1">
-            {view === "split" ? (
+            {viewing?.kind === "layouts" ? (
+              <div className="absolute inset-0">
+                <LayoutComparison
+                  result={viewing.result}
+                  unit={editorScene.display_unit}
+                  busy={deciding}
+                  onPreview={(option) => setViewing({ ...viewing, kind: "layout", option })}
+                  onMore={moreLayouts}
+                  onClose={closeViewing}
+                />
+              </div>
+            ) : view === "split" ? (
               <SplitPane horizontal={wide} label="Resize plan and 3D view" first={plan} second={threeD} />
             ) : (
               <div className="absolute inset-0">{view === "plan" ? plan : threeD}</div>
@@ -506,6 +557,34 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
                   onReject={rejectPreview}
                   onClose={closeViewing}
                 />
+              ) : viewing.kind === "layouts" ? (
+                <div className="space-y-2 text-sm">
+                  <h2 className="text-lg font-semibold">Choosing a layout</h2>
+                  <p className="text-muted">
+                    Preview an option to see it on your plan and in 3D. Then you can review it in
+                    full and apply it, or come back here.
+                  </p>
+                  {decisionError && (
+                    <p role="alert" className="text-sm text-conflict">{decisionError}</p>
+                  )}
+                </div>
+              ) : viewing.kind === "layout" ? (
+                <LayoutOptionReview
+                  key={viewing.option.label}
+                  option={viewing.option}
+                  unit={scene.display_unit}
+                  busy={deciding}
+                  failure={decisionError}
+                  blocked={
+                    viewing.result.base_revision !== state.revision
+                      ? "These options were made for an earlier version of the room."
+                      : null
+                  }
+                  onChoose={chooseLayout}
+                  onBack={() =>
+                    setViewing({ kind: "layouts", result: viewing.result, seed: viewing.seed })
+                  }
+                />
               ) : (
                 <RevisionReview
                   key={viewing.detail.revision}
@@ -517,7 +596,7 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
                   onClose={closeViewing}
                 />
               )}
-              {fitPanel}
+              {viewing.kind !== "layouts" && fitPanel}
             </div>
           ) : null}
           {/* Kept mounted while viewing, so a half-typed request or list survives. */}
@@ -573,6 +652,13 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
                     {decisionError && (
                       <p role="alert" className="text-sm text-conflict">{decisionError}</p>
                     )}
+                    <LayoutPanel
+                      projectId={project.id}
+                      revision={state.revision}
+                      items={editorScene.items}
+                      blocked={dirty ? "Save or undo your changes first." : null}
+                      onResult={showLayouts}
+                    />
                     <AssistantPanel
                       projectId={project.id}
                       revision={state.revision}
