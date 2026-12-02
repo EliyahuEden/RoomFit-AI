@@ -38,10 +38,17 @@ class Handler:
 
 
 def enqueue(
-    session: Session, kind: str, payload: dict[str, Any], *, max_attempts: int = 5
+    session: Session,
+    kind: str,
+    payload: dict[str, Any],
+    *,
+    max_attempts: int = 5,
+    run_after: datetime | None = None,
 ) -> uuid.UUID:
     """Adds a job inside the caller's transaction: it exists only if that commits."""
     job = Job(id=uuid.uuid4(), kind=kind, payload=payload, max_attempts=max_attempts)
+    if run_after is not None:
+        job.run_after = run_after
     session.add(job)
     return job.id
 

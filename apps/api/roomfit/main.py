@@ -14,6 +14,7 @@ from roomfit.agent.factory import build_provider, why_disabled
 from roomfit.api import (
     account_routes,
     admin_routes,
+    asset_routes,
     assistant_routes,
     auth_routes,
     catalog_routes,
@@ -28,10 +29,12 @@ from roomfit.api.limits import BodyLimitMiddleware
 from roomfit.api.ratelimit import RateLimiter, RateLimitMiddleware
 from roomfit.api.routes import router
 from roomfit.api.security import RedactAuthQuery, SameOriginMiddleware, TrustedHostExceptHealth
+from roomfit.assets.glb import UnusableModel
 from roomfit.auth import NotSignedIn
 from roomfit.config import Settings, get_settings, production_problems, serves_the_public
 from roomfit.db import (
     agent_runs,
+    assets,
     budget,
     error_events,
     library,
@@ -124,6 +127,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         larger={
             photo_routes.UPLOAD_PATH: settings.max_photo_bytes,
             library_routes.UPLOAD_PATH: settings.max_photo_bytes,
+            asset_routes.UPLOAD_PATH: settings.max_model_bytes,
         },
     )
     app.add_middleware(SameOriginMiddleware, origin=settings.public_origin)
@@ -145,6 +149,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(share_routes.public_router)
     app.include_router(photo_routes.router)
     app.include_router(library_routes.router)
+    app.include_router(asset_routes.router)
     app.include_router(account_routes.router)
     app.include_router(admin_routes.router)
     app.include_router(member_routes.room_router)
@@ -275,6 +280,38 @@ def _add_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(library.LibraryFull)
     async def library_full(_: Request, __: library.LibraryFull) -> JSONResponse:
         return _error(409, "library_limit", "Your furniture library is full.")
+
+    @app.exception_handler(assets.AssetNotFound)
+    async def no_model(_: Request, __: assets.AssetNotFound) -> JSONResponse:
+        return _error(404, "model_not_found", "That piece has no 3D model.")
+
+    @app.exception_handler(assets.AssetNotReady)
+    async def model_not_ready(_: Request, __: assets.AssetNotReady) -> JSONResponse:
+        return _error(409, "model_not_ready", "This 3D model isn't ready.")
+
+    @app.exception_handler(assets.NoPhoto)
+    async def model_needs_photo(_: Request, __: assets.NoPhoto) -> JSONResponse:
+        return _error(409, "photo_needed", "Add a photo of the piece first.")
+
+    @app.exception_handler(assets.OverCap)
+    async def model_over_cap(_: Request, error: assets.OverCap) -> JSONResponse:
+        return _error(429, "model_limit", error.message)
+
+    @app.exception_handler(asset_routes.GenerationOff)
+    async def generation_off(_: Request, error: asset_routes.GenerationOff) -> JSONResponse:
+        return _error(409, "generation_off", error.reason)
+
+    @app.exception_handler(UnusableModel)
+    async def bad_model(_: Request, error: UnusableModel) -> JSONResponse:
+        return _error(422, "unusable_model", str(error))
+
+    @app.exception_handler(asset_routes.ModelTooLarge)
+    async def big_model(_: Request, __: asset_routes.ModelTooLarge) -> JSONResponse:
+        return _error(413, "body_too_large", "The model file is too large.")
+
+    @app.exception_handler(asset_routes.NotAModel)
+    async def not_a_model(_: Request, __: asset_routes.NotAModel) -> JSONResponse:
+        return _error(415, "unsupported_model", "Upload a .glb file.")
 
     @app.exception_handler(photos.PhotoNotFound)
     async def no_photo(_: Request, __: photos.PhotoNotFound) -> JSONResponse:

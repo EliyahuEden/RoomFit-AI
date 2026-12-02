@@ -56,7 +56,7 @@ describe("itemFromLibrary", () => {
   const piece: LibraryItem = {
     id: "p", name: "My desk", kind: "desk", family_id: "four-leg-desk", finish_id: "oak",
     color: "#7b5a3c", accent_color: "#222222", width_mm: 1200, depth_mm: 600, height_mm: 740,
-    dimension_source: "user_confirmed", created_at: "", updated_at: "", photo: null,
+    dimension_source: "user_confirmed", created_at: "", updated_at: "", photo: null, model: null,
   };
 
   it("brings the piece's own sizes, confirmation and colour", () => {
@@ -68,8 +68,36 @@ describe("itemFromLibrary", () => {
       name: "My desk", kind: "desk", width_mm: 1200, depth_mm: 600, height_mm: 740,
       dimension_source: "user_confirmed",
       access: [{ faces: ["front"], depth_mm: 700 }],
-      appearance: { family_id: "four-leg-desk", finish_id: "oak", color: "#7b5a3c", accent_color: "#222222" },
+      appearance: {
+        family_id: "four-leg-desk", finish_id: "oak", color: "#7b5a3c", accent_color: "#222222", model: null,
+      },
     });
+  });
+
+  const model = {
+    id: "m", source: "upload" as const, status: "ready" as const, test_model: false, front_deg: 90 as const,
+    params: null, model_bytes: 100, triangles: 12, failure: null, created_at: "", approved_at: "2026-12-02",
+  };
+
+  it("an approved model goes with the piece, turned as the user set it", () => {
+    expect(itemFromLibrary({ ...piece, model }, null).appearance.model).toEqual({
+      asset_id: "m", kind: "glb", front_deg: 90, params: null,
+    });
+  });
+
+  it("a model not yet approved, or not ready, stays in the library", () => {
+    expect(itemFromLibrary({ ...piece, model: { ...model, approved_at: null } }, null).appearance.model).toBeNull();
+    expect(itemFromLibrary({ ...piece, model: { ...model, status: "failed" } }, null).appearance.model).toBeNull();
+  });
+
+  it("a built model carries its choices", () => {
+    const params = {
+      fronts: "doors" as const, columns: 2, rows: 1, base: "plinth" as const, handle: "knob" as const,
+      body_color: "#ffffff", front_color: null, accent_color: null,
+    };
+    const look = itemFromLibrary({ ...piece, model: { ...model, source: "built", front_deg: 0, params } }, null)
+      .appearance.model;
+    expect(look).toEqual({ asset_id: "m", kind: "built", front_deg: 0, params });
   });
 });
 

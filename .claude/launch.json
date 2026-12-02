@@ -4,22 +4,64 @@
     {
       "name": "api",
       "runtimeExecutable": "apps/api/.venv/Scripts/python.exe",
-      "runtimeArgs": ["-m", "uvicorn", "roomfit.main:create_app", "--factory", "--app-dir", "apps/api", "--host", "127.0.0.1", "--port", "8100"],
+      "runtimeArgs": [
+        "-m",
+        "uvicorn",
+        "roomfit.main:create_app",
+        "--factory",
+        "--app-dir",
+        "apps/api",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "8100"
+      ],
       "port": 8100,
       "autoPort": false,
-      "env": { "ROOMFIT_JOBS_IN_PROCESS": "true" }
+      "env": {
+        "ROOMFIT_JOBS_IN_PROCESS": "true"
+      }
+    },
+    {
+      "name": "api-test-models",
+      "runtimeExecutable": "apps/api/.venv/Scripts/python.exe",
+      "runtimeArgs": [
+        "-m",
+        "uvicorn",
+        "roomfit.main:create_app",
+        "--factory",
+        "--app-dir",
+        "apps/api",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "8100"
+      ],
+      "port": 8100,
+      "autoPort": false,
+      "env": {
+        "ROOMFIT_JOBS_IN_PROCESS": "true",
+        "ROOMFIT_ASSET_PROVIDER": "fixture"
+      }
     },
     {
       "name": "api-assistant",
       "runtimeExecutable": "apps/api/.venv/Scripts/python.exe",
-      "runtimeArgs": ["scripts/run_api_with_assistant.py"],
+      "runtimeArgs": [
+        "scripts/run_api_with_assistant.py"
+      ],
       "port": 8100,
       "autoPort": false
     },
     {
       "name": "web",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["--prefix", "apps/web", "run", "dev"],
+      "runtimeArgs": [
+        "--prefix",
+        "apps/web",
+        "run",
+        "dev"
+      ],
       "port": 3100,
       "autoPort": false
     }

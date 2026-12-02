@@ -48,6 +48,8 @@ export type Part = {
   tone?: Tone;
   form?: "box" | "cylinder";
   axis?: "x" | "y" | "z";
+  /** Drawn in this colour instead of the finish's (built models set their own). */
+  color?: string;
 };
 
 /**

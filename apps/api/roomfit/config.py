@@ -61,6 +61,19 @@ class Settings(BaseSettings):
     # Otherwise run `python -m roomfit.jobs.worker` beside it.
     jobs_in_process: bool = False
 
+    # 3D looks for furniture. Uploads and built models cost nothing. Generating
+    # one from a photo is off unless a provider, a key and a monthly cap are all
+    # set; "fixture" returns a test model and only works outside production.
+    asset_provider: Literal["disabled", "fixture", "meshy"] = "disabled"
+    asset_api_key: SecretStr = SecretStr("")
+    asset_api_base_url: str = "https://api.meshy.ai"
+    # What one generation is counted as, and the most all of them may cost a month.
+    asset_cost_cents: int = 60
+    asset_monthly_cap_cents: int = 0
+    asset_user_monthly: int = 5
+    max_model_bytes: int = 20 * 1024 * 1024
+    max_model_triangles: int = 300_000
+
     # The assistant. Off unless a provider, a key and a monthly cap are all set.
     # Only these settings are used: never the machine's own ANTHROPIC_* or OPENAI_* values.
     llm_provider: Literal["disabled", "anthropic", "openai"] = "disabled"

@@ -11,6 +11,8 @@ import { api, libraryPhotoUrl, messageOf, type PhotoType } from "@/lib/api";
 import { CATEGORY_LABELS, finishOf, type Catalog, type Category } from "@/lib/catalog";
 import { fieldsOf, itemFromLibrary, suggestColour, type LibraryItem } from "@/lib/library";
 import { LIMITS, type DisplayUnit } from "@/lib/scene/types";
+
+import { ModelSection } from "./ModelSection";
 import { formatLength, parseLengthInRange } from "@/lib/scene/units";
 
 const TYPES: PhotoType[] = ["image/jpeg", "image/png", "image/webp"];
@@ -46,7 +48,9 @@ export function LibraryPanel({ unit, full, onAdd }: Props) {
     };
   }, [refresh]);
 
-  const pending = pieces?.some((piece) => piece.photo?.status === "processing") ?? false;
+  const pending = pieces?.some(
+    (piece) => piece.photo?.status === "processing" || piece.model?.status === "processing",
+  ) ?? false;
   useEffect(() => {
     if (!pending) return;
     const timer = setInterval(() => setRefresh((n) => n + 1), POLL_MS);
@@ -227,6 +231,8 @@ function PieceCard({
         </div>
       )}
 
+      <ModelSection piece={piece} unit={unit} onChanged={onChanged} />
+
       <div className="mt-2 grid grid-cols-[1fr_auto_auto] gap-1.5">
         <button type="button" className="btn btn-primary min-h-8 text-xs" disabled={full} onClick={onAdd}>
           <PlusIcon size={14} /> Add to room
@@ -240,7 +246,7 @@ function PieceCard({
       </div>
       <ConfirmDialog open={confirming} title={`Delete ${piece.name}?`} confirmLabel="Delete piece"
         busy={busy} onConfirm={() => void remove()} onCancel={() => setConfirming(false)}>
-        It and its photo are removed from your library. Rooms you already added it to keep it.
+        It, its photo and its 3D model are removed from your library. Rooms you already added it to keep it.
       </ConfirmDialog>
     </article>
   );

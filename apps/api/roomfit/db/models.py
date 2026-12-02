@@ -410,3 +410,62 @@ class RoomComment(Base):
     body: Mapped[str] = mapped_column(String(1000))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class FurnitureAsset(Base):
+    """The 3D look of a saved piece: an uploaded or generated GLB, or a built model.
+
+    Looks only: fit is checked on the piece's own confirmed sizes. A piece has at
+    most one; a new one replaces it. The GLB's storage key follows from the id
+    (roomfit/assets/keys.py), so the file can be deleted after the row is gone.
+    """
+
+    __tablename__ = "furniture_assets"
+    __table_args__ = (
+        CheckConstraint(
+            "source IN ('upload', 'generated', 'built')", name="ck_furniture_assets_source"
+        ),
+        CheckConstraint(
+            "status IN ('processing', 'ready', 'failed')", name="ck_furniture_assets_status"
+        ),
+        CheckConstraint("front_deg IN (0, 90, 180, 270)", name="ck_furniture_assets_front"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    owner_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    library_item_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("library_items.id", ondelete="CASCADE"), unique=True
+    )
+    source: Mapped[str] = mapped_column(String(20))
+    status: Mapped[str] = mapped_column(String(20))
+    # Which service made it (generated only): "meshy", or "fixture" in tests.
+    provider: Mapped[str | None] = mapped_column(String(20))
+    provider_task_id: Mapped[str | None] = mapped_column(String(100))
+    # Quarter turns that bring the model's front to face plan "front" (+y).
+    front_deg: Mapped[int] = mapped_column(Integer, default=0)
+    # The builder's choices (built only).
+    params: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    model_bytes: Mapped[int | None] = mapped_column(Integer)
+    triangles: Mapped[int | None] = mapped_column(Integer)
+    failure: Mapped[str | None] = mapped_column(String(200))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class AssetSpend(Base):
+    """One paid generation, kept for the monthly caps even after the piece or
+    account is deleted. No photo, model or piece is referenced."""
+
+    __tablename__ = "asset_spend"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), index=True
+    )
+    provider: Mapped[str] = mapped_column(String(20))
+    cost_cents: Mapped[int] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), index=True
+    )

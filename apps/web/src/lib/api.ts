@@ -8,6 +8,10 @@ export type RevisionSummary = components["schemas"]["RevisionSummary"];
 export type RevisionDetail = components["schemas"]["RevisionDetail"];
 
 export type Me = components["schemas"]["Me"];
+export type FurnitureModel = components["schemas"]["AssetOut"];
+export type BuiltParams = components["schemas"]["BuiltParams-Output"];
+export type ModelGeneration = components["schemas"]["Generation"];
+export type ModelApproval = components["schemas"]["Approval"];
 type SignedOut = components["schemas"]["SignedOut"];
 export type Change = components["schemas"]["Change"];
 export type ProposalSummary = components["schemas"]["ProposalSummary"];
@@ -46,6 +50,9 @@ const roomPath = (projectId: string, rest: string) =>
 
 const libraryPath = (itemId?: string) =>
   "/v1/library" + (itemId ? `/${encodeURIComponent(itemId)}` : "");
+
+/** The private GLB of a saved piece's 3D model; only its owner can load it. */
+export const modelFileUrl = (assetId: string) => `/api/v1/models/${encodeURIComponent(assetId)}/file`;
 
 export const libraryPhotoUrl = (itemId: string, size: "full" | "thumbnail") =>
   `/api${libraryPath(itemId)}/photo/image?size=${size}`;
@@ -270,6 +277,21 @@ export const api = {
       body: file,
       headers: { "content-type": type },
     }),
+  modelGeneration: () => request<ModelGeneration>("/v1/models/generation"),
+  uploadLibraryModel: (id: string, file: Blob) =>
+    request<FurnitureModel>(`${libraryPath(id)}/model/glb`, {
+      method: "POST",
+      body: file,
+      headers: { "content-type": "model/gltf-binary" },
+    }),
+  buildLibraryModel: (id: string, params: BuiltParams) =>
+    request<FurnitureModel>(`${libraryPath(id)}/model/built`, json("POST", params)),
+  generateLibraryModel: (id: string) =>
+    request<FurnitureModel>(`${libraryPath(id)}/model/generate`, { method: "POST" }),
+  approveLibraryModel: (id: string, approval: ModelApproval) =>
+    request<LibraryItem>(`${libraryPath(id)}/model/approval`, json("PUT", approval)),
+  deleteLibraryModel: (id: string) =>
+    request<void>(`${libraryPath(id)}/model`, { method: "DELETE" }),
   validate: (scene: Scene, signal: AbortSignal) =>
     request<Report>("/v1/validate", json("POST", scene, signal)),
 };

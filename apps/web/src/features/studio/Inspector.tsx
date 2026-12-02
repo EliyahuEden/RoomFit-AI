@@ -220,7 +220,7 @@ function LookPicker({ item, onChange }: { item: Item; onChange: (patch: ItemPatc
           const family = families.find((f) => f.id === event.target.value);
           onChange({
             appearance: family
-              ? { family_id: family.id, finish_id: family.finishes[0]!, color: null, accent_color: null }
+              ? { family_id: family.id, finish_id: family.finishes[0]!, color: null, accent_color: null, model: null }
               : null,
           });
         }}
@@ -263,7 +263,11 @@ function LookPicker({ item, onChange }: { item: Item; onChange: (patch: ItemPatc
                 title={finish?.name ?? id}
                 onClick={() =>
                   onChange({
-                    appearance: { family_id: current.id, finish_id: id, color: null, accent_color: null },
+                    appearance: {
+                      family_id: current.id, finish_id: id, color: null, accent_color: null,
+                      // A model from the library keeps its own look; the finish sets the material.
+                      model: item.appearance?.model ?? null,
+                    },
                   })
                 }
                 className="size-6 cursor-pointer rounded-full border border-line ring-offset-2 ring-offset-sheet aria-checked:ring-2 aria-checked:ring-ink"
@@ -277,6 +281,12 @@ function LookPicker({ item, onChange }: { item: Item; onChange: (patch: ItemPatc
               : (finishes.get(item.appearance.finish_id)?.name ?? "")}
           </span>
         </div>
+      )}
+      {item.appearance?.model && (
+        <p className="text-xs" data-testid="model-look-note">
+          In 3D it uses {item.appearance.model.kind === "built" ? "the model you built" : "your 3D model"} from
+          the library, stretched to these sizes. Choosing another model here replaces it.
+        </p>
       )}
       <p className="text-xs text-muted">Changes how it looks, never what fits.</p>
     </fieldset>

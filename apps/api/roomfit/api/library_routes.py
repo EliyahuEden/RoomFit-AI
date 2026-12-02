@@ -27,12 +27,13 @@ from roomfit.api.routes import NOT_FOUND, UNAUTHORIZED
 from roomfit.api.schemas import ErrorResponse
 from roomfit.auth import current_user_id
 from roomfit.config import Settings
-from roomfit.db import library
-from roomfit.db.models import LibraryItem, Photo
+from roomfit.db import assets, library
+from roomfit.db.models import FurnitureAsset, LibraryItem, Photo
 from roomfit.db.session import get_session
 from roomfit.furniture import CATALOG
 from roomfit.geometry.models import (
     MAX_RUG_HEIGHT_MM,
+    BuiltParams,
     CatalogId,
     DimensionSource,
     FootprintLength,
@@ -78,6 +79,43 @@ class LibraryItemFields(BaseModel):
         return self
 
 
+class AssetOut(BaseModel):
+    """A saved piece's 3D look. Looks only: fit uses the piece's own sizes."""
+
+    id: uuid.UUID
+    # upload: a GLB the user had; generated: made from the piece's photo by a
+    # service; built: made from the user's choices in the builder.
+    source: Literal["upload", "generated", "built"]
+    status: Literal["processing", "ready", "failed"]
+    # True for the test service's box: never shown as a real generated model.
+    test_model: bool
+    front_deg: Literal[0, 90, 180, 270]
+    params: BuiltParams | None
+    model_bytes: int | None
+    triangles: int | None
+    # Why it failed, in words for the user.
+    failure: str | None
+    created_at: datetime
+    # Set once the user turned it to face front and confirmed the sizes.
+    approved_at: datetime | None
+
+
+def asset_out(asset: FurnitureAsset) -> AssetOut:
+    return AssetOut(
+        id=asset.id,
+        source=asset.source,
+        status=asset.status,
+        test_model=asset.provider == "fixture",
+        front_deg=asset.front_deg,
+        params=BuiltParams.model_validate(asset.params) if asset.params else None,
+        model_bytes=asset.model_bytes,
+        triangles=asset.triangles,
+        failure=asset.failure,
+        created_at=asset.created_at,
+        approved_at=asset.approved_at,
+    )
+
+
 class LibraryItemOut(BaseModel):
     id: uuid.UUID
     name: str
@@ -93,9 +131,10 @@ class LibraryItemOut(BaseModel):
     created_at: datetime
     updated_at: datetime
     photo: PhotoSummary | None
+    model: AssetOut | None
 
 
-def _out(item: LibraryItem, photo: Photo | None) -> LibraryItemOut:
+def out(item: LibraryItem, photo: Photo | None, asset: FurnitureAsset | None) -> LibraryItemOut:
     family = CATALOG.family(item.family_id)
     return LibraryItemOut(
         id=item.id,
@@ -112,6 +151,7 @@ def _out(item: LibraryItem, photo: Photo | None) -> LibraryItemOut:
         created_at=item.created_at,
         updated_at=item.updated_at,
         photo=summary(photo) if photo else None,
+        model=asset_out(asset) if asset else None,
     )
 
 
@@ -125,7 +165,10 @@ def _fields(body: LibraryItemFields) -> dict[str, Any]:
 def list_library(
     user_id: uuid.UUID = Depends(current_user_id), db: Session = Depends(get_session)
 ) -> list[LibraryItemOut]:
-    return [_out(item, photo) for item, photo in library.list_items(db, user_id)]
+    models = assets.assets_of(db, user_id)
+    return [
+        out(item, photo, models.get(item.id)) for item, photo in library.list_items(db, user_id)
+    ]
 
 
 @router.post("", operation_id="createLibraryItem", status_code=201, responses=ERRORS)
@@ -137,7 +180,7 @@ def create_library_item(
 ) -> LibraryItemOut:
     settings: Settings = request.app.state.settings
     item = library.create_item(db, user_id, _fields(body), settings.max_library_items)
-    return _out(item, None)
+    return out(item, None, None)
 
 
 @router.put("/{item_id}", operation_id="updateLibraryItem", responses=ERRORS)
@@ -148,7 +191,7 @@ def update_library_item(
     db: Session = Depends(get_session),
 ) -> LibraryItemOut:
     item = library.update_item(db, user_id, item_id, _fields(body))
-    return _out(item, library.photo_of(db, item.id))
+    return out(item, library.photo_of(db, item.id), assets.asset_of(db, item.id))
 
 
 @router.delete("/{item_id}", operation_id="deleteLibraryItem", status_code=204, responses=ERRORS)

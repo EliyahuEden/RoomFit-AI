@@ -13,6 +13,11 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   // Lets the end-to-end run build into its own folder, apart from a running dev server.
   distDir: process.env.ROOMFIT_DIST_DIR ?? ".next",
+  experimental: {
+    // Requests pass through src/proxy.ts, which cuts bodies at 10 MB by default.
+    // Photos go up to 15 MB and 3D models to 20 MB; the API enforces each limit.
+    proxyClientMaxBodySize: "21mb",
+  },
   async rewrites() {
     return [{ source: "/api/:path*", destination: `${apiOrigin}/api/:path*` }];
   },

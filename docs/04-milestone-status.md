@@ -1,5 +1,76 @@
 # Milestone status
 
+## Transformation M5: 3D furniture models (2026-12-02)
+
+**Result: a saved piece can have its own 3D model: a GLB you upload, or one
+built from your choices. Making one from a photo is built behind a paid service
+that is switched off. Nothing has been bought or called.** Provider comparison
+and recommendation: [docs/09-image-to-3d.md](09-image-to-3d.md).
+
+### Built
+
+| Area | What works |
+| --- | --- |
+| Storage | Migration 0015: `furniture_assets` (one per saved piece; source upload, generated or built; status; front; builder choices; size and triangle count; failure; approval) and `asset_spend`, a ledger of paid generations that outlives deleted pieces and accounts, so the caps can't be reset by deleting. GLBs live in the private bucket under `models/{id}.glb`; deleting a piece, its model or the account queues the file's deletion in the same transaction |
+| GLB check | `roomfit/assets/glb.py` reads the container and JSON only. It refuses anything that isn't GLB 2.0, damaged files, buffers or textures loaded from outside the file, Draco or meshopt compression, unknown required extensions, files over 20 MB and models over 300,000 triangles. Each refusal gives the reason in words |
+| Upload | `POST /api/v1/library/{id}/model/glb`, raw body. Owner only. The file is served back only to its owner (`GET /api/v1/models/{id}/file`), with the API's usual no-store |
+| Builder | `POST .../model/built`: drawers, doors or open shelves in a grid of up to 4 × 6, legs, plinth or floor, bar, knob or no handles, colours from the photo or a picker. Drawn by `lib/three/built.ts`, which fills exactly the measured box. Labelled "Built from your choices" |
+| Photo to 3D | `POST .../model/generate` runs only when a provider, key and monthly cap are all set. The paid start is a job that runs once and is never retried; checking on it is free and retried. The result goes through the same GLB check. A failure is shown as failed with its reason; nothing replaces it. Caps: a monthly total across all accounts (counted when queued) and a monthly number per account. Providers: `disabled` (default), `fixture` (a labelled test box, refused on a public site) and `meshy` (API v2 adapter, tested against recorded responses only) |
+| Approval | Preview in the library with the front edge marked; turn the model in quarter turns; confirm width, depth and height. A warning names any side stretched or squashed by more than 15%. Approving sets the piece's sizes as measured by you. Only approved models go into rooms |
+| In rooms | `appearance.model` (optional, within schema 3) carries the model's id, kind, front and builder choices. 3D stretches the GLB into the item's box; until it loads, or for anyone but its owner, the catalog model is drawn. A piece with a problem is drawn all in the conflict colour. The engine never reads it |
+
+### Verified
+
+- Backend: 996 tests passed (37 new: the GLB check, the Meshy adapter against
+  recorded responses, the routes, ownership, caps, a failed generation, file
+  clean-up, the scene field). ruff, ruff format and mypy are clean.
+- Three existing tests compared an item's appearance as an exact dictionary;
+  they now include `"model": None`. Each check is just as strict as before.
+- Web: 411 unit tests passed (17 new: the builder's geometry, fitting and
+  stretch warnings, and which models go into a room). tsc and eslint are clean.
+- End-to-end, production build in Edge: 75 passed, 2 skipped (the same two
+  performance measurements that run only with RF_PERF=1). New in
+  `models.spec.ts`:
+  - upload checked, refused and accepted
+  - an 11 MB file that arrives whole
+  - turn, size and approve
+  - the model saved in the room
+  - owner-only file
+  - builder to 3D
+- Browser, at desktop width with the test service:
+  - a built chest of drawers drawn in 3D in the photo's brown
+  - a test-service model through processing, the stretch warning and approval
+  - a piece with a conflict drawn red
+
+### Defects found and fixed
+
+- **Uploads over 10 MB were cut short.** Next's proxy (`src/proxy.ts`) cuts
+  request bodies at 10 MB by default, so photos between 10 and 15 MB were
+  already arriving incomplete. The limit is now 21 MB, and the API still
+  enforces each limit.
+- **The library preview could lock the page.** A callback changed on every
+  render and reloaded the model in a loop. Found in the browser and fixed.
+- **3D could show an empty frame.** The view draws only when asked, and a model
+  arriving after the first frame didn't ask. It now does.
+
+### Limits
+
+- **No real generation has been run.** It needs the owner's approval, a paid
+  Meshy account, a key with its own credit limit, and the caps set
+  (docs/09). The adapter has only been tested against recorded responses.
+- **A worker crash can lose a paid task.** If the worker stops between starting
+  a paid task and saving its id, the task is paid for but its model is lost. It
+  is never started twice.
+- **Shared rooms show the catalog model.** Only the owner's account can load a
+  model, so collaborators and share links see the catalog model.
+- **Rooms keep the model they were given.** Replacing a piece's model doesn't
+  change rooms it is already in. A room whose uploaded model was removed
+  shows the catalog model.
+- **Fit uses the box, not the model's shape.** Every check uses the confirmed
+  box, as for every piece, so a round table still blocks its whole rectangle.
+- **Thumbnails haven't changed.** Library thumbnails still show the catalog
+  drawing, not the piece's own model.
+
 ## Transformation M4: premium visual redesign (2026-12-02)
 
 **Result: RoomFit has its own look, "Tatami Module", a 3D view with real

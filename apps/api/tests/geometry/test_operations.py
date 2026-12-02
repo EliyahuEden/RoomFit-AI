@@ -171,7 +171,7 @@ def test_moving_or_resizing_keeps_an_items_look() -> None:
         ),
     )
     assert moved.items[0].appearance is not None
-    assert moved.items[0].appearance.model_dump() == LOOK
+    assert moved.items[0].appearance.model_dump() == {**LOOK, "model": None}
 
 
 def test_a_suggested_new_item_may_bring_a_look_but_stays_unconfirmed() -> None:

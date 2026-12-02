@@ -6,7 +6,8 @@ from typing import Any
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from roomfit.db.models import LibraryItem, Photo
+from roomfit.assets.jobs import schedule_files_of
+from roomfit.db.models import FurnitureAsset, LibraryItem, Photo
 from roomfit.jobs.queue import enqueue
 from roomfit.photos.cleanup import schedule_file_deletion
 from roomfit.photos.jobs import PROCESS
@@ -76,6 +77,7 @@ def update_item(
 def delete_item(session: Session, owner_id: uuid.UUID, item_id: uuid.UUID) -> None:
     item = get_item(session, owner_id, item_id, lock=True)
     schedule_file_deletion(session, Photo.library_item_id == item.id)
+    schedule_files_of(session, FurnitureAsset.library_item_id == item.id)
     session.delete(item)
     session.commit()
 

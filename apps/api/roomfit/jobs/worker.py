@@ -10,6 +10,8 @@ import threading
 
 from sqlalchemy.orm import Session, sessionmaker
 
+from roomfit.assets import jobs as asset_jobs
+from roomfit.assets.providers import build_provider as build_asset_provider
 from roomfit.config import Settings, get_settings
 from roomfit.db.session import make_engine, make_session_factory
 from roomfit.jobs.queue import Handler, run_once
@@ -33,8 +35,11 @@ def build_store(settings: Settings) -> ObjectStore:
 def all_handlers(
     session_factory: sessionmaker[Session], store: ObjectStore, settings: Settings | None = None
 ) -> dict[str, Handler]:
-    max_pixels = (settings or get_settings()).max_photo_pixels
-    return photo_jobs.handlers(session_factory, store, max_pixels)
+    settings = settings or get_settings()
+    return {
+        **photo_jobs.handlers(session_factory, store, settings.max_photo_pixels),
+        **asset_jobs.handlers(session_factory, store, build_asset_provider(settings), settings),
+    }
 
 
 def work(

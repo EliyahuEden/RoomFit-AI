@@ -8,6 +8,7 @@ import type { Catalog } from "./catalog";
 export type LibraryItem = components["schemas"]["LibraryItemOut"];
 export type LibraryFields = components["schemas"]["LibraryItemFields"];
 type PhotoColour = components["schemas"]["PhotoColour"];
+type ModelLook = components["schemas"]["ModelLook-Output"];
 
 const channels = (hex: string) => [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16) / 255);
 
@@ -52,8 +53,21 @@ export function itemFromLibrary(piece: LibraryItem, catalog: Catalog | null) {
       finish_id: piece.finish_id,
       color: piece.color,
       accent_color: piece.accent_color,
+      model: modelLook(piece),
     },
   };
+}
+
+/**
+ * The 3D model a piece brings into a room: only once it is ready and the user
+ * approved it (turned it to face front and confirmed the sizes).
+ */
+export function modelLook(piece: LibraryItem): ModelLook | null {
+  const model = piece.model;
+  if (!model || model.status !== "ready" || !model.approved_at) return null;
+  return model.source === "built"
+    ? { asset_id: model.id, kind: "built", front_deg: model.front_deg, params: model.params }
+    : { asset_id: model.id, kind: "glb", front_deg: model.front_deg, params: null };
 }
 
 /** The editable fields of a saved piece, for a full update. */

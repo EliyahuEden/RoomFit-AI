@@ -31,6 +31,7 @@ import { onWall, wallInfos } from "@/lib/scene/openings";
 import type { Action } from "@/lib/scene/store";
 import type { Item, Obstacle, Room, Scene } from "@/lib/scene/types";
 import { surfaceOf, type Surface } from "@/lib/three/materials";
+import { builtParts } from "@/lib/three/built";
 import { framingDistance, furnitureParts, itemTransform, MM, type Part, type Tone } from "@/lib/three/model";
 import {
   fabricWeave,
@@ -55,6 +56,7 @@ import {
   OBSTACLE_COLOR,
   WINDOW_COLOR,
 } from "./colors";
+import { GlbLook } from "./GlbLook";
 
 type Props = {
   scene: Scene;
@@ -703,9 +705,13 @@ function Furniture({
     : undefined;
   const finish = finishOf(catalog, item.appearance ?? null) ?? undefined;
   const shape = family?.shape ?? null;
+  const look = item.appearance?.model ?? null;
+  const built = look?.kind === "built" ? look.params ?? null : null;
   const parts = useMemo(
-    () => furnitureParts(item.kind, item.width_mm, item.depth_mm, item.height_mm, shape),
-    [item.kind, item.width_mm, item.depth_mm, item.height_mm, shape],
+    () => built
+      ? builtParts(built, item.width_mm, item.depth_mm, item.height_mm)
+      : furnitureParts(item.kind, item.width_mm, item.depth_mm, item.height_mm, shape),
+    [built, item.kind, item.width_mm, item.depth_mm, item.height_mm, shape],
   );
   const { position, rotationY } = itemTransform(item);
   const base = finish?.color ?? ITEM_FILLS[item.kind];
@@ -715,6 +721,19 @@ function Furniture({
   useEffect(() => () => {
     if (hovered) document.body.style.cursor = "";
   }, [hovered]);
+
+  const solids = parts.map((part, index) => (
+    <Solid
+      key={index}
+      part={part}
+      surface={surfaceOf(part.tone, part.color ?? base, material, conflict, built ? null : item.appearance?.accent_color ?? null)}
+      grain={conflict ? null : grainOf(part.tone, material, item.kind)}
+      edge={selected ? ACCENT_COLOR : EDGE_COLOR}
+      highlighted={selected}
+      hovered={hovered && !selected}
+      shadows={item.kind !== "rug"}
+    />
+  ));
 
   return (
     <group
@@ -735,18 +754,17 @@ function Furniture({
         if (event.delta <= 4) onSelect(item.id);
       }}
     >
-      {parts.map((part, index) => (
-        <Solid
-          key={index}
-          part={part}
-          surface={surfaceOf(part.tone, base, material, conflict, item.appearance?.accent_color ?? null)}
-          grain={conflict ? null : grainOf(part.tone, material, item.kind)}
-          edge={selected ? ACCENT_COLOR : EDGE_COLOR}
-          highlighted={selected}
-          hovered={hovered && !selected}
-          shadows={item.kind !== "rug"}
-        />
-      ))}
+      {look?.kind === "glb" ? (
+        <>
+          <GlbLook assetId={look.asset_id} frontDeg={look.front_deg} widthMm={item.width_mm}
+            depthMm={item.depth_mm} heightMm={item.height_mm} conflict={conflict} fallback={solids} />
+          {selected && (
+            <lineSegments geometry={UNIT_EDGES} material={lineFor(ACCENT_COLOR, true)}
+              position={[0, (item.height_mm * MM) / 2, 0]}
+              scale={[item.width_mm * MM, item.height_mm * MM, item.depth_mm * MM]} raycast={() => null} />
+          )}
+        </>
+      ) : solids}
     </group>
   );
 }

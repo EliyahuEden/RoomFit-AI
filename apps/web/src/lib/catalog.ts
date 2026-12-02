@@ -114,12 +114,15 @@ export function itemFromCatalog(family: Family, variant: Variant, finishId: stri
     height_mm: variant.height_mm,
     dimension_source: "unconfirmed" as const,
     access: family.access.map((a) => ({ ...a, faces: [...a.faces] })),
-    appearance: { family_id: family.id, finish_id: finishId, color: null, accent_color: null },
+    appearance: { family_id: family.id, finish_id: finishId, color: null, accent_color: null, model: null },
   };
 }
 
 /** The item's finish, in its photo colour when it has one. */
-export function finishOf(catalog: Catalog | null, appearance: Item["appearance"]): Finish | null {
+export function finishOf(
+  catalog: Catalog | null,
+  appearance: { finish_id: string; color: string | null; [other: string]: unknown } | null | undefined,
+): Finish | null {
   if (!catalog || !appearance) return null;
   const finish = catalog.finishes.find((f) => f.id === appearance.finish_id);
   if (!finish) return null;

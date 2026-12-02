@@ -9,6 +9,7 @@ footprint and rotation is clockwise as seen from above.
 """
 
 import math
+import uuid
 from enum import StrEnum
 from typing import Annotated, Literal, Self
 
@@ -252,6 +253,44 @@ class AccessRequirement(_Model):
         return self
 
 
+class BuiltParams(_Model):
+    """A model built from the user's choices: a box carcass with drawers, doors
+    or open shelves in a grid, standing on legs, a plinth or nothing."""
+
+    fronts: Literal["drawers", "doors", "open"]
+    columns: Annotated[int, Field(strict=True, ge=1, le=4)]
+    rows: Annotated[int, Field(strict=True, ge=1, le=6)]
+    base: Literal["legs", "plinth", "none"]
+    handle: Literal["bar", "knob", "none"]
+    body_color: HexColour
+    front_color: HexColour | None = None
+    # Legs, plinth and handles.
+    accent_color: HexColour | None = None
+
+    @model_validator(mode="after")
+    def _open_has_no_handles(self) -> Self:
+        if self.fronts == "open" and self.handle != "none":
+            raise ValueError("Open shelves have no handles.")
+        return self
+
+
+class ModelLook(_Model):
+    """A 3D look from the user's furniture library, drawn stretched to the item's
+    own width, depth and height. Looks only: the engine never reads it."""
+
+    asset_id: uuid.UUID
+    kind: Literal["glb", "built"]
+    # Quarter turns that bring the model's front to face the item's front.
+    front_deg: Literal[0, 90, 180, 270]
+    params: BuiltParams | None = None
+
+    @model_validator(mode="after")
+    def _params_for_built_only(self) -> Self:
+        if (self.kind == "built") != (self.params is not None):
+            raise ValueError("A built model has its choices; an uploaded one has none.")
+        return self
+
+
 class Appearance(_Model):
     """How an item looks: a catalog family's model, in one of its finishes.
 
@@ -266,6 +305,9 @@ class Appearance(_Model):
     color: HexColour | None = None
     # A second colour for the structural parts: legs, plinths, frames, backs.
     accent_color: HexColour | None = None
+    # A model from the furniture library. Viewers who can't load it see the
+    # family's own model instead.
+    model: ModelLook | None = None
 
 
 # Whole amounts in the smallest unit (cents), so sums are exact.
