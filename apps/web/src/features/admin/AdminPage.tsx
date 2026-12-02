@@ -51,7 +51,7 @@ export function AdminPage() {
     <div className="min-h-dvh">
       <AppHeader email={state.status === "signed-in" ? state.email : undefined} />
       <main className="mx-auto max-w-6xl space-y-10 px-5 py-10 sm:px-8">
-        <h1 className="font-display text-4xl font-medium tracking-[-0.02em]">Admin</h1>
+        <h1 className="display text-4xl">Admin</h1>
         {failure && (
           <p role="alert" className="text-muted">
             {failure}
@@ -86,7 +86,7 @@ function Dashboard({ overview, errors, runs }: Loaded) {
     <>
       <section aria-labelledby="usage-title" className="space-y-3">
         <h2 id="usage-title" className="section-title">Usage</h2>
-        <dl className="grid gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
+        <dl className="grid gap-px overflow-hidden rounded-sm border border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
           {overview.counts.map((count) => (
             <Tile key={count.label} label={count.label} value={count.total}
               note={count.last_7_days === null ? undefined : `${count.last_7_days} in the last 7 days`} />
@@ -141,7 +141,7 @@ function Dashboard({ overview, errors, runs }: Loaded) {
         ) : (
           <ul className="space-y-2">
             {runs.map((run, index) => (
-              <li key={index} className="rounded-lg border border-line bg-sheet p-3 text-sm">
+              <li key={index} className="rounded-sm border border-line bg-sheet p-3 text-sm">
                 <p className="flex flex-wrap gap-x-3 gap-y-1">
                   <span className="font-semibold">
                     {run.status}

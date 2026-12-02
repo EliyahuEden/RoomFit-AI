@@ -51,7 +51,7 @@ export function SharePanel({ projectId, revision, dirty }: Props) {
       </button>
       {open && (
         <div id={panelId} role="region" aria-label="Share this room"
-          className="absolute end-0 top-full z-30 mt-1.5 max-h-[calc(100dvh-6rem)] w-[min(22rem,calc(100vw-2rem))] space-y-5 overflow-y-auto rounded-xl border border-line bg-sheet p-4 shadow-[var(--shadow-float)]">
+          className="absolute end-0 top-full z-30 mt-1.5 max-h-[calc(100dvh-6rem)] w-[min(22rem,calc(100vw-2rem))] space-y-5 overflow-y-auto rounded-sm border border-line bg-sheet p-4 shadow-[var(--shadow-float)]">
           <ShareBody projectId={projectId} revision={revision} dirty={dirty} />
           <div className="border-t border-line pt-4">
             <PeoplePanel projectId={projectId} />
@@ -117,7 +117,7 @@ function ShareBody({ projectId, revision, dirty }: Props) {
         and fit check. They can’t change anything, and later saves don’t change what they see.
       </p>
       {dirty && (
-        <p className="rounded-md bg-caution-wash p-2 text-xs text-caution">
+        <p className="rounded-xs bg-caution-wash p-2 text-xs text-caution">
           You have unsaved changes. The link shows the saved version, without them.
         </p>
       )}
@@ -137,7 +137,7 @@ function ShareBody({ projectId, revision, dirty }: Props) {
       </div>
 
       {created && (
-        <div className="space-y-1.5 rounded-md bg-wash p-2.5" data-testid="new-share-link">
+        <div className="space-y-1.5 rounded-xs bg-wash p-2.5" data-testid="new-share-link">
           <label className="block">
             <span className="label">Link to version {created.revision}</span>
             <input className="field font-mono text-xs" readOnly value={created.url}

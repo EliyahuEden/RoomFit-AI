@@ -73,7 +73,7 @@ export function Inspector({ item, room, unit, full, onChange, onDuplicate, onRem
       <LookPicker item={item} onChange={onChange} />
 
       {item.dimension_source === "unconfirmed" ? (
-        <div className="rounded-md bg-caution-wash p-3 text-xs text-caution">
+        <div className="rounded-xs bg-caution-wash p-3 text-xs text-caution">
           <p>These sizes are unconfirmed. Check all three against a tape measure.</p>
           <button
             type="button"

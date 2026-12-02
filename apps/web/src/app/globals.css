@@ -1,7 +1,8 @@
 @import "tailwindcss";
 
-/* Stone & Wood. Warm ivory and plaster surfaces, charcoal ink, natural wood and
-   muted olive accents. Status colours are reserved for status and always come
+/* Stone & Wood on a mat module. Ivory paper panels in a pale wood lattice,
+   sandstone straw floors with olive seams, charcoal mat-edge bands as the
+   identity rail, natural wood for furniture and frames. Status colours are reserved for status and always come
    with an icon. Text tokens meet 4.5:1 on paper and sheet: checked by
    src/lib/design-tokens.test.ts. */
 @theme {
@@ -26,9 +27,18 @@
   --color-valid: #2e6b45;
   --color-valid-wash: #e1eee5;
 
-  --font-sans: var(--font-instrument), ui-sans-serif, system-ui, sans-serif;
-  /* Editorial serif: page titles and marketing only, never controls or data. */
-  --font-display: var(--font-fraunces), Georgia, serif;
+  /* The charcoal band: header rail, section joints, the closing field. */
+  --color-band: #303532;
+  --color-band-text: #f5f1e9;
+  --color-band-muted: #c9c1b3;
+  /* Floors: woven straw with olive seams at every mat module. */
+  --color-straw: #d9ccbb;
+  --color-straw-light: #e6dccd;
+  --color-seam: #7d8b70;
+
+  --font-sans: var(--font-ui), ui-sans-serif, system-ui, sans-serif;
+  /* Wide display face: page titles and marketing only, never controls or data. */
+  --font-display: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
 
   --shadow-float: 0 8px 24px -12px rgb(48 53 50 / 0.28), 0 2px 6px -2px rgb(48 53 50 / 0.12);
 }
@@ -43,6 +53,11 @@ html {
 body {
   background: var(--color-paper);
   color: var(--color-ink);
+}
+
+/* Aligned figures where numbers line up: plans, tables, inputs. Not in prose:
+   this face spaces its commas and full stops like digits under tabular-nums. */
+:where(.plan text, table, input, output) {
   font-variant-numeric: tabular-nums;
 }
 
@@ -61,8 +76,25 @@ a {
 }
 
 @layer components {
+  /* Display lettering: Archivo at its widest. */
+  .display {
+    font-family: var(--font-display);
+    font-variation-settings: "wdth" 125;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.02;
+    text-wrap: balance;
+  }
+  /* The charcoal mat-edge band: the identity rail carried across every surface. */
+  .band {
+    background: var(--color-band);
+    color: var(--color-band-text);
+  }
+  .band :focus-visible {
+    outline-color: var(--color-band-text);
+  }
   .btn {
-    @apply inline-flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-md border border-line bg-sheet px-3 text-sm font-medium transition-colors duration-150 hover:border-muted hover:bg-wash active:bg-line/60 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:border-line disabled:hover:bg-sheet;
+    @apply inline-flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-xs border border-line bg-sheet px-3 text-sm font-medium transition-colors duration-150 hover:border-muted hover:bg-wash active:bg-line/60 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:border-line disabled:hover:bg-sheet;
   }
   .btn-primary {
     @apply border-ink bg-ink text-sheet hover:border-accent hover:bg-accent active:bg-accent disabled:hover:border-ink disabled:hover:bg-ink;
@@ -70,11 +102,18 @@ a {
   .btn-quiet {
     @apply border-transparent bg-transparent hover:border-transparent;
   }
+  /* On the band; after .btn so their colours win. */
+  .btn-band {
+    @apply border-band-text/40 bg-transparent text-band-text hover:border-band-text hover:bg-band-text/10 active:bg-band-text/15;
+  }
+  .btn-paper {
+    @apply border-band-text bg-band-text text-ink hover:border-straw hover:bg-straw;
+  }
   .btn-icon {
     @apply min-w-9 px-0;
   }
   .field {
-    @apply min-h-9 w-full rounded-md border border-line bg-sheet px-2.5 text-sm transition-colors duration-150 placeholder:text-muted hover:border-muted aria-[invalid=true]:border-conflict;
+    @apply min-h-9 w-full rounded-xs border border-line bg-sheet px-2.5 text-sm transition-colors duration-150 placeholder:text-muted hover:border-muted aria-[invalid=true]:border-conflict;
   }
   .label {
     @apply mb-1 block text-xs font-medium text-muted;
@@ -84,10 +123,10 @@ a {
     @apply text-sm font-semibold text-ink;
   }
   .segment {
-    @apply inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded px-2.5 text-xs font-semibold text-muted transition-colors duration-150 hover:text-ink disabled:cursor-not-allowed disabled:opacity-45 aria-pressed:bg-sheet aria-pressed:text-ink aria-pressed:shadow-sm;
+    @apply inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-xs px-2.5 text-xs font-semibold text-muted transition-colors duration-150 hover:text-ink disabled:cursor-not-allowed disabled:opacity-45 aria-pressed:bg-band aria-pressed:text-band-text aria-pressed:hover:text-band-text;
   }
   .surface {
-    @apply rounded-xl border border-line bg-sheet;
+    @apply rounded-sm border border-line bg-sheet;
   }
 }
 
@@ -118,6 +157,16 @@ a {
 :root[data-motion="reduce"] * {
   animation-duration: 0.01ms !important;
   transition-duration: 0.01ms !important;
+}
+
+/* The arrangement track: its charcoal panel slides like a screen. */
+.track-panel {
+  transition: transform 600ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .track-panel {
+    transition: none;
+  }
 }
 
 /* The landing sample: furniture glides between arrangements. Never while

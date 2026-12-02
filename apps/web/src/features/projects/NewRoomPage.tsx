@@ -18,7 +18,7 @@ export function NewRoomPage({ fromPhotos = false }: { fromPhotos?: boolean }) {
         <Link href="/" className="btn btn-quiet mb-6 -ms-3">
           <ArrowLeftIcon /> Your rooms
         </Link>
-        <h1 className="font-display text-4xl font-medium tracking-[-0.02em]">
+        <h1 className="display text-4xl">
           {fromPhotos ? "Start a room from photos" : "Measure a new room"}
         </h1>
         {fromPhotos ? (
@@ -55,7 +55,7 @@ export function NewRoomPage({ fromPhotos = false }: { fromPhotos?: boolean }) {
         )}
         {state.status === "loading" && <p className="text-muted">Loading…</p>}
         {state.status === "error" && (
-          <div role="alert" className="rounded-lg bg-conflict-wash p-4 text-sm text-conflict">
+          <div role="alert" className="rounded-sm bg-conflict-wash p-4 text-sm text-conflict">
             <p>{state.message}</p>
             <button type="button" className="btn mt-3" onClick={retry}>
               Try again

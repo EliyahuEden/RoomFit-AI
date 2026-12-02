@@ -1,5 +1,76 @@
 # Milestone status
 
+## Transformation M4: premium visual redesign (2026-12-02)
+
+**Result: RoomFit has its own look, "Tatami Module", a 3D view with real
+materials and light, and a first-person walk that can't pass through walls.**
+Direction chosen by the owner on the impeccable decision page (code-led; no
+image generation was used). Product record: [PRODUCT.md](../PRODUCT.md). Design
+system: [DESIGN.md](../DESIGN.md).
+
+### Built
+
+| Area | What works |
+| --- | --- |
+| Visual world | Stone & Wood only: ivory paper panes joined by 1 px pale-wood lattice lines, sandstone straw floors with olive seams on the 1800 × 900 mm mat module, a charcoal band as the identity rail (header, section joints, closing field). Archivo set wide for page titles and marketing; Schibsted Grotesk for the interface. Tokens in `apps/web/src/app/globals.css` |
+| Wordmark | Four 1:2 mats in a pinwheel around a wood square, drawn in SVG (`AppHeader.tsx`) |
+| Landing | Headline "Know what fits before you move it." beside the sample room on its mat lattice. The arrangement track (As it is / Option A / Option B) slides like a screen and the furniture glides to match, instantly with reduced motion. A piece that can't stand is drawn as a hatched empty slot with a tag naming its problems. 3D shows beside the plan on wide screens and loads only when asked on phones. Every status and message is the engine's own result |
+| 3D materials and light | Soft environment light from three's RoomEnvironment (no image download), a warm sun with soft shadows, neutral tone mapping so finishes keep their colour. Canvas-drawn textures, no files: oak boards, straw mats with olive binding and a weave bump (landing), trowelled plaster bump on walls, wood grain on wood finishes, a weave bump on fabric and bedding. Furniture boxes have rounded edges, shared by size; textures tile in real metres on every part. Skirting boards along the walls, broken at doors; door levers on the latch side |
+| Walk | New "Walk" camera: eye height 1.6 m (lower under a low ceiling), starts just inside the first door facing in. Drag to look; arrow keys or W A S D to walk and turn; on-screen buttons to hold (or tap for one 50 cm step or a 15° turn). It keeps 22 cm from every wall and can't enter furniture or fixed obstacles (rugs can be walked on); a blocked step slides along what's in the way. Rules in `lib/three/walk.ts` |
+| Landing, after review | One primary action, "Plan your room", which signs in and then opens New room; Sign in is in the band. The steps are three numbered mats with olive binding, joined by charcoal butt joints. The layout promises are ruled rows. Charcoal joints between sections. The track runs the full width under the plan. The empty-slot tag gives the measurement ("needs 600 mm, 200 mm free") |
+| Signed-in screens | Same world through the shared styles: band header, wide display titles, square-edged controls (2–4 px corners), charcoal pressed toggles like the landing track, straw floors on room cards |
+
+### Verified
+
+- Web unit tests: 394 passed (new: 5 for walking: wall distance, sliding along a
+  wall, turned furniture, rugs, start at the door, a full room).
+- eslint and `tsc` clean. impeccable detector: no findings.
+- End-to-end: 73 passed, 2 skipped (the two skips are performance measurements that run only with RF_PERF=1). New: the 3D view shows on desktop without asking; a
+  walk that stops at the walls; 3D on a phone only when asked.
+- 3D frame time (RF_PERF, production build): 5.6 ms median orbiting 20, 60 or
+  200 pieces; 95th percentile 27.8 ms for 200 pieces at 4x CPU slowdown.
+  Landing first paint 112 ms (176 ms at 4x CPU).
+- Browser: landing at 1440 and 390 wide, the 3D overview and eye level, the walk
+  (forward, a held turn, taps; stopped at x = 3378 mm in a 3600 mm room, 22 cm
+  from the wall), the studio in split view, home, new room, account.
+- Finish review (fresh reviewer, impeccable): first verdict "fix" with seven items. After two fix
+  rounds every item was resolved. The reviewer accepted two cited
+  adaptations: conflicted pieces keep the reserved conflict colour in 3D (a
+  problem is never hidden), and catalogue finishes keep their real colours. The
+  second verdict was still "fix", for one item: the measured line on the
+  empty-slot tag was too small. It was enlarged afterwards and checked in new
+  screenshots, but the reviewer did not score it again.
+
+### Defects found and fixed
+
+- The Walk buttons used arrow characters as icons; now drawn icons (found by
+  the documenter).
+
+- The header's Sign out button was white with invisible text: `.btn` was
+  declared after `.btn-band` and won. The band buttons now come after it.
+- Pale woods washed out under the default filmic tone mapping; switched to
+  neutral.
+- On the narrow landing pane the walk buttons covered the camera buttons; the
+  hint moved to the top and the buttons stack above the camera choice.
+
+### Limits
+
+- Walls between the camera and the room disappear because walls are drawn from
+  inside only; they do not fade gradually.
+- No ambient occlusion (SAO) setting yet; shadows come from the sun only.
+- Furniture models are still built from boxes and cylinders, now with rounded
+  edges and surface detail; there are no cushion or handle meshes beyond what
+  the parametric models already had.
+- Texture UVs are projected per face in metres, so grain runs the same way on
+  every face; it does not follow the real grain direction of each part.
+- The walk uses furniture footprints only: you can't walk under a table or
+  past a bed's end at its real height. It never claims anything about fit.
+- The studio panels were restyled through shared styles, not redesigned; panel
+  collapse and resize from the plan are not built yet.
+- Two round handles (split-pane grip, live plan label) still use pill corners
+  outside status badges; noted in DESIGN.md, not changed.
+- Sign-in pages of the identity provider (Dex, Auth0) are not themed.
+
 ## Transformation M3: smarter design (2026-12-02)
 
 **Result: the layout generator and the assistant now judge arrangements the way

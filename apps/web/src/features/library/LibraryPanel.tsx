@@ -160,10 +160,10 @@ function PieceCard({
   };
 
   return (
-    <article className="rounded-lg border border-line bg-paper p-2" aria-label={piece.name}
+    <article className="rounded-sm border border-line bg-paper p-2" aria-label={piece.name}
       data-testid="library-piece">
       <div className="flex gap-2">
-        <div className="size-12 shrink-0 rounded-md bg-sheet p-1">
+        <div className="size-12 shrink-0 rounded-xs bg-sheet p-1">
           {family && (
             <FurnitureThumbnail kind={piece.kind} shape={family.shape} widthMm={piece.width_mm}
               depthMm={piece.depth_mm} heightMm={piece.height_mm} finish={finish}
@@ -183,7 +183,7 @@ function PieceCard({
         {photo?.status === "ready" && (
           // eslint-disable-next-line @next/next/no-img-element -- private, owner-checked API image
           <img src={libraryPhotoUrl(piece.id, "thumbnail")} alt={`Photo of ${piece.name}`}
-            className="size-12 shrink-0 rounded-md object-cover" />
+            className="size-12 shrink-0 rounded-xs object-cover" />
         )}
       </div>
 
@@ -195,7 +195,7 @@ function PieceCard({
       )}
       {photo?.status === "ready" && photo.colours.length > 0 && (
         <div className="mt-2 space-y-1.5">
-          <div className="inline-flex rounded-md bg-wash p-0.5" role="group" aria-label="Colour to set">
+          <div className="inline-flex rounded-xs bg-wash p-0.5" role="group" aria-label="Colour to set">
             {(["main", "accent"] as const).map((value) => (
               <button key={value} type="button" className="segment min-h-6 text-[11px]"
                 aria-pressed={target === value} onClick={() => setTarget(value)}>
@@ -335,7 +335,7 @@ function SavePieceForm({
 
   return (
     <form onSubmit={submit} noValidate aria-label={piece ? `Edit ${piece.name}` : "Save a piece"}
-      className="space-y-2 rounded-lg border border-accent bg-sheet p-3">
+      className="space-y-2 rounded-sm border border-accent bg-sheet p-3">
       <input ref={input} type="file" accept={TYPES.join(",")} hidden aria-label="Photo of the piece"
         onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
       <button type="button" className="btn w-full" onClick={() => input.current?.click()}>

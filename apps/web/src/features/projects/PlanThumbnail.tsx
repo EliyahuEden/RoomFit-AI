@@ -29,7 +29,7 @@ export function PlanThumbnail({ plan, label }: { plan: ThumbnailPlan; label: str
       preserveAspectRatio="xMidYMid meet"
       className="h-full w-full"
     >
-      <polygon points={points(plan.outline)} fill="var(--color-sheet)" stroke="var(--color-ink)"
+      <polygon points={points(plan.outline)} fill="var(--color-straw-light)" stroke="var(--color-band)"
         strokeWidth={stroke * 2} strokeLinejoin="miter" />
       {plan.openings?.map((opening, index) => (
         <line key={`o${index}`} x1={opening.from[0]} y1={opening.from[1]} x2={opening.to[0]}

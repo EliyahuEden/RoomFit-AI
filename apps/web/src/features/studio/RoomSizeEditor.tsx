@@ -132,7 +132,7 @@ function SizeForm({
   return (
     <form
       aria-label="Room measurements"
-      className="space-y-2 rounded-lg border border-accent bg-sheet p-3"
+      className="space-y-2 rounded-sm border border-accent bg-sheet p-3"
       onSubmit={(event) => {
         event.preventDefault();
         if (vertices && !broken.length) onApply(vertices, ceiling);
@@ -151,7 +151,7 @@ function SizeForm({
         </p>
       )}
       {broken.length > 0 && (
-        <div role="alert" className="flex gap-2 rounded-lg bg-caution-wash p-2 text-xs text-caution">
+        <div role="alert" className="flex gap-2 rounded-sm bg-caution-wash p-2 text-xs text-caution">
           <span className="mt-px shrink-0"><CautionIcon size={14} /></span>
           <div>
             <p className="font-semibold">Move or remove these first:</p>

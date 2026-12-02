@@ -4,7 +4,7 @@ export function SignInPrompt({ returnTo, notice }: { returnTo: string; notice: s
   return (
     <div className="max-w-md space-y-4">
       {notice && (
-        <p role="alert" className="rounded-lg bg-caution-wash p-3 text-sm text-caution">
+        <p role="alert" className="rounded-sm bg-caution-wash p-3 text-sm text-caution">
           {notice}
         </p>
       )}

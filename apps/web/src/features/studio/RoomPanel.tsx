@@ -28,7 +28,7 @@ export function RoomPanel({
   return (
     <div className="space-y-6">
       {scene.room.size_estimated && (
-        <div className="space-y-2 rounded-lg bg-caution-wash p-3 text-sm" data-testid="size-estimated">
+        <div className="space-y-2 rounded-sm bg-caution-wash p-3 text-sm" data-testid="size-estimated">
           <p className="flex gap-2 font-semibold text-caution">
             <span className="mt-0.5 shrink-0"><CautionIcon size={14} /></span>
             These measurements are estimates
@@ -71,7 +71,7 @@ export function RoomPanel({
       <ObstaclesEditor room={scene.room} obstacles={scene.obstacles} unit={unit}
         onChange={(obstacles) => dispatch({ type: "setObstacles", obstacles })} />
 
-      <label className="flex items-start gap-2 rounded-md border border-line bg-sheet p-3 text-sm">
+      <label className="flex items-start gap-2 rounded-xs border border-line bg-sheet p-3 text-sm">
         <input
           type="checkbox"
           className="mt-0.5 accent-(--color-accent)"

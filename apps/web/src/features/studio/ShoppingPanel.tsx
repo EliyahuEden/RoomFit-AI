@@ -43,7 +43,7 @@ export function ShoppingPanel({ items, budget, conflictIds, onItem, onBudget, on
           <PriceField label="Budget" cents={budget?.amount_cents ?? null}
             onCommit={(amount_cents) => onBudget({ currency, amount_cents })} />
         </div>
-        <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line text-sm" data-testid="shopping-total">
+        <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-sm border border-line bg-line text-sm" data-testid="shopping-total">
           <div className="bg-sheet px-3 py-2">
             <dt className="text-xs text-muted">To buy</dt>
             <dd className="font-semibold tabular-nums">{formatMoney(summary.totalCents, currency)}</dd>
@@ -59,7 +59,7 @@ export function ShoppingPanel({ items, budget, conflictIds, onItem, onBudget, on
       </section>
 
       {(unsure.length > 0 || misfits.length > 0) && (
-        <section aria-label="Before you buy" className="space-y-1.5 rounded-lg bg-caution-wash p-3 text-sm">
+        <section aria-label="Before you buy" className="space-y-1.5 rounded-sm bg-caution-wash p-3 text-sm">
           <p className="font-semibold text-caution">Before you buy</p>
           {misfits.map((item) => (
             <p key={`fit-${item.id}`} className="flex gap-1.5 text-conflict">

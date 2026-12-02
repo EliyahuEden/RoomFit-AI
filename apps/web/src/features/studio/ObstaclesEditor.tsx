@@ -41,7 +41,7 @@ export function ObstaclesEditor({ room, obstacles, unit, onChange }: Props) {
           const box = itemBounds(obstacle);
           return (
             <li key={obstacle.id}>
-              <details className="rounded-md border border-line bg-sheet">
+              <details className="rounded-xs border border-line bg-sheet">
                 <summary className="cursor-pointer px-3 py-2 text-sm font-medium">
                   {obstacle.name}
                   <span className="ms-2 text-xs font-normal text-muted">
@@ -154,7 +154,7 @@ function NewObstacleForm({
 
   return (
     <form onSubmit={submit} noValidate aria-label="New obstacle"
-      className="space-y-2 rounded-md border border-accent bg-sheet p-3">
+      className="space-y-2 rounded-xs border border-accent bg-sheet p-3">
       <SelectField label="Type" value={kind} options={KINDS} onChange={setKind} />
       <div className="grid grid-cols-2 gap-1.5">
         {field("width", "Width")}

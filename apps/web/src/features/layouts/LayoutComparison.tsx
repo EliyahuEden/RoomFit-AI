@@ -71,7 +71,7 @@ export function LayoutComparison({ result, unit, busy, onPreview, onMore, onClos
       </div>
 
       {result.reasons.length > 0 && (
-        <ul className="mb-4 space-y-1 rounded-lg bg-caution-wash p-3 text-sm text-caution"
+        <ul className="mb-4 space-y-1 rounded-sm bg-caution-wash p-3 text-sm text-caution"
           data-testid="layout-reasons">
           {result.reasons.map((reason) => (
             <li key={reason}>{reason}</li>

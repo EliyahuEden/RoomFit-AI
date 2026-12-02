@@ -166,7 +166,7 @@ export function AssistantPanel(props: Props) {
       )}
 
       {run && (
-        <div className="rounded-md border border-line bg-sheet p-2.5 text-sm" aria-live="polite">
+        <div className="rounded-xs border border-line bg-sheet p-2.5 text-sm" aria-live="polite">
           {WORKING.has(run.status) && (
             <>
               <p className="font-medium">Working on it…</p>

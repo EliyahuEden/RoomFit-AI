@@ -19,11 +19,11 @@ export function AccountPage() {
     <div className="min-h-dvh">
       <AppHeader email={state.status === "signed-in" ? state.email : undefined} />
       <main className="mx-auto max-w-2xl px-5 py-10 sm:px-8">
-      <h1 className="font-display mb-8 text-4xl font-medium tracking-[-0.02em]">Account</h1>
+      <h1 className="display mb-8 text-4xl">Account</h1>
 
       {state.status === "loading" && <p className="text-muted">Loading…</p>}
       {state.status === "error" && (
-        <div role="alert" className="rounded-md bg-conflict-wash p-4 text-sm text-conflict">
+        <div role="alert" className="rounded-xs bg-conflict-wash p-4 text-sm text-conflict">
           <p>{state.message}</p>
           <button type="button" className="btn mt-3" onClick={retry}>
             Try again

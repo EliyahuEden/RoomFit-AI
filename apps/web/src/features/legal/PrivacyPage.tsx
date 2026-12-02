@@ -89,7 +89,7 @@ export function PrivacyPage() {
   return (
     <div className="min-h-dvh">
       <header className="mx-auto flex max-w-3xl items-center justify-between px-5 py-5 sm:px-8">
-        <Wordmark />
+        <Wordmark onPaper />
         <Link href="/" className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">
           Back to RoomFit
         </Link>
@@ -98,7 +98,7 @@ export function PrivacyPage() {
       <main className="mx-auto max-w-3xl px-5 pb-20 sm:px-8">
         {draft && (
           <div role="note" data-testid="privacy-draft"
-            className="mb-8 flex gap-2 rounded-lg bg-caution-wash p-4 text-sm text-caution">
+            className="mb-8 flex gap-2 rounded-sm bg-caution-wash p-4 text-sm text-caution">
             <span className="mt-0.5 shrink-0"><CautionIcon size={16} /></span>
             <p>
               <strong>Draft.</strong> The operator’s details are not filled in yet, and this text has
@@ -107,7 +107,7 @@ export function PrivacyPage() {
           </div>
         )}
 
-        <h1 className="font-display text-4xl font-medium tracking-[-0.02em]">Privacy</h1>
+        <h1 className="display text-4xl">Privacy</h1>
         <p className="mt-3 text-muted">
           In effect from <Fill value={OPERATOR.effectiveDate} what="date" />.
         </p>

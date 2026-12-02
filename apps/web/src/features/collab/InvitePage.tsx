@@ -52,7 +52,7 @@ export function InvitePage({ token }: { token: string }) {
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-6 p-6">
-      <Wordmark />
+      <Wordmark onPaper />
       {state.status === "signed-out" && (
         <SignInPrompt returnTo={`/invite/${token}`} notice={state.notice} />
       )}

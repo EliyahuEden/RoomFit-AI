@@ -7,11 +7,10 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { AppHeader } from "@/components/AppHeader";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { PlusIcon } from "@/components/icons";
-import { SignInPrompt } from "@/features/account/SignInPrompt";
 import { useSession } from "@/features/account/useSession";
 import { LandingPage } from "@/features/landing/LandingPage";
 import { STATES } from "@/features/landing/SampleRoom";
-import { api, messageOf, type ProjectCard } from "@/lib/api";
+import { api, messageOf, signInUrl, type ProjectCard } from "@/lib/api";
 import { LIMITS } from "@/lib/scene/types";
 
 import { RoomCard } from "./RoomCard";
@@ -45,23 +44,38 @@ export function HomePage() {
       status={
         <>
           {deleted && state.status === "signed-out" && (
-            <p role="status" className="mb-6 rounded-lg bg-valid-wash p-3 text-sm text-valid">
+            <p role="status" className="mb-6 rounded-sm bg-valid-wash p-3 text-sm text-valid">
               Your account and rooms were deleted.
             </p>
           )}
           {state.status === "loading" && <p className="text-muted">Loading…</p>}
           {state.status === "error" && (
-            <div role="alert" className="rounded-lg bg-conflict-wash p-4 text-sm text-conflict">
+            <div role="alert" className="rounded-sm bg-conflict-wash p-4 text-sm text-conflict">
               <p>{state.message}</p>
               <button type="button" className="btn mt-3" onClick={retry}>
                 Try again
               </button>
             </div>
           )}
-          {state.status === "signed-out" && <SignInPrompt returnTo="/" notice={state.notice} />}
+          {state.status === "signed-out" && <StartRoom notice={state.notice} />}
         </>
       }
     />
+  );
+}
+
+/** The landing's one action: start a room. Signing in comes first, in the same click. */
+function StartRoom({ notice }: { notice: string | null }) {
+  return (
+    <div className="space-y-4">
+      {notice && (
+        <p role="alert" className="max-w-md rounded-sm bg-caution-wash p-3 text-sm text-caution">{notice}</p>
+      )}
+      <a href={signInUrl("/new")} className="btn btn-primary min-h-13 px-7 text-lg">Plan your room</a>
+      <p className="max-w-sm text-sm text-muted">
+        You sign in first. Your rooms are private to your account, and RoomFit never sees your password.
+      </p>
+    </div>
   );
 }
 
@@ -115,7 +129,7 @@ function Rooms() {
     <main className="mx-auto max-w-6xl px-5 py-10 sm:px-8">
       <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-4xl font-medium tracking-[-0.02em]">
+          <h1 className="display text-4xl">
             {archived ? "Archived rooms" : "Your rooms"}
           </h1>
           {projects !== null && count > 0 && (
@@ -125,7 +139,7 @@ function Rooms() {
           )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-md bg-wash p-0.5" role="group" aria-label="Show">
+          <div className="inline-flex rounded-xs bg-wash p-0.5" role="group" aria-label="Show">
             {[false, true].map((value) => (
               <button key={String(value)} type="button" className="segment" aria-pressed={archived === value}
                 onClick={() => {
@@ -150,7 +164,7 @@ function Rooms() {
       </div>
 
       {failure && (
-        <div role="alert" className="mb-6 rounded-lg bg-conflict-wash p-4 text-sm text-conflict">
+        <div role="alert" className="mb-6 rounded-sm bg-conflict-wash p-4 text-sm text-conflict">
           <p>{failure}</p>
           <button type="button" className="btn mt-3" onClick={() => setAttempt((n) => n + 1)}>
             Try again

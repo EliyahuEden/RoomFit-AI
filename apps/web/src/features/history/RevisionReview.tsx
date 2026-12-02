@@ -35,7 +35,7 @@ export function RevisionReview({ detail, busy, failure, blocked, onRestore, onCl
       </div>
       <StatusBadge tone={summary.tone}>{summary.text}</StatusBadge>
       {failure && (
-        <p role="alert" className="rounded-lg bg-conflict-wash p-3 text-sm text-conflict">
+        <p role="alert" className="rounded-sm bg-conflict-wash p-3 text-sm text-conflict">
           {failure}
         </p>
       )}

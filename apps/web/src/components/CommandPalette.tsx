@@ -65,7 +65,7 @@ export function CommandPalette({
         // A click on the backdrop (the dialog itself, outside the panel) closes it.
         if (event.target === dialog.current) onClose();
       }}
-      className="mx-auto mt-[12vh] w-[min(34rem,calc(100vw-2rem))] rounded-xl border border-line bg-sheet p-0 text-ink shadow-float backdrop:bg-ink/30">
+      className="mx-auto mt-[12vh] w-[min(34rem,calc(100vw-2rem))] rounded-sm border border-line bg-sheet p-0 text-ink shadow-float backdrop:bg-ink/30">
       {open && (
         <div>
           <div className="flex items-center gap-2 border-b border-line px-3">
@@ -97,7 +97,7 @@ export function CommandPalette({
                 aria-selected={index === current}
                 onMouseEnter={() => setActive(index)}
                 onClick={() => run(command)}
-                className="flex cursor-pointer items-center justify-between gap-3 rounded-md px-2.5 py-2 text-sm aria-selected:bg-wash">
+                className="flex cursor-pointer items-center justify-between gap-3 rounded-xs px-2.5 py-2 text-sm aria-selected:bg-wash">
                 <span>
                   {command.label}
                   <span className="ms-2 text-xs text-muted">{command.group}</span>

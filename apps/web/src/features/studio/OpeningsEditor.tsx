@@ -57,7 +57,7 @@ export function OpeningsEditor({ room, unit, onChange }: Props) {
       <ul className="space-y-2">
         {room.openings.map((opening) => (
           <li key={opening.id}>
-            <details className="rounded-md border border-line bg-sheet">
+            <details className="rounded-xs border border-line bg-sheet">
               <summary className="cursor-pointer px-3 py-2 text-sm font-medium">
                 {opening.name}
                 <span className="ms-2 text-xs font-normal text-muted">
@@ -304,7 +304,7 @@ function NewOpeningForm({
 
   return (
     <form onSubmit={submit} noValidate aria-label={`New ${kind}`}
-      className="space-y-2 rounded-md border border-accent bg-sheet p-3">
+      className="space-y-2 rounded-xs border border-accent bg-sheet p-3">
       <SelectField label="Wall" value={String(wallIndex)} options={wallOptions(walls, unit)}
         onChange={(value) => setWallIndex(Number(value))} />
       <div className="grid grid-cols-2 gap-1.5">

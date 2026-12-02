@@ -21,7 +21,7 @@ export function OpeningToolbar({ opening, room, unit, typical, onChange, onRemov
   const door = opening.kind === "door" ? opening : null;
   return (
     <div role="toolbar" aria-label={`${opening.name} on the plan`} data-testid="opening-toolbar"
-      className="absolute bottom-14 left-1/2 z-10 w-[min(36rem,calc(100%-1.5rem))] -translate-x-1/2 space-y-2 rounded-xl border border-line bg-sheet p-3 shadow-float">
+      className="absolute bottom-14 left-1/2 z-10 w-[min(36rem,calc(100%-1.5rem))] -translate-x-1/2 space-y-2 rounded-sm border border-line bg-sheet p-3 shadow-float">
       <div className="flex flex-wrap items-center gap-2">
         <p className="me-auto text-sm font-semibold">
           {opening.name}

@@ -26,7 +26,7 @@ export function AccessEditor({ access, unit, onChange }: Props) {
       {access.map((requirement, index) => {
         const preset = presetFor(requirement.faces);
         return (
-          <div key={index} className="rounded-md border border-line bg-sheet p-2">
+          <div key={index} className="rounded-xs border border-line bg-sheet p-2">
             <div className="grid grid-cols-[1fr_6rem] gap-1.5">
               <SelectField
                 label={`Side ${index + 1}`}

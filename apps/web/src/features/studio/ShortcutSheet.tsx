@@ -56,7 +56,7 @@ export function ShortcutSheet({ open, onClose }: { open: boolean; onClose: () =>
 
   return (
     <dialog ref={ref} onClose={onClose} aria-labelledby="shortcuts-title"
-      className="m-auto w-[min(40rem,calc(100%-2rem))] rounded-2xl border border-line bg-sheet p-0 text-ink shadow-float backdrop:bg-ink/30"
+      className="m-auto w-[min(40rem,calc(100%-2rem))] rounded-sm border border-line bg-sheet p-0 text-ink shadow-float backdrop:bg-ink/30"
       onClick={(event) => {
         if (event.target === ref.current) onClose();
       }}>

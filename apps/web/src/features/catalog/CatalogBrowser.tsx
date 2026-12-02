@@ -154,7 +154,7 @@ export function CatalogBrowser({ unit, full, onAdd }: Props) {
       </p>
 
       {results.length === 0 ? (
-        <div className="rounded-lg bg-wash p-3 text-xs text-muted">
+        <div className="rounded-sm bg-wash p-3 text-xs text-muted">
           <p>
             {filter.category === "favourites" && favourites.favourites.length === 0
               ? "No favourites yet. Open a piece and mark it with the star to find it here."
@@ -208,9 +208,9 @@ function FamilyCard({
       onClick={onOpen}
       data-testid="catalog-family"
       data-family={family.id}
-      className="group flex h-full w-full cursor-pointer flex-col rounded-lg border border-line bg-sheet p-1.5 text-start transition-colors duration-150 hover:border-muted"
+      className="group flex h-full w-full cursor-pointer flex-col rounded-sm border border-line bg-sheet p-1.5 text-start transition-colors duration-150 hover:border-muted"
     >
-      <span className="relative block aspect-[4/3] rounded-md bg-wash/70">
+      <span className="relative block aspect-[4/3] rounded-xs bg-wash/70">
         <FurnitureThumbnail
           kind={family.kind}
           shape={family.shape}
@@ -270,7 +270,7 @@ function FamilyDetail({
       <button type="button" className="btn btn-quiet -ms-2 !px-2" onClick={onBack}>
         <ArrowLeftIcon size={14} /> All furniture
       </button>
-      <div className="relative aspect-[4/3] rounded-lg bg-wash/70">
+      <div className="relative aspect-[4/3] rounded-sm bg-wash/70">
         <FurnitureThumbnail
           kind={family.kind}
           shape={family.shape}
@@ -303,7 +303,7 @@ function FamilyDetail({
           {family.variants.map((option) => (
             <label
               key={option.id}
-              className="flex cursor-pointer items-center gap-2 rounded-md border border-line px-2.5 py-1.5 text-sm has-checked:border-ink has-checked:bg-wash"
+              className="flex cursor-pointer items-center gap-2 rounded-xs border border-line px-2.5 py-1.5 text-sm has-checked:border-ink has-checked:bg-wash"
             >
               <input
                 type="radio"

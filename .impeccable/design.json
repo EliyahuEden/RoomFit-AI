@@ -1,0 +1,646 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-02T17:54:21.860Z",
+  "title": "Design System: RoomFit AI",
+  "extensions": {
+    "colorMeta": {
+      "paper": {
+        "role": "neutral",
+        "displayName": "Warm Ivory",
+        "canonical": "oklch(95.9% 0.011 84.6)",
+        "tonalRamp": [
+          "#0c0b0a",
+          "#282623",
+          "#48453e",
+          "#69665f",
+          "#8c8981",
+          "#b1aea7",
+          "#d2d1cd",
+          "#efeeec"
+        ]
+      },
+      "sheet": {
+        "role": "neutral",
+        "displayName": "Sheet",
+        "canonical": "oklch(98.5% 0.007 88.6)",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#272624",
+          "#464541",
+          "#686662",
+          "#8b8984",
+          "#afaeaa",
+          "#d2d1cf",
+          "#efeeed"
+        ]
+      },
+      "wash": {
+        "role": "neutral",
+        "displayName": "Wash",
+        "canonical": "oklch(92.4% 0.017 79.3)",
+        "tonalRamp": [
+          "#0c0b09",
+          "#292621",
+          "#4a443c",
+          "#6b655c",
+          "#8f887e",
+          "#b3ada4",
+          "#d4d0cb",
+          "#f0eeeb"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Sandstone",
+        "canonical": "oklch(85.1% 0.027 74.7)",
+        "tonalRamp": [
+          "#0d0b08",
+          "#2b251e",
+          "#4e4335",
+          "#706455",
+          "#938777",
+          "#b7ac9e",
+          "#d6d0c8",
+          "#f1eeea"
+        ]
+      },
+      "ink": {
+        "role": "primary",
+        "displayName": "Charcoal Mat-Edge",
+        "canonical": "oklch(32.3% 0.009 159.6)",
+        "tonalRamp": [
+          "#0a0b0b",
+          "#242726",
+          "#414643",
+          "#626864",
+          "#858b87",
+          "#aaafac",
+          "#cfd2d0",
+          "#edefee"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted",
+        "canonical": "oklch(49.1% 0.011 134.9)",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#252724",
+          "#434641",
+          "#636761",
+          "#868b84",
+          "#abafaa",
+          "#cfd2ce",
+          "#eeefed"
+        ]
+      },
+      "accent": {
+        "role": "primary",
+        "displayName": "Olive Ink",
+        "canonical": "oklch(48.0% 0.043 131.7)",
+        "tonalRamp": [
+          "#0a0c08",
+          "#22291d",
+          "#3d4a33",
+          "#5d6b52",
+          "#808f74",
+          "#a6b39c",
+          "#ccd4c7",
+          "#ecf0e9"
+        ]
+      },
+      "accent-wash": {
+        "role": "tertiary",
+        "displayName": "Olive Wash",
+        "canonical": "oklch(93.1% 0.015 123.1)",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#262723",
+          "#43463e",
+          "#64685e",
+          "#878b81",
+          "#acafa7",
+          "#d0d2cd",
+          "#eeefec"
+        ]
+      },
+      "olive": {
+        "role": "tertiary",
+        "displayName": "Olive Seam",
+        "canonical": "oklch(61.8% 0.043 130.0)",
+        "tonalRamp": [
+          "#0a0c08",
+          "#22291c",
+          "#3e4a32",
+          "#5e6b51",
+          "#818f74",
+          "#a7b39b",
+          "#cdd4c6",
+          "#ecf0e9"
+        ]
+      },
+      "wood": {
+        "role": "secondary",
+        "displayName": "Pale Wood",
+        "canonical": "oklch(61.3% 0.069 65.9)",
+        "tonalRamp": [
+          "#100a04",
+          "#332211",
+          "#5d3d1a",
+          "#815e3a",
+          "#a6815c",
+          "#c8a788",
+          "#e0cdbb",
+          "#f7ece3"
+        ]
+      },
+      "wood-ink": {
+        "role": "secondary",
+        "displayName": "Wood Ink",
+        "canonical": "oklch(49.3% 0.063 65.5)",
+        "tonalRamp": [
+          "#100a05",
+          "#322313",
+          "#5b3e20",
+          "#7f5f3f",
+          "#a48261",
+          "#c6a88c",
+          "#dfcebd",
+          "#f6ede4"
+        ]
+      },
+      "wood-wash": {
+        "role": "secondary",
+        "displayName": "Wood Wash",
+        "canonical": "oklch(92.6% 0.021 74.7)",
+        "tonalRamp": [
+          "#0c0b09",
+          "#2a2620",
+          "#4b4439",
+          "#6d6559",
+          "#91887c",
+          "#b5ada2",
+          "#d5d0ca",
+          "#f0eeeb"
+        ]
+      },
+      "band": {
+        "role": "primary",
+        "displayName": "Charcoal Band",
+        "canonical": "oklch(32.3% 0.009 159.6)",
+        "tonalRamp": [
+          "#0a0b0b",
+          "#242726",
+          "#414643",
+          "#626864",
+          "#858b87",
+          "#aaafac",
+          "#cfd2d0",
+          "#edefee"
+        ]
+      },
+      "band-text": {
+        "role": "neutral",
+        "displayName": "Band Ivory",
+        "canonical": "oklch(95.9% 0.011 84.6)",
+        "tonalRamp": [
+          "#0c0b0a",
+          "#282623",
+          "#48453e",
+          "#69665f",
+          "#8c8981",
+          "#b1aea7",
+          "#d2d1cd",
+          "#efeeec"
+        ]
+      },
+      "band-muted": {
+        "role": "neutral",
+        "displayName": "Band Muted",
+        "canonical": "oklch(81.4% 0.021 81.8)",
+        "tonalRamp": [
+          "#0c0b09",
+          "#292620",
+          "#4b4439",
+          "#6c6559",
+          "#90887b",
+          "#b4ada2",
+          "#d4d0ca",
+          "#f0eeea"
+        ]
+      },
+      "straw": {
+        "role": "neutral",
+        "displayName": "Straw Field",
+        "canonical": "oklch(85.1% 0.027 74.7)",
+        "tonalRamp": [
+          "#0d0b08",
+          "#2b251e",
+          "#4e4335",
+          "#706455",
+          "#938777",
+          "#b7ac9e",
+          "#d6d0c8",
+          "#f1eeea"
+        ]
+      },
+      "straw-light": {
+        "role": "neutral",
+        "displayName": "Light Straw",
+        "canonical": "oklch(89.8% 0.023 78.2)",
+        "tonalRamp": [
+          "#0c0b09",
+          "#2a261f",
+          "#4c4438",
+          "#6d6558",
+          "#91887a",
+          "#b5ada1",
+          "#d5d0c9",
+          "#f1eeea"
+        ]
+      },
+      "seam": {
+        "role": "tertiary",
+        "displayName": "Olive Seam",
+        "canonical": "oklch(61.8% 0.043 130.0)",
+        "tonalRamp": [
+          "#0a0c08",
+          "#22291c",
+          "#3e4a32",
+          "#5e6b51",
+          "#818f74",
+          "#a7b39b",
+          "#cdd4c6",
+          "#ecf0e9"
+        ]
+      },
+      "conflict": {
+        "role": "status",
+        "displayName": "Conflict",
+        "canonical": "oklch(48.9% 0.148 33.6)",
+        "tonalRamp": [
+          "#180503",
+          "#471107",
+          "#801800",
+          "#aa3d26",
+          "#d3624a",
+          "#f1907a",
+          "#fbc1b4",
+          "#ffe9e4"
+        ]
+      },
+      "conflict-wash": {
+        "role": "status",
+        "displayName": "Conflict Wash",
+        "canonical": "oklch(92.9% 0.023 41.4)",
+        "tonalRamp": [
+          "#0d0a09",
+          "#2c2422",
+          "#50413c",
+          "#72625c",
+          "#96857f",
+          "#b9aaa5",
+          "#d8cfcc",
+          "#f2edeb"
+        ]
+      },
+      "conflict-3d": {
+        "role": "status",
+        "displayName": "Conflict in 3D",
+        "canonical": "oklch(58.6% 0.149 34.9)",
+        "tonalRamp": [
+          "#180502",
+          "#471205",
+          "#7d1d01",
+          "#aa3d22",
+          "#d36347",
+          "#f19078",
+          "#fbc1b3",
+          "#ffe9e3"
+        ]
+      },
+      "caution": {
+        "role": "status",
+        "displayName": "Caution",
+        "canonical": "oklch(50.8% 0.108 73.3)",
+        "tonalRamp": [
+          "#120901",
+          "#372100",
+          "#5f3d01",
+          "#8b5b01",
+          "#b07e36",
+          "#d1a56c",
+          "#e6cdad",
+          "#faecdb"
+        ]
+      },
+      "caution-wash": {
+        "role": "status",
+        "displayName": "Caution Wash",
+        "canonical": "oklch(94.0% 0.033 85.5)",
+        "tonalRamp": [
+          "#0d0b07",
+          "#2b261c",
+          "#4d4432",
+          "#6f6551",
+          "#928873",
+          "#b6ad9b",
+          "#d5d0c6",
+          "#f1eee8"
+        ]
+      },
+      "valid": {
+        "role": "status",
+        "displayName": "Valid",
+        "canonical": "oklch(47.6% 0.089 153.9)",
+        "tonalRamp": [
+          "#040e07",
+          "#0f2d1b",
+          "#15522f",
+          "#38754e",
+          "#5c9970",
+          "#89bc99",
+          "#bdd9c5",
+          "#e4f3e8"
+        ]
+      },
+      "valid-wash": {
+        "role": "status",
+        "displayName": "Valid Wash",
+        "canonical": "oklch(93.7% 0.018 155.8)",
+        "tonalRamp": [
+          "#0a0c0a",
+          "#232824",
+          "#3e4841",
+          "#5e6962",
+          "#818d84",
+          "#a7b1aa",
+          "#cdd3cf",
+          "#ecefed"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The page headline only. 2.5rem rising to 3.4rem (sm), 2.9rem (lg), 3.3rem (xl); balanced wrap."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Section titles (1.875rem to 2.75rem; 3rem in the closing band) and the large wood step numerals."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Step and card headings."
+      },
+      "body-lead": {
+        "displayName": "Body Lead",
+        "purpose": "The paragraph under the headline, muted, max 34rem."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Prose, max 65ch, pretty wrap."
+      },
+      "section-title": {
+        "displayName": "Section title",
+        "purpose": "A panel section's own heading; never a label above one."
+      },
+      "control": {
+        "displayName": "Control",
+        "purpose": "Buttons, fields, navigation."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Field labels and dimension terms, muted; segments use it at 600."
+      },
+      "wordmark": {
+        "displayName": "Wordmark",
+        "purpose": "The RoomFit mark beside its module glyph."
+      }
+    },
+    "shadows": [
+      {
+        "name": "float",
+        "value": "0 8px 24px -12px rgb(48 53 50 / 0.28), 0 2px 6px -2px rgb(48 53 50 / 0.12)",
+        "purpose": "Floating layers only: dialogs, command palette, popovers, plan toolbars and notices, room card on hover."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-slide",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Exponential ease-out for everything that slides along a track. Nothing pops or bounces."
+      },
+      {
+        "name": "track-panel",
+        "value": "transform 600ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "The arrangement track's charcoal panel sliding like a screen."
+      },
+      {
+        "name": "sample-item",
+        "value": "transform 750ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Furniture gliding between arrangements on the sample plan."
+      },
+      {
+        "name": "track-label",
+        "value": "color 300ms",
+        "purpose": "The pressed track label turning ivory as the panel arrives."
+      },
+      {
+        "name": "state-colour",
+        "value": "150ms",
+        "purpose": "Colour and border changes on buttons, fields, segments and nav links."
+      },
+      {
+        "name": "card-lift",
+        "value": "box-shadow 200ms",
+        "purpose": "A room card taking the float shadow on hover."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "0.01ms",
+        "purpose": "All animation and transition durations under prefers-reduced-motion: reduce or :root[data-motion=\"reduce\"]; track and furniture move instantly."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "xl",
+        "value": "1280px"
+      }
+    ],
+    "materials3d": {
+      "toneMapping": "NeutralToneMapping, exposure 0.92",
+      "environment": "RoomEnvironment",
+      "background": "#ebe6db",
+      "hemisphereLight": "#fff9ef over #b8a990, 0.55",
+      "sun": "#fff0dc directional",
+      "textures": [
+        "straw mats 1800 x 900 mm, olive-bound long edges, running rows (1.8 m tile)",
+        "oak floorboards 180 mm (0.72 m tile)",
+        "plaster bump",
+        "wood grain",
+        "fabric weave"
+      ],
+      "highlight": "olive ink emissive on hover (0.1) and selection (0.25)",
+      "walk": "Walk mode at eye height; cannot pass walls"
+    }
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one main action on a pane: charcoal, turning olive ink on hover.",
+      "html": "<button class=\"ds-btn ds-btn-primary\">New room</button>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 12px; border: 1px solid var(--color-line, #d9ccbb); border-radius: 2px; background: var(--color-sheet, #fcfaf5); color: var(--color-ink, #303532); font-family: var(--font-ui), ui-sans-serif, system-ui, sans-serif; font-size: 14px; font-weight: 500; cursor: pointer; transition: background-color 150ms, border-color 150ms, color 150ms; } .ds-btn-primary { background: var(--color-ink, #303532); border-color: var(--color-ink, #303532); color: var(--color-sheet, #fcfaf5); } .ds-btn-primary:hover, .ds-btn-primary:active { background: var(--color-accent, #55634a); border-color: var(--color-accent, #55634a); } .ds-btn-primary:focus-visible { outline: 2px solid var(--color-accent, #55634a); outline-offset: 2px; }"
+    },
+    {
+      "name": "Button",
+      "kind": "button",
+      "refersTo": "button",
+      "description": "Default secondary action: sheet ground, sandstone border.",
+      "html": "<button class=\"ds-btn\">Undo</button>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 12px; border: 1px solid var(--color-line, #d9ccbb); border-radius: 2px; background: var(--color-sheet, #fcfaf5); color: var(--color-ink, #303532); font-family: var(--font-ui), ui-sans-serif, system-ui, sans-serif; font-size: 14px; font-weight: 500; cursor: pointer; transition: background-color 150ms, border-color 150ms, color 150ms; } .ds-btn:hover { background: var(--color-wash, #ece5da); border-color: var(--color-muted, #5e625c); } .ds-btn:active { background: rgb(217 204 187 / 0.6); } .ds-btn:focus-visible { outline: 2px solid var(--color-accent, #55634a); outline-offset: 2px; }"
+    },
+    {
+      "name": "Band Button",
+      "kind": "button",
+      "refersTo": "button-band",
+      "description": "An action on the charcoal band, such as Sign in.",
+      "html": "<div class=\"ds-band-demo\"><button class=\"ds-btn ds-btn-band\">Sign in</button></div>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 12px; border: 1px solid var(--color-line, #d9ccbb); border-radius: 2px; background: var(--color-sheet, #fcfaf5); color: var(--color-ink, #303532); font-family: var(--font-ui), ui-sans-serif, system-ui, sans-serif; font-size: 14px; font-weight: 500; cursor: pointer; transition: background-color 150ms, border-color 150ms, color 150ms; } .ds-band-demo { background: var(--color-band, #303532); padding: 14px 20px; } .ds-btn-band { background: transparent; border-color: rgb(245 241 233 / 0.4); color: var(--color-band-text, #f5f1e9); } .ds-btn-band:hover { border-color: var(--color-band-text, #f5f1e9); background: rgb(245 241 233 / 0.1); } .ds-btn-band:active { background: rgb(245 241 233 / 0.15); } .ds-btn-band:focus-visible { outline: 2px solid var(--color-band-text, #f5f1e9); outline-offset: 2px; }"
+    },
+    {
+      "name": "Paper Button",
+      "kind": "button",
+      "refersTo": "button-paper",
+      "description": "The closing call to action: ivory on the charcoal band, turning straw on hover.",
+      "html": "<div class=\"ds-band-demo\"><button class=\"ds-btn ds-btn-paper\">Plan your room</button></div>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 12px; border: 1px solid var(--color-line, #d9ccbb); border-radius: 2px; background: var(--color-sheet, #fcfaf5); color: var(--color-ink, #303532); font-family: var(--font-ui), ui-sans-serif, system-ui, sans-serif; font-size: 14px; font-weight: 500; cursor: pointer; transition: background-color 150ms, border-color 150ms, color 150ms; } .ds-band-demo { background: var(--color-band, #303532); padding: 20px; } .ds-btn-paper { min-height: 48px; padding: 0 24px; font-size: 16px; background: var(--color-band-text, #f5f1e9); border-color: var(--color-band-text, #f5f1e9); color: var(--color-ink, #303532); } .ds-btn-paper:hover { background: var(--color-straw, #d9ccbb); border-color: var(--color-straw, #d9ccbb); } .ds-btn-paper:focus-visible { outline: 2px solid var(--color-band-text, #f5f1e9); outline-offset: 2px; }"
+    },
+    {
+      "name": "Field",
+      "kind": "input",
+      "refersTo": "field",
+      "description": "Text and number input with a muted label above.",
+      "html": "<label class=\"ds-field-wrap\"><span class=\"ds-label\">Width</span><input class=\"ds-field\" value=\"360 cm\"></label>",
+      "css": ".ds-field-wrap { display: block; width: 220px; } .ds-label { display: block; margin-bottom: 4px; font-family: var(--font-ui), ui-sans-serif, system-ui, sans-serif; font-size: 12px; font-weight: 500; color: var(--color-muted, #5e625c); } .ds-field { width: 100%; min-height: 36px; padding: 0 10px; border: 1px solid var(--color-line, #d9ccbb); border-radius: 2px; background: var(--color-sheet, #fcfaf5); color: var(--color-ink, #303532); font-family: var(--font-ui), ui-sans-serif, system-ui, sans-serif; font-size: 14px; font-variant-numeric: tabular-nums; transition: border-color 150ms; } .ds-field:hover { border-color: var(--color-muted, #5e625c); } .ds-field[aria-invalid=\"true\"] { border-color: var(--color-conflict, #a3361f); } .ds-field:focus-visible { outline: 2px solid var(--color-accent, #55634a); outline-offset: 2px; }"
+    },
+    {
+      "name": "Band Header",
+      "kind": "nav",
+      "refersTo": "band",
+      "description": "The charcoal identity rail with the wordmark and navigation.",
+      "html": "<header class=\"ds-band\"><a class=\"ds-wordmark\" href=\"#\"><svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" aria-hidden=\"true\"><g stroke=\"#f5f1e9\" stroke-width=\"1.4\" stroke-linejoin=\"miter\"><rect x=\"2\" y=\"2\" width=\"13.33\" height=\"6.67\" fill=\"#d9ccbb\"/><rect x=\"15.33\" y=\"2\" width=\"6.67\" height=\"13.33\" fill=\"#d9ccbb\"/><rect x=\"8.67\" y=\"15.33\" width=\"13.33\" height=\"6.67\" fill=\"#d9ccbb\"/><rect x=\"2\" y=\"8.67\" width=\"6.67\" height=\"13.33\" fill=\"#d9ccbb\"/><rect x=\"8.67\" y=\"8.67\" width=\"6.66\" height=\"6.66\" fill=\"#a17c57\"/></g></svg>RoomFit</a><nav class=\"ds-nav\"><a href=\"#\" aria-current=\"page\">Rooms</a><a href=\"#\">Account</a></nav></header>",
+      "css": ".ds-band { display: flex; align-items: center; gap: 24px; padding: 12px 20px; background: var(--color-band, #303532); color: var(--color-band-text, #f5f1e9); } .ds-wordmark { display: inline-flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; font-family: var(--font-archivo), ui-sans-serif, system-ui, sans-serif; font-variation-settings: \"wdth\" 125; font-weight: 600; font-size: 15px; letter-spacing: -0.01em; } .ds-nav { display: flex; gap: 4px; } .ds-nav a { padding: 6px 10px; border-radius: 2px; font-family: var(--font-ui), ui-sans-serif, system-ui, sans-serif; font-size: 14px; color: var(--color-band-muted, #c9c1b3); text-decoration: none; transition: color 150ms; } .ds-nav a:hover { color: var(--color-band-text, #f5f1e9); } .ds-nav a[aria-current=\"page\"] { background: rgb(245 241 233 / 0.12); color: var(--color-band-text, #f5f1e9); } .ds-nav a:focus-visible, .ds-wordmark:focus-visible { outline: 2px solid var(--color-band-text, #f5f1e9); outline-offset: 2px; }"
+    },
+    {
+      "name": "Status Badge",
+      "kind": "chip",
+      "refersTo": "status-badge-conflict",
+      "description": "The only pill: a check result, always led by its icon.",
+      "html": "<span class=\"ds-badge ds-badge-conflict\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"><circle cx=\"8\" cy=\"8\" r=\"6.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"/><path d=\"M5.5 5.5l5 5M10.5 5.5l-5 5\" stroke=\"currentColor\" stroke-width=\"1.5\"/></svg>2 conflicts</span> <span class=\"ds-badge ds-badge-ok\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"><path d=\"M3 8.5l3 3 7-7\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\"/></svg>Passed all checks</span>",
+      "css": ".ds-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 9999px; font-family: var(--font-ui), ui-sans-serif, system-ui, sans-serif; font-size: 12px; font-weight: 600; } .ds-badge-conflict { background: var(--color-conflict-wash, #f6e3dc); color: var(--color-conflict, #a3361f); } .ds-badge-ok { background: var(--color-valid-wash, #e1eee5); color: var(--color-valid, #2e6b45); }"
+    },
+    {
+      "name": "Surface Card",
+      "kind": "card",
+      "refersTo": "surface",
+      "description": "Resting panel or card: sheet, sandstone border, 4px corners; floats only on hover.",
+      "html": "<article class=\"ds-surface\"><h3 class=\"ds-section-title\">Bedroom</h3><p class=\"ds-muted\">360 x 320 cm, 4 pieces</p></article>",
+      "css": ".ds-surface { width: 240px; padding: 16px; border: 1px solid var(--color-line, #d9ccbb); border-radius: 4px; background: var(--color-sheet, #fcfaf5); transition: box-shadow 200ms; } .ds-surface:hover { box-shadow: 0 8px 24px -12px rgb(48 53 50 / 0.28), 0 2px 6px -2px rgb(48 53 50 / 0.12); } .ds-section-title { margin: 0; font-family: var(--font-ui), ui-sans-serif, system-ui, sans-serif; font-size: 14px; font-weight: 600; color: var(--color-ink, #303532); } .ds-muted { margin: 4px 0 0; font-family: var(--font-ui), ui-sans-serif, system-ui, sans-serif; font-size: 14px; color: var(--color-muted, #5e625c); }"
+    },
+    {
+      "name": "Segments",
+      "kind": "custom",
+      "refersTo": "segment",
+      "description": "Small toggle group; the pressed segment takes the charcoal band.",
+      "html": "<div class=\"ds-segments\" role=\"group\"><button class=\"ds-segment\" aria-pressed=\"true\">Plan</button><button class=\"ds-segment\" aria-pressed=\"false\">3D</button></div>",
+      "css": ".ds-segments { display: inline-flex; gap: 2px; } .ds-segment { min-height: 32px; padding: 0 10px; border: 0; border-radius: 2px; background: transparent; font-family: var(--font-ui), ui-sans-serif, system-ui, sans-serif; font-size: 12px; font-weight: 600; color: var(--color-muted, #5e625c); cursor: pointer; transition: color 150ms, background-color 150ms; } .ds-segment:hover { color: var(--color-ink, #303532); } .ds-segment[aria-pressed=\"true\"] { background: var(--color-band, #303532); color: var(--color-band-text, #f5f1e9); } .ds-segment:focus-visible { outline: 2px solid var(--color-accent, #55634a); outline-offset: 2px; }"
+    },
+    {
+      "name": "Arrangement Track",
+      "kind": "custom",
+      "refersTo": "arrangement-track",
+      "description": "Signature: a sliding-screen selector whose charcoal panel slides under the pressed option.",
+      "html": "<div class=\"ds-track\" role=\"group\" aria-label=\"Arrangement\"><span class=\"ds-track-panel\" aria-hidden=\"true\"></span><button aria-pressed=\"false\">As it is</button><button aria-pressed=\"true\">Option A</button><button aria-pressed=\"false\">Option B</button></div>",
+      "css": ".ds-track { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); width: 360px; border: 2px solid var(--color-band, #303532); background: var(--color-straw-light, #e6dccd); } .ds-track-panel { position: absolute; inset-block: 0; inset-inline-start: 0; width: 33.333%; background: var(--color-band, #303532); transform: translateX(100%); transition: transform 600ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-track:has(button:nth-of-type(1):hover) .ds-track-panel { transform: translateX(0); } .ds-track:has(button:nth-of-type(3):hover) .ds-track-panel { transform: translateX(200%); } .ds-track button { position: relative; min-height: 44px; border: 0; background: transparent; font-family: var(--font-ui), ui-sans-serif, system-ui, sans-serif; font-size: 14px; font-weight: 600; color: var(--color-ink, #303532); cursor: pointer; transition: color 300ms; } .ds-track button[aria-pressed=\"true\"] { color: var(--color-band-text, #f5f1e9); } .ds-track button:focus-visible { outline: 2px solid var(--color-accent, #55634a); outline-offset: 2px; } @media (prefers-reduced-motion: reduce) { .ds-track-panel { transition: none; } }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Tatami Module",
+    "overview": "A room is a count of modules. RoomFit is built the way a mat-sized house is planned: a 1:2 module lattice of ivory paper panes joined by fine pale-wood frame lines, sandstone straw floors with olive seams at every mat, and charcoal mat-edge bands as the identity rail that runs from the header through each section joint to the closing field. It is a proportion system, not a costume: grid, lattice, bands and mats, never motifs or themed decoration. The world was chosen in a direction roll (seed `0d20a9630474e09b`) and is bound to the owner's Stone & Wood palette.\n\nThe interface is calm, measured and dense where measurements live. Colour arrives as whole fields of the five brief colours, never as gradients or glass. The plan and the 3D view share one material language (straw mats, oak, plaster, wood grain, fabric weave) so a piece looks like itself in both. Absence is information: where a piece cannot stand, the plan leaves a hatched, tagged empty slot naming the measured reason instead of hiding the problem.\n\nMotion is a sliding screen. Panels and furniture slide along tracks with an exponential ease-out; nothing pops, scales in or bounces, and every slide becomes instant when reduced motion is asked for.",
+    "keyCharacteristics": [
+      "Five brief colours (ivory, sandstone, wood, charcoal, olive) laid as whole fields.",
+      "A mat module of 1800 x 900 mm (1:2) drawn on plans and in 3D in running rows, half a mat offset.",
+      "Charcoal bands as the portable identity rail: header, section joints, pressed controls, the closing field.",
+      "Wide Archivo display lettering for titles; Schibsted Grotesk for everything a person reads or operates.",
+      "Square-edged module corners; pills only for status badges.",
+      "Status colours reserved for status and always paired with an icon."
+    ],
+    "rules": [
+      {
+        "name": "The Five Fields Rule",
+        "body": "The interface and the world's fields use only the five brief colours and their derived tints and inks, as flat fields. No gradients, no glass, no off-palette accents.",
+        "section": "colors"
+      },
+      {
+        "name": "The Reserved Status Rule",
+        "body": "Conflict, caution and valid colours appear only to report a check result, and never without their icon (conflict, caution, check). Colour alone never carries status.",
+        "section": "colors"
+      },
+      {
+        "name": "The Real Finish Rule",
+        "body": "Catalogue finishes (a blue-grey chair, walnut, olive wool) are the user's real furniture colours and sit outside the five-colour discipline. On plans they are lifted toward plan paper until the ink label on them reads at 4.5:1.",
+        "section": "colors"
+      },
+      {
+        "name": "The Wide For Titles Rule",
+        "body": "Archivo is for page titles, marketing headings, numerals and the wordmark. Never for controls, data, tables or plan labels.",
+        "section": "typography"
+      },
+      {
+        "name": "The Aligned Figures Rule",
+        "body": "Tabular figures on plans, tables, inputs and outputs, where numbers line up. Not in prose, where this face would space its punctuation like digits.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat-At-Rest Rule",
+        "body": "Resting surfaces never cast shadows. The float shadow is earned by a layer that sits above the work.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do lay colour as whole fields of ivory, sandstone, wood, charcoal and olive.",
+      "Do carry the charcoal band as the identity rail: header, section joints (4px), pressed states, the closing field.",
+      "Do draw floors on the 1800 x 900 mm mat module in running rows, half a mat offset, with olive seams, on plans and in 3D alike.",
+      "Do show where a piece cannot stand as a hatched, tagged empty slot naming the measurement.",
+      "Do pair every status colour with its icon, and tint a conflicted piece in 3D (#c4553a) so a problem is never hidden.",
+      "Do slide things along tracks with `cubic-bezier(0.16, 1, 0.3, 1)` and make the slide instant under reduced motion.",
+      "Do keep corners at 2px for controls and 4px for cards.",
+      "Do set titles in Archivo at width 125, 600 weight, -0.02em; set everything operable in Schibsted Grotesk."
+    ],
+    "donts": [
+      "Don't use gradients, glass or blur effects; the world is flat paper, straw and wood.",
+      "Don't use status colours for decoration or emphasis, or show status by colour alone.",
+      "Don't pop, scale in or bounce anything.",
+      "Don't round controls or panels into pills; pills are for status badges.",
+      "Don't set controls, data, tables or plan labels in the wide display face.",
+      "Don't put a shadow on a resting panel.",
+      "Don't turn the mat module into decoration: no motifs, characters or themed ornament; it stays a proportion system.",
+      "Don't force catalogue finishes into the five-colour palette; they are the user's real colours."
+    ]
+  }
+}

@@ -78,7 +78,7 @@ export function OpeningPalette({
             disabled={disabled}
             data-testid={`palette-${value}`}
             aria-pressed={placing === value}
-            className="flex flex-col items-start gap-1 rounded-lg border border-line bg-paper p-2 text-start transition-colors hover:border-accent aria-pressed:border-accent aria-pressed:bg-accent-wash disabled:opacity-50"
+            className="flex flex-col items-start gap-1 rounded-sm border border-line bg-paper p-2 text-start transition-colors hover:border-accent aria-pressed:border-accent aria-pressed:bg-accent-wash disabled:opacity-50"
             onClick={() => onPlace(placing === value ? null : value)}
             onDragStart={(event) => {
               draggedTemplate.current = value;

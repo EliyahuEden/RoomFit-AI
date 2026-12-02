@@ -29,7 +29,7 @@ type Props = {
 export function StudioHeader(props: Props) {
   const { name, status, saveState, dirty } = props;
   return (
-    <header className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line bg-sheet px-4 py-2">
+    <header className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t-4 border-b border-t-band border-b-line bg-sheet px-4 py-2">
       <ApplyPreferences />
       <Link
         href="/"

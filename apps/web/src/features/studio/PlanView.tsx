@@ -838,7 +838,7 @@ export function PlanView(props: Props) {
         onClose={() => setSelectedOpening(null)}
       />
     )}
-    <div className="absolute bottom-3 left-3 flex items-center gap-0.5 rounded-lg border border-line bg-sheet p-0.5 shadow-float"
+    <div className="absolute bottom-3 left-3 flex items-center gap-0.5 rounded-sm border border-line bg-sheet p-0.5 shadow-float"
       role="group" aria-label="Plan zoom">
       <button type="button" className="btn btn-quiet btn-icon min-h-8" aria-label="Zoom out"
         disabled={camera === null} onClick={() => zoomBy(1 / ZOOM_STEP)}>

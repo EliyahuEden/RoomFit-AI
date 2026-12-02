@@ -60,7 +60,7 @@ test("the studio, 3D view, sharing and print run with nothing blocked", async ({
   const guest = await visitor.newPage();
   const guestBlocked = await watchViolations(guest);
   await guest.goto("/");
-  await guest.getByRole("button", { name: "See it in 3D" }).click();
+  // Wide screens show the sample room in 3D without asking.
   await expect(guest.getByRole("img", { name: /3D view of the room/ })).toBeVisible();
   await guest.goto(url);
   await expect(guest.getByTestId("sheet-item")).toHaveCount(1);

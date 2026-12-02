@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
-import { Fraunces, Instrument_Sans } from "next/font/google";
+import { Archivo, Schibsted_Grotesk } from "next/font/google";
 import { connection } from "next/server";
 
 import "./globals.css";
 
-const instrument = Instrument_Sans({ subsets: ["latin"], variable: "--font-instrument" });
-// The editorial serif is for page titles and marketing only.
-const fraunces = Fraunces({ subsets: ["latin"], variable: "--font-fraunces" });
+// Interface and body: a precise grotesk with clear figures for measurements.
+const ui = Schibsted_Grotesk({ subsets: ["latin"], variable: "--font-ui" });
+// Display: Archivo set wide, like the lettering on a measured plan. Titles only.
+const display = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--font-archivo" });
 
 export const metadata: Metadata = {
   title: "RoomFit AI",
@@ -17,7 +18,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   // Every page renders per request, so its scripts carry that request's CSP nonce (src/proxy.ts).
   await connection();
   return (
-    <html lang="en" dir="ltr" className={`${instrument.variable} ${fraunces.variable}`}>
+    <html lang="en" dir="ltr" className={`${ui.variable} ${display.variable}`}>
       <body className="font-sans antialiased">{children}</body>
     </html>
   );

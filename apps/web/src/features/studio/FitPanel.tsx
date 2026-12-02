@@ -52,7 +52,7 @@ export function FitPanel({ report, freshness, onRetry, onSelect }: Props) {
               <li key={`${issue.code}-${index}`}>
                 <button
                   type="button"
-                  className="flex w-full cursor-pointer gap-2.5 rounded-lg border border-line bg-sheet p-2.5 text-start text-sm transition-colors duration-150 hover:border-muted hover:bg-wash"
+                  className="flex w-full cursor-pointer gap-2.5 rounded-sm border border-line bg-sheet p-2.5 text-start text-sm transition-colors duration-150 hover:border-muted hover:bg-wash"
                   onClick={() => onSelect(issue)}
                 >
                   <span className={`mt-0.5 shrink-0 ${error ? "text-conflict" : "text-caution"}`}>

@@ -144,7 +144,7 @@ function PhotoTile({
   if (photo.status === "ready") {
     return (
       <button type="button" onClick={onOpen}
-        className="relative block aspect-square w-full overflow-hidden rounded-md bg-wash focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+        className="relative block aspect-square w-full overflow-hidden rounded-xs bg-wash focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
         {/* eslint-disable-next-line @next/next/no-img-element -- private, owner-checked API image */}
         <img src={photoUrl(projectId, photo.id, "thumbnail")} alt="Room photo, open larger"
           className="h-full w-full object-cover" />
@@ -158,14 +158,14 @@ function PhotoTile({
   }
   if (photo.status === "processing") {
     return (
-      <div className="flex aspect-square items-center justify-center rounded-md bg-wash p-1 text-center text-[11px] text-muted"
+      <div className="flex aspect-square items-center justify-center rounded-xs bg-wash p-1 text-center text-[11px] text-muted"
         role="status">
         Preparing…
       </div>
     );
   }
   return (
-    <div className="flex aspect-square flex-col justify-between rounded-md bg-conflict-wash p-1.5 text-[11px] text-conflict">
+    <div className="flex aspect-square flex-col justify-between rounded-xs bg-conflict-wash p-1.5 text-[11px] text-conflict">
       <span>{photo.failure ?? "Couldn’t be processed."}</span>
       <button type="button" className="self-end" onClick={onRemove}>
         <TrashIcon size={14} label="Remove this photo" />
@@ -195,7 +195,7 @@ function PhotoViewer({
 
   return (
     <dialog ref={ref} aria-label="Room photo" onClose={onClose}
-      className="m-auto max-h-[calc(100dvh-2rem)] w-[min(64rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-line bg-sheet p-0 text-ink shadow-float backdrop:bg-ink/50">
+      className="m-auto max-h-[calc(100dvh-2rem)] w-[min(64rem,calc(100vw-2rem))] overflow-hidden rounded-sm border border-line bg-sheet p-0 text-ink shadow-float backdrop:bg-ink/50">
       {photo && (
         <div className="flex flex-col">
           {/* eslint-disable-next-line @next/next/no-img-element -- private, owner-checked API image */}

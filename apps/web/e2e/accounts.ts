@@ -21,7 +21,7 @@ export async function completeProviderLogin(page: Page, email: string) {
 
 export async function signIn(page: Page, email: string, from = "/") {
   await page.goto(from);
-  await page.getByRole("link", { name: "Sign in" }).click();
+  await page.getByRole("link", { name: "Sign in" }).first().click();
   await completeProviderLogin(page, email);
 }
 

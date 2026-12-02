@@ -302,7 +302,7 @@ export function RoomBuilder({ scene: initial, unit, onDraft, onDone, onCancel }:
   return (
     <div className="flex h-full min-h-0 flex-col" data-testid="room-builder">
       <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2">
-        <div className="inline-flex rounded-md bg-wash p-0.5" role="group" aria-label="Wall tool">
+        <div className="inline-flex rounded-xs bg-wash p-0.5" role="group" aria-label="Wall tool">
           {([["edit", "Move walls"], ["niche", "Add niche"], ["draw", "Draw outline"]] as const).map(([value, label]) => (
             <button key={value} type="button" className="segment" aria-pressed={tool === value}
               disabled={value === "draw" && committed.room.openings.length > 0}
@@ -426,7 +426,7 @@ export function RoomBuilder({ scene: initial, unit, onDraft, onDone, onCancel }:
         </svg>
 
         {editingLength && (
-          <div className="absolute left-1/2 top-3 z-10 flex -translate-x-1/2 items-center gap-2 rounded-lg border border-line bg-sheet p-2 shadow-float">
+          <div className="absolute left-1/2 top-3 z-10 flex -translate-x-1/2 items-center gap-2 rounded-sm border border-line bg-sheet p-2 shadow-float">
             <label className="text-xs font-medium" htmlFor="wall-length">
               Wall {walls[editingLength.index]?.letter} length ({unit})
             </label>
@@ -448,15 +448,15 @@ export function RoomBuilder({ scene: initial, unit, onDraft, onDone, onCancel }:
 
         <div className="pointer-events-none absolute inset-x-3 bottom-3 space-y-1.5" aria-live="polite">
           {problems.length > 0 && (
-            <p className="pointer-events-auto rounded-md bg-conflict-wash px-3 py-2 text-sm text-conflict" data-testid="builder-problem">
+            <p className="pointer-events-auto rounded-xs bg-conflict-wash px-3 py-2 text-sm text-conflict" data-testid="builder-problem">
               {problems[0]}
             </p>
           )}
           {problems.length === 0 && hint && (
-            <p className="pointer-events-auto rounded-md bg-sheet px-3 py-2 text-sm shadow-float" data-testid="builder-notice">{hint}</p>
+            <p className="pointer-events-auto rounded-xs bg-sheet px-3 py-2 text-sm shadow-float" data-testid="builder-notice">{hint}</p>
           )}
           {status.outside.length > 0 && (
-            <p className="pointer-events-auto rounded-md bg-caution-wash px-3 py-2 text-sm text-caution" data-testid="builder-outside">
+            <p className="pointer-events-auto rounded-xs bg-caution-wash px-3 py-2 text-sm text-caution" data-testid="builder-outside">
               Outside the new walls: {status.outside.join(", ")}. Nothing is moved; the fit check will flag them.
             </p>
           )}

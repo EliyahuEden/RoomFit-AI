@@ -39,19 +39,19 @@ export function SharedRoomPage({ token }: { token: string }) {
 
   return (
     <div className="min-h-dvh">
-      <header className="no-print border-b border-line bg-sheet">
+      <header className="no-print band">
         <div className="mx-auto flex max-w-5xl items-center gap-3 px-5 py-3 sm:px-8">
           <Wordmark />
-          <span className="rounded-full bg-wash px-2.5 py-0.5 text-xs font-medium text-muted">
+          <span className="rounded-full bg-band-text/12 px-2.5 py-0.5 text-xs font-medium text-band-muted">
             Shared, read-only
           </span>
           {room && (
             <div className="ms-auto flex gap-1.5">
-              <button type="button" className="btn" aria-pressed={show3d}
+              <button type="button" className="btn btn-band" aria-pressed={show3d}
                 onClick={() => setShow3d((value) => !value)}>
                 {show3d ? "Hide 3D" : "View in 3D"}
               </button>
-              <button type="button" className="btn" onClick={() => window.print()}>
+              <button type="button" className="btn btn-band" onClick={() => window.print()}>
                 Print
               </button>
             </div>
@@ -61,7 +61,7 @@ export function SharedRoomPage({ token }: { token: string }) {
       <main className="mx-auto max-w-5xl px-5 py-8 sm:px-8">
         {failure && (
           <div className="mx-auto max-w-md space-y-4 py-16 text-center">
-            <h1 className="font-display text-3xl font-medium">Link not working</h1>
+            <h1 className="display text-3xl">Link not working</h1>
             <p className="text-muted">{failure}</p>
             <p className="text-sm text-muted">Ask the person who shared it for a new link.</p>
             <Link href="/" className="btn">About RoomFit</Link>

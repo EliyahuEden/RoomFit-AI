@@ -40,7 +40,7 @@ export function ConfirmDialog({
         event.preventDefault();
         onCancel();
       }}
-      className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-xl border border-line bg-sheet p-6 text-ink shadow-float backdrop:bg-ink/30"
+      className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-sm border border-line bg-sheet p-6 text-ink shadow-float backdrop:bg-ink/30"
     >
       <h2 id="confirm-title" className="text-lg font-semibold">
         {title}

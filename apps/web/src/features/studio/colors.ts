@@ -20,7 +20,7 @@ export const ACCENT_COLOR = "#55634a";
 export const EDGE_COLOR = "#303532";
 export const OBSTACLE_COLOR = "#9a958a";
 export const DOOR_COLOR = "#a17c57";
-export const WINDOW_COLOR = "#a9c3cf";
+export const WINDOW_COLOR = "#dfe2d6"; // pale daylight, olive-tinted: inside the palette
 
 export const PLAN_PAPER = "#fcfaf5";
 export const PLAN_LIFT = 0.55;

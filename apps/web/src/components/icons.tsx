@@ -49,6 +49,9 @@ export const PendingIcon = make(
   </>,
 );
 export const ArrowLeftIcon = make(<path d="M16 10H4M8.5 5.5L4 10l4.5 4.5" />);
+export const ArrowRightIcon = make(<path d="M4 10h12M11.5 5.5L16 10l-4.5 4.5" />);
+export const ArrowUpIcon = make(<path d="M10 16V4M5.5 8.5L10 4l4.5 4.5" />);
+export const ArrowDownIcon = make(<path d="M10 4v12M5.5 11.5L10 16l4.5-4.5" />);
 export const RotateLeftIcon = make(
   <>
     <path d="M4 5v4h4" />

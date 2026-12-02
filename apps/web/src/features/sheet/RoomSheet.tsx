@@ -44,7 +44,7 @@ export function RoomSheet({ name, revision, scene, report, note }: Props) {
     <article className="room-sheet space-y-6" aria-labelledby="sheet-title">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 id="sheet-title" className="font-display text-3xl font-medium tracking-[-0.02em]">
+          <h1 id="sheet-title" className="display text-3xl">
             {name}
           </h1>
           <p className="mt-1 text-sm text-muted">

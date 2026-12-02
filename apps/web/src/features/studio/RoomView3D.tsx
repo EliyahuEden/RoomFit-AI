@@ -4,30 +4,46 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Component, useEffect, useMemo, useRef, useState, type Dispatch, type MutableRefObject, type ReactNode } from "react";
 import {
   BoxGeometry,
-  CanvasTexture,
+  BufferGeometry,
   CylinderGeometry,
   DoubleSide,
   EdgesGeometry,
   LineBasicMaterial,
   MeshStandardMaterial,
+  NeutralToneMapping,
   Object3D,
   PerspectiveCamera,
-  RepeatWrapping,
+  PlaneGeometry,
+  PMREMGenerator,
   Shape,
-  SRGBColorSpace,
   Vector3,
   type DirectionalLight,
+  type Texture,
 } from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { TransformControls } from "three/examples/jsm/controls/TransformControls.js";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 
 import { finishOf, type Catalog } from "@/lib/catalog";
-import { roomBounds, walls } from "@/lib/scene/footprint";
+import { roomBounds, walls, type Corner } from "@/lib/scene/footprint";
 import { onWall, wallInfos } from "@/lib/scene/openings";
 import type { Action } from "@/lib/scene/store";
 import type { Item, Obstacle, Room, Scene } from "@/lib/scene/types";
 import { surfaceOf, type Surface } from "@/lib/three/materials";
-import { framingDistance, furnitureParts, itemTransform, MM, type Part } from "@/lib/three/model";
+import { framingDistance, furnitureParts, itemTransform, MM, type Part, type Tone } from "@/lib/three/model";
+import {
+  fabricWeave,
+  metreUVs,
+  oakFloor,
+  plasterBump,
+  strawMats,
+  strawMatsBump,
+  woodGrain,
+} from "@/lib/three/textures";
+import { step, walkable, walkStart, type Walkable } from "@/lib/three/walk";
+
+import { ArrowDownIcon, ArrowLeftIcon, ArrowRightIcon, ArrowUpIcon } from "@/components/icons";
 
 import { useCatalog } from "../catalog/useCatalog";
 import {
@@ -47,19 +63,31 @@ type Props = {
   onSelect: (id: string | null) => void;
   /** When given, the selected piece can be moved and turned with a gizmo. */
   dispatch?: Dispatch<Action>;
+  /** The floor finish: oak boards, or the landing page's straw mats. */
+  floor?: FloorFinish;
 };
+
+export type FloorFinish = "oak" | "mats";
 
 type GizmoMode = "translate" | "rotate";
 
-export type CameraPreset = "overview" | "above" | "eye";
+export type CameraPreset = "overview" | "above" | "eye" | "walk";
 
 const PRESETS: { value: CameraPreset; label: string }[] = [
   { value: "overview", label: "Overview" },
   { value: "above", label: "From above" },
   { value: "eye", label: "Eye level" },
+  { value: "walk", label: "Walk" },
 ];
 
-export default function RoomView3D({ scene, selectedId, conflictIds, onSelect, dispatch }: Props) {
+/** What the walker is asked to do: keys held, on-screen buttons held, single taps. */
+type WalkInput = {
+  keys: Set<string>;
+  pad: { forward: number; turn: number };
+  nudge: { forward: number; turn: number };
+};
+
+export default function RoomView3D({ scene, selectedId, conflictIds, onSelect, dispatch, floor = "oak" }: Props) {
   // Changing the key remounts the camera and controls at the chosen pose.
   const [camera, setCamera] = useState<{ preset: CameraPreset; n: number }>({
     preset: "overview",
@@ -77,25 +105,60 @@ export default function RoomView3D({ scene, selectedId, conflictIds, onSelect, d
   const gizmoBusy = useRef(false);
   const selected = scene.items.find((item) => item.id === selectedId) ?? null;
   const movable = dispatch && selected && !selected.locked ? selected : null;
+  const walking = camera.preset === "walk";
+  const world = useMemo(() => walkable(scene.room, scene.items, scene.obstacles),
+    [scene.room, scene.items, scene.obstacles]);
+  const canWalk = useMemo(() => walkStart(world, scene.room) !== null, [world, scene.room]);
+  const walkInput = useRef<WalkInput>({ keys: new Set(), pad: { forward: 0, turn: 0 }, nudge: { forward: 0, turn: 0 } });
+  const setPad = (forward: number, turn: number) => {
+    walkInput.current.pad = { forward, turn };
+  };
+  const nudge = (forward: number, turn: number) => {
+    walkInput.current.nudge = { forward: forward * 500, turn: turn * ROTATION_SNAP };
+  };
+  const walkKeys = walking ? {
+    tabIndex: 0,
+    onKeyDown: (event: React.KeyboardEvent) => {
+      const key = event.key.toLowerCase();
+      if (WALK_KEYS.has(key)) {
+        event.preventDefault();
+        walkInput.current.keys.add(key);
+      }
+    },
+    onKeyUp: (event: React.KeyboardEvent) => { walkInput.current.keys.delete(event.key.toLowerCase()); },
+    onBlur: () => walkInput.current.keys.clear(),
+    onPointerDown: (event: React.PointerEvent<HTMLDivElement>) => event.currentTarget.focus({ preventScroll: true }),
+  } : {};
 
   return (
     <WebGLBoundary>
-      <div className="relative h-full w-full">
+      <div className="relative h-full w-full outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset"
+        aria-label={walking ? "Walking through the room. Arrow keys or W, A, S, D to walk and turn." : undefined}
+        role={walking ? "application" : undefined}
+        {...walkKeys}>
         <Canvas
           key={`${camera.preset}-${camera.n}`}
           frameloop="demand"
           dpr={[1, 2]}
           shadows
-          camera={{ fov: camera.preset === "eye" ? EYE_FOV : FOV, near: 0.05, far: 1000 }}
+          // Neutral keeps the finishes' own colours; the default filmic curve washes pale woods out.
+          gl={{ toneMapping: NeutralToneMapping, toneMappingExposure: 0.92 }}
+          camera={{ fov: camera.preset === "eye" || walking ? EYE_FOV : FOV, near: 0.05, far: 1000 }}
           onPointerMissed={() => {
             if (!gizmoBusy.current) onSelect(null);
           }}
-          aria-label="3D view of the room. Drag to orbit, scroll to zoom. Select a piece to move or turn it with the handles."
+          aria-label={walking
+            ? "3D view of the room at eye height. Drag to look around."
+            : "3D view of the room. Drag to orbit, scroll to zoom. Select a piece to move or turn it with the handles."}
           role="img"
         >
           <color attach="background" args={["#ebe6db"]} />
-          <hemisphereLight args={["#fff9ef", "#b8a990", 1.35]} />
+          <Daylight />
+          <hemisphereLight args={["#fff9ef", "#b8a990", 0.55]} />
           <Sun middle={middle} reach={reach} height={height} />
+          {walking ? (
+            <WalkControls world={world} room={scene.room} input={walkInput} />
+          ) : (
           <Controls
             preset={camera.preset}
             middle={middle}
@@ -104,7 +167,8 @@ export default function RoomView3D({ scene, selectedId, conflictIds, onSelect, d
             height={height}
             box={box}
           />
-          <RoomShell room={scene.room} />
+          )}
+          <RoomShell room={scene.room} floor={floor} />
           <WallOpenings room={scene.room} conflictIds={conflictIds} />
           {scene.obstacles.map((obstacle) => (
             <FixedObstacle key={obstacle.id} obstacle={obstacle}
@@ -126,7 +190,7 @@ export default function RoomView3D({ scene, selectedId, conflictIds, onSelect, d
           )}
         </Canvas>
         {dispatch && selected && (
-          <div className="absolute start-3 top-3 inline-flex items-center gap-1 rounded-md bg-wash/95 p-0.5 shadow-sm"
+          <div className="absolute start-3 top-3 inline-flex items-center gap-1 rounded-xs bg-wash/95 p-0.5 shadow-sm"
             role="group" aria-label="3D handles">
             {selected.locked ? (
               <span className="px-2 py-1 text-xs text-muted">{selected.name} is locked in place</span>
@@ -140,7 +204,27 @@ export default function RoomView3D({ scene, selectedId, conflictIds, onSelect, d
             )}
           </div>
         )}
-        <div className="absolute end-3 bottom-3 inline-flex rounded-md bg-wash/95 p-0.5 shadow-sm"
+        {walking && (
+          <>
+            <p className="absolute end-3 top-3 max-w-56 rounded-xs bg-wash/95 px-2 py-1 text-xs text-muted shadow-sm">
+              {canWalk
+                ? "Drag to look around. Arrow keys or W A S D to walk."
+                : "There is nowhere free to stand in this room."}
+            </p>
+            {canWalk && (
+              <div className="absolute end-3 bottom-14 grid grid-cols-3 gap-0.5 rounded-xs bg-wash/95 p-0.5 shadow-sm"
+                role="group" aria-label="Walk">
+                <span />
+                <WalkButton onHold={setPad} onTap={nudge} forward={1} turn={0} label="Walk forward"><ArrowUpIcon /></WalkButton>
+                <span />
+                <WalkButton onHold={setPad} onTap={nudge} forward={0} turn={-1} label="Turn left"><ArrowLeftIcon /></WalkButton>
+                <WalkButton onHold={setPad} onTap={nudge} forward={-1} turn={0} label="Walk back"><ArrowDownIcon /></WalkButton>
+                <WalkButton onHold={setPad} onTap={nudge} forward={0} turn={1} label="Turn right"><ArrowRightIcon /></WalkButton>
+              </div>
+            )}
+          </>
+        )}
+        <div className="absolute end-3 bottom-3 inline-flex rounded-xs bg-wash/95 p-0.5 shadow-sm"
           role="group" aria-label="Camera">
           {PRESETS.map(({ value, label }) => (
             <button
@@ -165,6 +249,144 @@ const VIEW_DIRECTION = new Vector3(0.32, 0.82, 0.78).normalize();
 const EYE_HEIGHT = 1.6;
 const EYE_FOV = 62;
 
+/** Hold to keep walking or turning; a tap, a click or Enter takes one step or a 15° turn. */
+function WalkButton({ onHold, onTap, forward, turn, label, children }: {
+  onHold: (forward: number, turn: number) => void;
+  onTap: (forward: number, turn: number) => void;
+  forward: number;
+  turn: number;
+  label: string;
+  children: ReactNode;
+}) {
+  const pressedAt = useRef(0);
+  const release = () => onHold(0, 0);
+  return (
+    <button type="button" className="segment touch-none" aria-label={label}
+      onPointerDown={() => {
+        pressedAt.current = performance.now();
+        onHold(forward, turn);
+      }}
+      onPointerUp={release}
+      onPointerLeave={release}
+      onPointerCancel={release}
+      onClick={() => {
+        // Keyboard clicks have no press; short presses are taps. A long hold already walked.
+        if (pressedAt.current === 0 || performance.now() - pressedAt.current < 250) {
+          onTap(forward, turn);
+        }
+        pressedAt.current = 0;
+      }}>
+      {children}
+    </button>
+  );
+}
+
+const WALK_KEYS = new Set(["arrowup", "arrowdown", "arrowleft", "arrowright", "w", "a", "s", "d"]);
+const WALK_SPEED_MM = 1300; // per second: an easy indoor pace
+const TURN_SPEED = 1.5; // radians per second
+
+/**
+ * First-person walking at eye height. The camera's place is plan millimetres
+ * moved by `step`, which never lets it through a wall or into furniture.
+ * Drag to look; keys and the on-screen buttons walk and turn.
+ */
+function WalkControls({ world, room, input }: {
+  world: Walkable;
+  room: Room;
+  input: MutableRefObject<WalkInput>;
+}) {
+  const get = useThree((state) => state.get);
+  const canvas = useThree((state) => state.gl.domElement);
+  const invalidate = useThree((state) => state.invalidate);
+  const worldRef = useRef(world);
+  useEffect(() => {
+    worldRef.current = world;
+  }, [world]);
+  const eye = Math.min(EYE_HEIGHT, room.ceiling_height_mm * MM - 0.1);
+
+  useEffect(() => {
+    const camera = get().camera;
+    const start = walkStart(worldRef.current, room);
+    const box = roomBounds(room);
+    const pose = {
+      at: start?.at ?? ([(box.minX + box.maxX) / 2, (box.minY + box.maxY) / 2] as Corner),
+      heading: start?.heading ?? -Math.PI / 2,
+      pitch: -0.08,
+    };
+    camera.rotation.order = "YXZ";
+    const apply = () => {
+      camera.position.set(pose.at[0] * MM, eye, pose.at[1] * MM);
+      // Plan heading 0 looks along +x; a camera at yaw 0 looks along -z.
+      camera.rotation.set(pose.pitch, -(pose.heading + Math.PI / 2), 0);
+      canvas.setAttribute("data-walk", `${Math.round(pose.at[0])},${Math.round(pose.at[1])}`);
+      invalidate();
+    };
+    apply();
+
+    let looking: { x: number; y: number } | null = null;
+    const down = (event: PointerEvent) => {
+      looking = { x: event.clientX, y: event.clientY };
+    };
+    const move = (event: PointerEvent) => {
+      if (!looking) return;
+      pose.heading += (event.clientX - looking.x) * 0.005;
+      pose.pitch = Math.max(-0.9, Math.min(0.9, pose.pitch - (event.clientY - looking.y) * 0.004));
+      looking = { x: event.clientX, y: event.clientY };
+      apply();
+    };
+    const up = () => {
+      looking = null;
+    };
+    canvas.addEventListener("pointerdown", down);
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+
+    let last = performance.now();
+    let frame = 0;
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      const { keys, pad, nudge } = input.current;
+      const held = (...names: string[]) => (names.some((name) => keys.has(name)) ? 1 : 0);
+      const forward = held("w", "arrowup") - held("s", "arrowdown") + pad.forward;
+      const strafe = held("d") - held("a");
+      const turn = held("arrowright") - held("arrowleft") + pad.turn;
+      let distance = Math.sign(forward) * WALK_SPEED_MM * dt;
+      const side = Math.sign(strafe) * WALK_SPEED_MM * dt;
+      let turning = Math.sign(turn) * TURN_SPEED * dt;
+      if (nudge.forward || nudge.turn) {
+        distance += nudge.forward;
+        turning += nudge.turn;
+        input.current.nudge = { forward: 0, turn: 0 };
+      }
+      if (distance || side || turning) {
+        pose.heading += turning;
+        const h = pose.heading;
+        const to: Corner = [
+          pose.at[0] + Math.cos(h) * distance + Math.cos(h + Math.PI / 2) * side,
+          pose.at[1] + Math.sin(h) * distance + Math.sin(h + Math.PI / 2) * side,
+        ];
+        pose.at = step(worldRef.current, pose.at, to);
+        apply();
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(frame);
+      canvas.removeEventListener("pointerdown", down);
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      canvas.removeAttribute("data-walk");
+      camera.rotation.order = "XYZ";
+    };
+    // The walk starts once per entry into the mode; later edits only change what blocks it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [get, canvas, invalidate, eye, input]);
+
+  return null;
+}
+
 /** Warm daylight from high up, casting soft shadows sized to the room. */
 function Sun({ middle, reach, height }: { middle: { x: number; z: number }; reach: number; height: number }) {
   const ref = useRef<DirectionalLight>(null);
@@ -181,7 +403,7 @@ function Sun({ middle, reach, height }: { middle: { x: number; z: number }; reac
     <directionalLight
       ref={ref}
       color="#fff0dc"
-      intensity={1.9}
+      intensity={2.1}
       position={[middle.x + reach * 0.55, height + reach * 1.3, middle.z + reach * 0.75]}
       castShadow
       shadow-mapSize={[2048, 2048]}
@@ -262,58 +484,40 @@ function Controls({
   return null;
 }
 
-/** Oak floorboards drawn once into a canvas: no image files to download. */
-function useFloorTexture() {
-  const texture = useMemo(() => {
-    const size = 512;
-    const canvas = document.createElement("canvas");
-    canvas.width = size;
-    canvas.height = size;
-    const g = canvas.getContext("2d");
-    if (!g) return null;
-    // A fixed pseudo-random sequence: the floor looks the same on every load.
-    let seed = 7;
-    const random = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
-    const rows = 4; // boards across the tile; the tile is 0.72 m, so boards are 180 mm wide
-    const rowHeight = size / rows;
-    for (let row = 0; row < rows; row++) {
-      let x = -random() * size * 0.6;
-      while (x < size) {
-        const length = size * (0.45 + random() * 0.55);
-        const tone = 204 + Math.round(random() * 12);
-        g.fillStyle = `rgb(${tone}, ${Math.round(tone * 0.86)}, ${Math.round(tone * 0.7)})`;
-        g.fillRect(x, row * rowHeight, length, rowHeight);
-        // Fine grain lines along the board.
-        g.strokeStyle = `rgba(110, 78, 46, ${0.04 + random() * 0.04})`;
-        g.lineWidth = 1;
-        for (let line = 0; line < 6; line++) {
-          const y = row * rowHeight + random() * rowHeight;
-          g.beginPath();
-          g.moveTo(x, y);
-          g.bezierCurveTo(x + length * 0.3, y + 3, x + length * 0.6, y - 3, x + length, y);
-          g.stroke();
-        }
-        g.fillStyle = "rgba(90, 64, 40, 0.22)";
-        g.fillRect(x, row * rowHeight, 2, rowHeight); // board end
-        x += length;
-      }
-      g.fillStyle = "rgba(90, 64, 40, 0.25)";
-      g.fillRect(0, row * rowHeight, size, 2); // seam between rows
-    }
-    const result = new CanvasTexture(canvas);
-    result.colorSpace = SRGBColorSpace;
-    result.wrapS = result.wrapT = RepeatWrapping;
-    result.anisotropy = 4;
-    return result;
-  }, []);
-  useEffect(() => () => texture?.dispose(), [texture]);
-  return texture;
+/**
+ * Soft light from every direction, as a room with pale walls and a bright
+ * window gives: it fills the shadows and lets satin and wood surfaces show.
+ * Built once from three's own RoomEnvironment, no image to download.
+ */
+function Daylight() {
+  const gl = useThree((state) => state.gl);
+  const get = useThree((state) => state.get);
+  const invalidate = useThree((state) => state.invalidate);
+  useEffect(() => {
+    const scene = get().scene;
+    const pmrem = new PMREMGenerator(gl);
+    const room = new RoomEnvironment();
+    const environment = pmrem.fromScene(room, 0.04).texture;
+    scene.environment = environment;
+    scene.environmentIntensity = 0.42;
+    invalidate();
+    return () => {
+      scene.environment = null;
+      environment.dispose();
+      room.dispose();
+      pmrem.dispose();
+    };
+  }, [gl, get, invalidate]);
+  return null;
 }
 
-const FLOOR_TILE_M = 0.72;
+const SKIRTING_M = 0.07;
 
-/** Floor and walls. Walls face inward only, so the near ones vanish and you can see in. */
-function RoomShell({ room }: { room: Room }) {
+/**
+ * Floor, walls and skirting. Walls face inward only, so the near ones vanish
+ * and you can see in; the skirting is a single inward face for the same reason.
+ */
+function RoomShell({ room, floor: finish }: { room: Room; floor: FloorFinish }) {
   const floor = useMemo(() => {
     const shape = new Shape();
     room.vertices.forEach((p, i) =>
@@ -321,36 +525,83 @@ function RoomShell({ room }: { room: Room }) {
     );
     return shape;
   }, [room.vertices]);
-  const texture = useFloorTexture();
+  const box = roomBounds(room);
+  // Made for this view and released with it.
+  const textures = useMemo(() => {
+    const mats = finish === "mats";
+    const map = mats ? strawMats() : oakFloor();
+    const bump = mats ? strawMatsBump() : null;
+    // Shape UVs are plan metres: start the mat lattice at the room's corner.
+    for (const texture of [map, bump]) {
+      texture?.offset.set(-box.minX * MM * texture.repeat.x, -box.minY * MM * texture.repeat.y);
+    }
+    return { map, bump, plaster: plasterBump() };
+  }, [finish, box.minX, box.minY]);
+  useEffect(() => () => Object.values(textures).forEach((texture) => texture?.dispose()), [textures]);
+  const { map, bump, plaster } = textures;
   const height = room.ceiling_height_mm * MM;
-
-  // Shape UVs are plan metres; scale them so one texture tile is FLOOR_TILE_M.
-  useEffect(() => {
-    texture?.repeat.set(1 / FLOOR_TILE_M, 1 / FLOOR_TILE_M);
-  }, [texture]);
 
   return (
     <group>
       {/* Rotating +90° about X maps the shape's (x, y) onto the world's (x, z). */}
       <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, -0.001, 0]} receiveShadow>
         <shapeGeometry args={[floor]} />
-        <meshStandardMaterial color={texture ? "#ffffff" : "#d9cdb6"} map={texture} roughness={0.7}
-          side={DoubleSide} />
+        <meshStandardMaterial color={map ? "#ffffff" : "#d9cdb6"} map={map} bumpMap={bump}
+          bumpScale={0.6} roughness={finish === "mats" ? 0.88 : 0.55} side={DoubleSide} />
       </mesh>
       {walls(room).map((wall, index) => (
-        <mesh
-          key={index}
-          position={[
-            ((wall.a.x_mm + wall.b.x_mm) / 2) * MM,
-            height / 2,
-            ((wall.a.y_mm + wall.b.y_mm) / 2) * MM,
-          ]}
-          rotation={[0, Math.atan2(wall.inward[0], wall.inward[1]), 0]}
-          raycast={() => null}
-          receiveShadow
-        >
-          <planeGeometry args={[wall.lengthMm * MM, height]} />
-          <meshStandardMaterial color="#f3eee5" roughness={0.95} />
+        <Wall key={index} lengthM={wall.lengthMm * MM} heightM={height} plaster={plaster}
+          position={[((wall.a.x_mm + wall.b.x_mm) / 2) * MM, height / 2, ((wall.a.y_mm + wall.b.y_mm) / 2) * MM]}
+          yaw={Math.atan2(wall.inward[0], wall.inward[1])} />
+      ))}
+      <Skirting room={room} />
+    </group>
+  );
+}
+
+function Wall({ lengthM, heightM, plaster, position, yaw }: {
+  lengthM: number;
+  heightM: number;
+  plaster: Texture | null;
+  position: [number, number, number];
+  yaw: number;
+}) {
+  const geometry = useMemo(() => metreUVs(new PlaneGeometry(lengthM, heightM)), [lengthM, heightM]);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  return (
+    <mesh geometry={geometry} position={position} rotation={[0, yaw, 0]} raycast={() => null} receiveShadow>
+      <meshStandardMaterial color="#f3eee5" roughness={0.92} bumpMap={plaster} bumpScale={0.35} />
+    </mesh>
+  );
+}
+
+/** A painted skirting board along every wall, broken where a door stands. */
+function Skirting({ room }: { room: Room }) {
+  const infos = wallInfos(room);
+  const runs: { key: string; x: number; z: number; yaw: number; length: number }[] = [];
+  infos.forEach((wall) => {
+    const doors = room.openings
+      .filter((o) => o.kind === "door" && o.wall_index === wall.index)
+      .map((o) => [o.offset_mm, o.offset_mm + o.width_mm] as const)
+      .sort((a, b) => a[0] - b[0]);
+    let from = 0;
+    const cuts = [...doors, [wall.lengthMm, wall.lengthMm] as const];
+    for (const [a, b] of cuts) {
+      if (a - from > 20) {
+        const [x, z] = onWall(wall, (from + a) / 2, 12);
+        runs.push({ key: `${wall.index}-${from}`, x, z, yaw: Math.atan2(wall.inward[0], wall.inward[1]),
+          length: (a - from) * MM });
+      }
+      from = Math.max(from, b);
+    }
+  });
+  return (
+    <group>
+      {runs.map((run) => (
+        <mesh key={run.key} position={[run.x * MM, SKIRTING_M / 2, run.z * MM]} rotation={[0, run.yaw, 0]}
+          raycast={() => null} receiveShadow>
+          <planeGeometry args={[run.length, SKIRTING_M]} />
+          <meshStandardMaterial color="#e9e2d5" roughness={0.45} />
         </mesh>
       ))}
     </group>
@@ -397,12 +648,29 @@ function WallOpenings({ room, conflictIds }: { room: Room; conflictIds: Set<stri
             </mesh>
             <mesh position={[px * MM, y - frame / 2, pz * MM]} rotation={rotation} raycast={() => null}>
               <planeGeometry args={[w - 2 * frame, h - frame]} />
-              <meshStandardMaterial color={conflicted ? CONFLICT_COLOR : DOOR_COLOR} roughness={0.6} />
+              <meshStandardMaterial color={conflicted ? CONFLICT_COLOR : DOOR_COLOR} roughness={0.55} />
             </mesh>
+            <DoorHandle wall={wall} rotation={rotation}
+              along={opening.hinge === "near" ? opening.offset_mm + opening.width_mm - 90 : opening.offset_mm + 90} />
           </group>
         );
       })}
     </group>
+  );
+}
+
+/** A slim lever on the latch side, on the door's face so it hides with the wall. */
+function DoorHandle({ wall, along, rotation }: {
+  wall: ReturnType<typeof wallInfos>[number];
+  along: number;
+  rotation: [number, number, number];
+}) {
+  const [x, z] = onWall(wall, along, 7);
+  return (
+    <mesh position={[x * MM, 1.02, z * MM]} rotation={rotation} raycast={() => null}>
+      <planeGeometry args={[0.13, 0.022]} />
+      <meshStandardMaterial color="#3a3b38" roughness={0.35} metalness={0.7} />
+    </mesh>
   );
 }
 
@@ -412,7 +680,7 @@ function FixedObstacle({ obstacle, conflicted }: { obstacle: Obstacle; conflicte
   const surface = surfaceOf("main", OBSTACLE_COLOR, null, conflicted ? CONFLICT_COLOR : null);
   return (
     <group position={position} rotation={[0, rotationY, 0]}>
-      <Solid part={part!} surface={surface} edge={EDGE_COLOR} highlighted={false} shadows />
+      <Solid part={part!} surface={surface} grain={null} edge={EDGE_COLOR} highlighted={false} shadows />
     </group>
   );
 }
@@ -472,6 +740,7 @@ function Furniture({
           key={index}
           part={part}
           surface={surfaceOf(part.tone, base, material, conflict, item.appearance?.accent_color ?? null)}
+          grain={conflict ? null : grainOf(part.tone, material, item.kind)}
           edge={selected ? ACCENT_COLOR : EDGE_COLOR}
           highlighted={selected}
           hovered={hovered && !selected}
@@ -482,15 +751,55 @@ function Furniture({
   );
 }
 
-// Shared unit geometries, scaled per part: hundreds of parts, three geometries.
+/** Which surface detail a part gets: wood grain, a fabric weave, or none. */
+type Grain = "wood" | "fabric" | null;
+
+function grainOf(tone: Tone | undefined, material: string | null, kind: Item["kind"]): Grain {
+  if (tone === "bedding" || tone === "lampshade") return "fabric";
+  if (tone === "metal") return null;
+  if (material === "wood") return "wood";
+  if (material === "fabric") return "fabric";
+  // Without a finish, upholstered kinds still read as cloth.
+  if (!material && (kind === "sofa" || kind === "rug")) return "fabric";
+  return null;
+}
+
+// Shared unit geometries for highlights and cylinders, scaled per part.
 const UNIT_BOX = new BoxGeometry(1, 1, 1);
 const UNIT_EDGES = new EdgesGeometry(UNIT_BOX);
 const UNIT_CYLINDER = new CylinderGeometry(0.5, 0.5, 1, 28);
 
+/**
+ * Boxes get softly rounded edges, so light catches them as it does real
+ * furniture. Rounding can't be scaled from one unit box without distorting, so
+ * geometries are shared by size (to the millimetre): a room of identical
+ * chairs still builds each part once. Texture UVs are plan metres.
+ */
+const roundedBoxes = new Map<string, BufferGeometry>();
+function boxGeometry([sx, sy, sz]: [number, number, number]): BufferGeometry {
+  const key = `${sx.toFixed(3)}|${sy.toFixed(3)}|${sz.toFixed(3)}`;
+  let geometry = roundedBoxes.get(key);
+  if (!geometry) {
+    const smallest = Math.min(sx, sy, sz);
+    const radius = Math.min(0.012, smallest * 0.22);
+    geometry = metreUVs(radius < 0.002
+      ? new BoxGeometry(sx, sy, sz)
+      : new RoundedBoxGeometry(sx, sy, sz, 2, radius));
+    roundedBoxes.set(key, geometry);
+  }
+  return geometry;
+}
+
+let grainTextures: { wood: Texture | null; fabric: Texture | null } | null = null;
+function grainTexture(grain: Exclude<Grain, null>): Texture | null {
+  grainTextures ??= { wood: woodGrain(), fabric: fabricWeave() };
+  return grainTextures[grain];
+}
+
 // Materials are shared by look, so a room of identical chairs uses one.
 const materials = new Map<string, MeshStandardMaterial>();
-function materialFor(surface: Surface, highlighted: boolean, hovered = false): MeshStandardMaterial {
-  const key = `${surface.color}|${surface.roughness}|${surface.metalness}|${highlighted}|${hovered}`;
+function materialFor(surface: Surface, grain: Grain, highlighted: boolean, hovered = false): MeshStandardMaterial {
+  const key = `${surface.color}|${surface.roughness}|${surface.metalness}|${grain}|${highlighted}|${hovered}`;
   let material = materials.get(key);
   if (!material) {
     material = new MeshStandardMaterial({
@@ -500,6 +809,11 @@ function materialFor(surface: Surface, highlighted: boolean, hovered = false): M
       emissive: highlighted || hovered ? ACCENT_COLOR : "#000000",
       emissiveIntensity: highlighted ? 0.25 : hovered ? 0.1 : 0,
     });
+    if (grain === "wood") material.map = grainTexture("wood");
+    if (grain === "fabric") {
+      material.bumpMap = grainTexture("fabric");
+      material.bumpScale = 0.8;
+    }
     materials.set(key, material);
   }
   return material;
@@ -525,6 +839,7 @@ const AXIS_ROTATION = {
 function Solid({
   part,
   surface,
+  grain,
   edge,
   highlighted,
   hovered = false,
@@ -532,12 +847,13 @@ function Solid({
 }: {
   part: Part;
   surface: Surface;
+  grain: Grain;
   edge: string;
   highlighted: boolean;
   hovered?: boolean;
   shadows: boolean;
 }) {
-  const material = materialFor(surface, highlighted, hovered);
+  const material = materialFor(surface, grain, highlighted, hovered);
   if (part.form === "cylinder") {
     const axis = part.axis ?? "y";
     const [sx, sy, sz] = part.size;
@@ -550,11 +866,11 @@ function Solid({
     );
   }
   return (
-    <group position={part.center} scale={part.size}>
-      <mesh geometry={UNIT_BOX} material={material} castShadow={shadows} receiveShadow />
+    <group position={part.center}>
+      <mesh geometry={boxGeometry(part.size)} material={material} castShadow={shadows} receiveShadow />
       {/* Only the selected item is outlined: edges on everything double the draw calls. */}
       {highlighted && (
-        <lineSegments geometry={UNIT_EDGES} material={lineFor(edge, highlighted)}
+        <lineSegments geometry={UNIT_EDGES} material={lineFor(edge, highlighted)} scale={part.size}
           raycast={() => null} />
       )}
     </group>

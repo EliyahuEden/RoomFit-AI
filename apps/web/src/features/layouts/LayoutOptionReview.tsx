@@ -48,7 +48,7 @@ export function LayoutOptionReview({ option, unit, busy, failure, blocked, onCho
       </dl>
       <DesignRules design={option.design} open />
       {failure && (
-        <p role="alert" className="rounded-lg bg-conflict-wash p-3 text-sm text-conflict">
+        <p role="alert" className="rounded-sm bg-conflict-wash p-3 text-sm text-conflict">
           {failure}
         </p>
       )}

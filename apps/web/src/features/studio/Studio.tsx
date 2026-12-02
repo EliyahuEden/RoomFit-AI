@@ -655,7 +655,7 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
           )}
           {/* Hidden, not removed, so half-filled forms survive a preview. */}
           <div hidden={previewing || wallEditing}>
-            <div className="mb-4 grid grid-cols-2 rounded-md bg-wash p-0.5" role="group" aria-label="Edit">
+            <div className="mb-4 grid grid-cols-2 rounded-xs bg-wash p-0.5" role="group" aria-label="Edit">
               {(["furniture", "room"] as const).map((value) => (
                 <button key={value} type="button" className="segment justify-center"
                   aria-pressed={leftTab === value} onClick={() => setLeftTab(value)}>
@@ -689,7 +689,7 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
 
         <main className="order-1 flex min-h-[70dvh] flex-col lg:order-2 lg:min-h-0">
           <div className="flex flex-wrap items-center gap-3 border-b border-line px-3 py-2">
-            <div className="inline-flex rounded-md bg-wash p-0.5" role="group" aria-label="View">
+            <div className="inline-flex rounded-xs bg-wash p-0.5" role="group" aria-label="View">
               {VIEW_MODES.map(({ value, label, Icon }) => (
                 <button key={value} type="button" className="segment" aria-pressed={view === value}
                   onClick={() => setView(value)}>
@@ -697,7 +697,7 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
                 </button>
               ))}
             </div>
-            <div className="inline-flex rounded-md bg-wash p-0.5" role="group" aria-label="Units">
+            <div className="inline-flex rounded-xs bg-wash p-0.5" role="group" aria-label="Units">
               {(["cm", "m", "mm"] as const).map((unit) => (
                 <button key={unit} type="button" className="segment"
                   aria-pressed={scene.display_unit === unit}

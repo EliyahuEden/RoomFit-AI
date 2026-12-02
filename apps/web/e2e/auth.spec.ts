@@ -13,7 +13,7 @@ test.describe("signed out", () => {
     page,
   }) => {
     await page.goto("/");
-    await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Sign in" }).first()).toBeVisible();
     await expect(page.getByRole("heading", { name: "Measure a new room" })).toHaveCount(0);
 
     const wanted = "/studio/00000000-0000-4000-8000-00000000abcd";
@@ -48,11 +48,11 @@ test("signing out ends the session even if the cookie is replayed", async ({ bro
   const cookies = await context.cookies();
 
   await page.getByRole("button", { name: "Sign out" }).click();
-  await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Sign in" }).first()).toBeVisible();
 
   await context.addCookies(cookies);
   await page.reload();
-  await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Sign in" }).first()).toBeVisible();
   await context.close();
 });
 

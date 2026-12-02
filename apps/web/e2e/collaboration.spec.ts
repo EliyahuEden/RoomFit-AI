@@ -25,7 +25,7 @@ test("an invited viewer comments, becomes an editor, and loses access when remov
   const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
   const ben = await context.newPage();
   await ben.goto(link);
-  await ben.getByRole("link", { name: "Sign in" }).click();
+  await ben.getByRole("link", { name: "Sign in" }).first().click();
   await completeProviderLogin(ben, BEN);
   await expect(ben.getByRole("heading", { name: "Join “E2E shared with Ben”" })).toBeVisible();
   await ben.getByRole("button", { name: "Join the room" }).click();

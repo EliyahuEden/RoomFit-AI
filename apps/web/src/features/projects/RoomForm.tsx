@@ -246,7 +246,7 @@ export function RoomForm({ estimated = false }: { estimated?: boolean }) {
         <div className="flex flex-wrap gap-4">
           <fieldset>
             <legend className="label">Shape</legend>
-            <div className="inline-flex rounded-md bg-wash p-0.5">
+            <div className="inline-flex rounded-xs bg-wash p-0.5">
               {(["rectangle", "l", "custom"] as const).map((value) => (
                 <button
                   key={value}
@@ -262,7 +262,7 @@ export function RoomForm({ estimated = false }: { estimated?: boolean }) {
           </fieldset>
           <fieldset>
             <legend className="label">Units</legend>
-            <div className="inline-flex rounded-md bg-wash p-0.5">
+            <div className="inline-flex rounded-xs bg-wash p-0.5">
               {(["cm", "m", "mm"] as const).map((value) => (
                 <button
                   key={value}
@@ -312,7 +312,7 @@ export function RoomForm({ estimated = false }: { estimated?: boolean }) {
                 walls and corners, double-click a wall to add a corner, add a niche, or click a
                 length to type it. Changing the width or depth above starts the drawing again.
               </p>
-              <div className="h-[26rem] overflow-hidden rounded-lg border border-line bg-sheet">
+              <div className="h-[26rem] overflow-hidden rounded-sm border border-line bg-sheet">
                 <RoomBuilder key={`${width}x${depth}:${unit}`} scene={blankScene(rectangle(width, depth), unit)}
                   unit={unit} onDraft={setDrawn} />
               </div>
@@ -326,7 +326,7 @@ export function RoomForm({ estimated = false }: { estimated?: boolean }) {
         )}
 
         {failure && (
-          <p role="alert" className="rounded-md bg-conflict-wash p-3 text-sm text-conflict">
+          <p role="alert" className="rounded-xs bg-conflict-wash p-3 text-sm text-conflict">
             {failure}
           </p>
         )}

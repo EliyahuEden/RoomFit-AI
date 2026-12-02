@@ -78,7 +78,7 @@ export function SuggestionsPanel(props: Props) {
             proposal.state === "applied" && proposal.applied_revision === revision;
           return (
             <li key={proposal.id} data-testid="suggestion"
-              className="rounded-md border border-line bg-sheet p-2.5 text-sm">
+              className="rounded-xs border border-line bg-sheet p-2.5 text-sm">
               <p className="font-medium">{proposal.title}</p>
               {proposal.source === "assistant" && (
                 <p className="text-xs text-muted">Suggested by the assistant</p>

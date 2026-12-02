@@ -56,7 +56,7 @@ export function ProposalReview(props: Props) {
       </div>
 
       <div role="group" aria-label="Show the room" data-testid="before-after"
-        className="grid grid-cols-2 rounded-md bg-wash p-0.5">
+        className="grid grid-cols-2 rounded-xs bg-wash p-0.5">
         <button type="button" className="segment" aria-pressed={showingBefore}
           onClick={() => onShowBefore(true)}>
           Before
@@ -68,7 +68,7 @@ export function ProposalReview(props: Props) {
       </div>
 
       {needsRearrange && (
-        <p className="rounded-lg bg-caution-wash p-3 text-sm text-caution" data-testid="disruptive">
+        <p className="rounded-sm bg-caution-wash p-3 text-sm text-caution" data-testid="disruptive">
           This rearranges your room: {moved} pieces you placed would move. Check the plan
           before applying.
         </p>
@@ -79,7 +79,7 @@ export function ProposalReview(props: Props) {
         <ul className="space-y-1.5 text-sm">
           {proposal.changes.map((change) => (
             <li key={`${change.item_id}-${change.kind}`}
-              className="rounded-lg border border-line bg-sheet p-2">
+              className="rounded-sm border border-line bg-sheet p-2">
               {describeChange(change, unit)}
               {proposal.notes[change.item_id] && (
                 <span className="mt-1 block text-xs text-muted" data-testid="assistant-reason">
@@ -113,7 +113,7 @@ export function ProposalReview(props: Props) {
       <DesignChanges before={proposal.design_before} after={proposal.design_after} />
 
       {failure && (
-        <p role="alert" className="rounded-md bg-conflict-wash p-3 text-sm text-conflict">
+        <p role="alert" className="rounded-xs bg-conflict-wash p-3 text-sm text-conflict">
           {failure}
         </p>
       )}
@@ -186,7 +186,7 @@ function DesignChanges({ before, after }: { before: DesignScore; after: DesignSc
             const was = old.get(rule.rule) ?? rule.score;
             const better = rule.score > was;
             return (
-              <li key={rule.rule} className="rounded-lg border border-line p-2">
+              <li key={rule.rule} className="rounded-sm border border-line p-2">
                 <span className="flex justify-between gap-2">
                   <span>{rule.label}</span>
                   <span className={better ? "text-valid" : "text-caution"}>
@@ -213,14 +213,14 @@ function Unresolved({ report }: { report: Report }) {
       <ul className="space-y-1 text-sm">
         {open.map((issue, index) => (
           <li key={index}
-            className={`rounded-lg p-2 ${
+            className={`rounded-sm p-2 ${
               issue.severity === "error" ? "bg-conflict-wash text-conflict" : "bg-caution-wash text-caution"
             }`}>
             {issue.message}
           </li>
         ))}
         {report.checks_not_performed.map(({ check, reason }) => (
-          <li key={check} className="rounded-lg bg-wash p-2 text-muted">
+          <li key={check} className="rounded-sm bg-wash p-2 text-muted">
             Not checked: {reason}
           </li>
         ))}
@@ -255,7 +255,7 @@ function IssueList({
       </h3>
       <ul className="space-y-1 text-sm">
         {issues.map((issue, index) => (
-          <li key={index} className={`rounded-lg p-2 ${tone}`}>
+          <li key={index} className={`rounded-sm p-2 ${tone}`}>
             {issue.message}
           </li>
         ))}

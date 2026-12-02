@@ -52,7 +52,7 @@ export function CommentsPanel({ projectId, isOwner }: { projectId: string; isOwn
       {comments && comments.length > 0 && (
         <ul className="space-y-2" data-testid="comment-list">
           {comments.map((comment) => (
-            <li key={comment.id} className={`rounded-lg border border-line p-2.5 text-sm ${comment.resolved ? "bg-wash text-muted" : "bg-paper"}`}>
+            <li key={comment.id} className={`rounded-sm border border-line p-2.5 text-sm ${comment.resolved ? "bg-wash text-muted" : "bg-paper"}`}>
               <p className="whitespace-pre-wrap break-words">{comment.body}</p>
               <p className="mt-1.5 flex flex-wrap items-center gap-x-2 text-xs text-muted">
                 <span>{comment.mine ? "You" : (comment.author ?? "A former member")}</span>
