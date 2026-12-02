@@ -76,7 +76,7 @@ def create(
     agent_run_id: uuid.UUID | None = None,
 ) -> tuple[Proposal, Project]:
     # Locking the project serialises creation, so the limits cannot be raced past.
-    project = repository.lock_project(db, owner_id, project_id)
+    project = repository.lock_project(db, owner_id, project_id, "edit")
     if project.current_revision != base_revision:
         raise ProposalStale(project.current_revision)
     counts = db.execute(
@@ -116,7 +116,7 @@ def create(
 def list_for_project(
     db: Session, owner_id: uuid.UUID, project_id: uuid.UUID
 ) -> tuple[list[Proposal], Project]:
-    project, _ = repository.get_project(db, owner_id, project_id)
+    project, _ = repository.get_project(db, owner_id, project_id, "view")
     query = (
         select(Proposal)
         .where(Proposal.project_id == project_id)
@@ -129,7 +129,7 @@ def list_for_project(
 def get(
     db: Session, owner_id: uuid.UUID, project_id: uuid.UUID, proposal_id: uuid.UUID
 ) -> tuple[Proposal, Project]:
-    project, _ = repository.get_project(db, owner_id, project_id)
+    project, _ = repository.get_project(db, owner_id, project_id, "view")
     proposal = db.get(Proposal, proposal_id)
     if proposal is None or proposal.project_id != project_id:
         raise ProposalNotFound
@@ -144,7 +144,7 @@ def apply(
     expected_revision: int,
     accept_conflicts: bool,
 ) -> Proposal:
-    project = repository.lock_project(db, owner_id, project_id)
+    project = repository.lock_project(db, owner_id, project_id, "edit")
     proposal = _lock_proposal(db, project_id, proposal_id)
 
     if proposal.state == "applied" and proposal.base_revision == expected_revision:
@@ -174,7 +174,7 @@ def apply(
 def reject(
     db: Session, owner_id: uuid.UUID, project_id: uuid.UUID, proposal_id: uuid.UUID
 ) -> Proposal:
-    repository.lock_project(db, owner_id, project_id)
+    repository.lock_project(db, owner_id, project_id, "edit")
     proposal = _lock_proposal(db, project_id, proposal_id)
     if proposal.state == "rejected":
         db.rollback()
@@ -199,7 +199,7 @@ def undo(
     Only while the applied revision is still the latest: otherwise "undo" would
     silently throw away work saved afterwards.
     """
-    project = repository.lock_project(db, owner_id, project_id)
+    project = repository.lock_project(db, owner_id, project_id, "edit")
     proposal = _lock_proposal(db, project_id, proposal_id)
     if proposal.state == "undone" and proposal.applied_revision == expected_revision:
         db.rollback()

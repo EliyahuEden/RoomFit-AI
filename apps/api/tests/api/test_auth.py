@@ -137,7 +137,10 @@ def test_sign_in_creates_a_protected_session(
     ).lower()
     assert "httponly" in cookie and "samesite=lax" in cookie and "path=/" in cookie
     assert "domain" not in cookie
-    assert client.get("/api/auth/me").json() == {"email": "ana@example.test"}
+    me = client.get("/api/auth/me").json()
+    # Nothing more about the account than these three.
+    assert set(me) == {"id", "email", "is_admin"}
+    assert (me["email"], me["is_admin"]) == ("ana@example.test", False)
     assert client.get("/api/auth/me").headers["cache-control"] == "no-store"
 
 
@@ -182,7 +185,7 @@ def test_the_same_identity_returns_to_the_same_rooms(
     sign_in(second, provider, subject=subject, email="new@example.test")
 
     assert [p["id"] for p in second.get("/api/v1/projects").json()] == [room["id"]]
-    assert second.get("/api/auth/me").json() == {"email": "new@example.test"}
+    assert second.get("/api/auth/me").json()["email"] == "new@example.test"
 
 
 def test_a_shared_email_never_merges_accounts(
@@ -549,17 +552,27 @@ def test_one_user_cannot_reach_anothers_rooms(
     # and test_assistant.py.
     # History and room management are checked across users in test_history.py,
     # layout options in test_layouts.py, share links in test_share.py, photos in
-    # test_photos.py.
+    # test_photos.py, archiving and homes in test_history.py, and members, invitations and
+    # comments in test_collaboration.py.
     photos = "/api/v1/projects/{project_id}/photos"
     history = "/api/v1/projects/{project_id}/revisions"
     shares = "/api/v1/projects/{project_id}/share-links"
     assert sorted(scoped) == [
         "/api/v1/projects/{project_id}",
+        "/api/v1/projects/{project_id}/archive",
         runs,
         runs + "/{run_id}",
         runs + "/{run_id}/cancel",
+        "/api/v1/projects/{project_id}/comments",
+        "/api/v1/projects/{project_id}/comments/{comment_id}",
         "/api/v1/projects/{project_id}/duplicate",
+        "/api/v1/projects/{project_id}/home",
+        "/api/v1/projects/{project_id}/invites",
+        "/api/v1/projects/{project_id}/invites/{invite_id}",
         "/api/v1/projects/{project_id}/layouts",
+        "/api/v1/projects/{project_id}/members",
+        "/api/v1/projects/{project_id}/members/{member_id}",
+        "/api/v1/projects/{project_id}/membership",
         photos,
         photos + "/{photo_id}",
         photos + "/{photo_id}/image",
@@ -574,6 +587,7 @@ def test_one_user_cannot_reach_anothers_rooms(
         "/api/v1/projects/{project_id}/scene",
         shares,
         shares + "/{link_id}",
+        "/api/v1/projects/{project_id}/unarchive",
     ]
 
     assert other.get(f"/api/v1/projects/{room['id']}").status_code == 404

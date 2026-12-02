@@ -45,17 +45,17 @@ describe("photo colours on the plan", () => {
 
   it("a photo colour replaces the finish colour but keeps its material", () => {
     const catalog = { finishes: [{ id: "oak", name: "Oak", material: "wood", color: "#c9a57d" }] } as Catalog;
-    expect(finishOf(catalog, { family_id: "x", finish_id: "oak", color: "#123456" })).toEqual({
+    expect(finishOf(catalog, { family_id: "x", finish_id: "oak", color: "#123456", accent_color: null })).toEqual({
       id: "oak", name: "Oak", material: "wood", color: "#123456",
     });
-    expect(finishOf(catalog, { family_id: "x", finish_id: "oak", color: null })?.color).toBe("#c9a57d");
+    expect(finishOf(catalog, { family_id: "x", finish_id: "oak", color: null, accent_color: null })?.color).toBe("#c9a57d");
   });
 });
 
 describe("itemFromLibrary", () => {
   const piece: LibraryItem = {
     id: "p", name: "My desk", kind: "desk", family_id: "four-leg-desk", finish_id: "oak",
-    color: "#7b5a3c", width_mm: 1200, depth_mm: 600, height_mm: 740,
+    color: "#7b5a3c", accent_color: "#222222", width_mm: 1200, depth_mm: 600, height_mm: 740,
     dimension_source: "user_confirmed", created_at: "", updated_at: "", photo: null,
   };
 
@@ -68,7 +68,23 @@ describe("itemFromLibrary", () => {
       name: "My desk", kind: "desk", width_mm: 1200, depth_mm: 600, height_mm: 740,
       dimension_source: "user_confirmed",
       access: [{ faces: ["front"], depth_mm: 700 }],
-      appearance: { family_id: "four-leg-desk", finish_id: "oak", color: "#7b5a3c" },
+      appearance: { family_id: "four-leg-desk", finish_id: "oak", color: "#7b5a3c", accent_color: "#222222" },
     });
   });
 });
+
+describe("a second colour", () => {
+  it("replaces only the structural parts", async () => {
+    const { surfaceOf } = await import("./three/materials");
+    expect(surfaceOf("shade", "#c9a57d", "wood", null, "#222222").color).toBe("#222222");
+    expect(surfaceOf("main", "#c9a57d", "wood", null, "#222222").color).toBe("#c9a57d");
+    expect(surfaceOf("light", "#c9a57d", "wood", null, "#222222").color).not.toBe("#222222");
+    expect(surfaceOf("bedding", "#c9a57d", "wood", null, "#222222").color).toBe("#f2eee6");
+  });
+
+  it("keeps the usual darker shade without one", async () => {
+    const { mix, surfaceOf } = await import("./three/materials");
+    expect(surfaceOf("shade", "#c9a57d", "wood").color).toBe(mix("#c9a57d", "#000000", 0.22));
+  });
+});
+

@@ -10,6 +10,8 @@ import { footprint, itemBounds, roomBounds, walls, type Corner } from "@/lib/sce
 import { gapsAround } from "@/lib/scene/gaps";
 import { wallInfos } from "@/lib/scene/openings";
 import { snapPosition } from "@/lib/scene/snap";
+
+import { ClearanceLayer } from "./ClearanceLayer";
 import type { Action } from "@/lib/scene/store";
 import type { Issue, Item, Scene } from "@/lib/scene/types";
 import { formatLength, withUnit } from "@/lib/scene/units";
@@ -34,6 +36,8 @@ type Props = {
   /** Problem areas from the current report; empty while a check is pending. */
   conflicts: Issue[];
   snap: boolean;
+  /** Shade the floor by how much free width there is. */
+  clearance?: boolean;
   dispatch: Dispatch<Action>;
   onSelect: (id: string | null) => void;
   /** Doors, windows and obstacles are edited on the Room tab. */
@@ -318,6 +322,7 @@ export function PlanView(props: Props) {
         points={points(scene.room.vertices.map((p) => [p.x_mm, p.y_mm]))}
         className="fill-sheet"
       />
+      {props.clearance && <ClearanceLayer scene={scene} />}
       <polygon
         points={points(scene.room.vertices.map((p) => [p.x_mm, p.y_mm]))}
         fill="url(#grid)"

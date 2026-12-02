@@ -144,3 +144,9 @@ export const CameraIcon = make(
     <circle cx="10" cy="10.25" r="2.75" />
   </>,
 );
+export const ArchiveIcon = make(
+  <>
+    <rect x="3.5" y="4" width="13" height="3.5" rx="1" />
+    <path d="M4.75 7.5v7A1.5 1.5 0 0 0 6.25 16h7.5a1.5 1.5 0 0 0 1.5-1.5v-7M8.25 10.5h3.5" />
+  </>,
+);

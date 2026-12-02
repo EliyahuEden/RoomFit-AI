@@ -42,7 +42,7 @@ export function Tabs<T extends string>({
   return (
     <div className="flex min-h-0 flex-col">
       <div role="tablist" aria-label={label}
-        className="flex shrink-0 gap-0.5 overflow-x-auto border-b border-line px-2">
+        className="flex shrink-0 gap-0 overflow-x-auto border-b border-line px-1 [scrollbar-width:none]">
         {tabs.map((tab, index) => {
           const selected = tab.value === value;
           return (
@@ -59,7 +59,7 @@ export function Tabs<T extends string>({
               tabIndex={selected ? 0 : -1}
               onClick={() => onChange(tab.value)}
               onKeyDown={(event) => move(event, index)}
-              className={`-mb-px inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 border-b-2 px-2.5 text-sm font-medium transition-colors duration-150 ${
+              className={`-mb-px inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 border-b-2 px-2 text-sm font-medium transition-colors duration-150 ${
                 selected
                   ? "border-accent text-ink"
                   : "border-transparent text-muted hover:text-ink"

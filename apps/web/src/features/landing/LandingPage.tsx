@@ -186,7 +186,10 @@ export function LandingPage({ status, signedOut }: Props) {
               Plan your room
             </a>
           )}
-          <p className="mt-4 text-sm text-muted">Your rooms are private to your account.</p>
+          <p className="mt-4 text-sm text-muted">
+            Your rooms are private to your account.{" "}
+            <a href="/privacy" className="underline underline-offset-4 hover:text-ink">Privacy</a>
+          </p>
         </section>
       </main>
     </div>

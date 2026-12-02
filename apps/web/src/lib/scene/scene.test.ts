@@ -24,6 +24,7 @@ const item = (id: string, patch: Partial<Item> = {}): Item => ({
   access: [],
   locked: false,
   appearance: null,
+  shopping: null,
   ...patch,
 });
 
@@ -41,6 +42,7 @@ const scene = (...items: Item[]): Scene => ({
   items,
   obstacles: [],
   rules: { ...DEFAULT_RULES },
+  budget: null,
 });
 
 describe("units", () => {

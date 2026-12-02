@@ -367,7 +367,8 @@ ADD = {
     "item": {
         key: value
         for key, value in desk("new", x_mm=2500, y_mm=2500).items()
-        if key not in ("dimension_source", "locked")
+        # A suggestion can't set confirmation, locking or shopping details.
+        if key not in ("dimension_source", "locked", "shopping")
     },
 }
 RESIZE = {
@@ -383,6 +384,7 @@ RESIZE = {
     "operation",
     [
         {"op": "add_item", "item": {**ADD["item"], "dimension_source": "user_confirmed"}},
+        {"op": "add_item", "item": {**ADD["item"], "shopping": {"to_buy": True}}},
         {**RESIZE, "dimension_source": "user_confirmed"},
         {**move("a", 1, 1), "access": []},
         {**move("a", 1, 1), "dimension_source": "user_confirmed"},

@@ -31,10 +31,28 @@ test("a saved piece takes its colour from its photo and goes into any room", asy
   await piece.getByRole("button", { name: "Use suggested" }).click();
   await expect(colours.getByRole("radio", { name: /suggested/ })).toHaveAttribute("aria-checked", "true");
 
+  // A second colour for the legs, then a change of name and width.
+  await piece.getByRole("button", { name: "Legs and frame" }).click();
+  const legs = piece.getByRole("radiogroup", { name: "Legs and frame colour of E2E walnut desk" });
+  await expect(legs.getByRole("radio", { name: "Same as main" })).toHaveAttribute("aria-checked", "true");
+  await legs.getByRole("radio").first().click();
+  await expect(legs.getByRole("radio").first()).toHaveAttribute("aria-checked", "true");
+  await piece.getByRole("button", { name: "Edit E2E walnut desk" }).click();
+  const editor = page.getByRole("form", { name: "Edit E2E walnut desk" });
+  await expect(editor.getByLabel("Width (cm)")).toHaveValue("120");
+  await editor.getByLabel("Name").fill("E2E walnut desk");
+  await editor.getByLabel("Width (cm)").fill("140");
+  await editor.getByRole("button", { name: "Save changes" }).click();
+  await expect(piece).toContainText("140×60×74 cm");
+  // Editing kept the colour chosen from the photo.
+  await piece.getByRole("button", { name: "Main colour" }).click();
+  await expect(colours.getByRole("radio", { name: /suggested/ })).toHaveAttribute("aria-checked", "true");
+
   await piece.getByRole("button", { name: "Add to room" }).click();
   await expect(planItem(page, "E2E walnut desk")).toHaveCount(1);
   await page.getByRole("tab", { name: "Item" }).click();
   await expect(page.getByRole("radio", { name: "Colour from your photo" })).toBeVisible();
+  await expect(page.getByRole("img", { name: /Second colour from your photo/ })).toBeVisible();
   await expect(page.getByText("Sizes confirmed by you.")).toBeVisible();
 
   // The library belongs to the account, not the room.

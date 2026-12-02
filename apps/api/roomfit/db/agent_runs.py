@@ -72,7 +72,7 @@ def start(
     provider: ModelProvider,
     settings: Settings,
 ) -> AgentRun:
-    project, _ = repository.get_project(db, owner_id, project_id)
+    project, _ = repository.get_project(db, owner_id, project_id, "edit")
     if project.current_revision != base_revision:
         raise proposals.ProposalStale(project.current_revision)
     # The lock makes "count, then insert" one step, so limits cannot be raced past.
@@ -220,7 +220,7 @@ def _execute(
         run.status = "running"
         db.commit()
         # Read through the owner-scoped function, like every other reader.
-        project, scene = repository.get_project(db, user_id, project_id)
+        project, scene = repository.get_project(db, user_id, project_id, "edit")
         if project.current_revision != base_revision:
             _finish(db, run_id, RunResult(RunStatus.FAILED, failure_code="room_changed"), None)
             return
@@ -330,11 +330,12 @@ def get(
     run_id: uuid.UUID,
     settings: Settings,
 ) -> tuple[AgentRun, list[ToolCallLog]]:
-    repository.get_project(db, owner_id, project_id)
+    repository.get_project(db, owner_id, project_id, "edit")
     _expire_interrupted(db, settings, AgentRun.id == run_id, AgentRun.project_id == project_id)
     db.commit()
     run = db.get(AgentRun, run_id, populate_existing=True)
-    if run is None or run.project_id != project_id:
+    # A run, and the request typed into it, belongs to whoever started it.
+    if run is None or run.project_id != project_id or run.user_id != owner_id:
         raise RunNotFound
     steps = db.scalars(
         select(ToolCallLog).where(ToolCallLog.run_id == run_id).order_by(ToolCallLog.sequence)

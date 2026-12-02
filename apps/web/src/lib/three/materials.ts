@@ -48,16 +48,21 @@ export function mix(hex: string, target: string, amount: number): string {
  * colour for items with no finish. A conflict tints every part strongly toward
  * the conflict colour, fixed materials too, so a problem is never hidden; the
  * plan's hatching and the fit list say the same without relying on colour.
+ * `accent`, a second colour from the user's photo, replaces the darker
+ * structural parts (legs, plinths, frames, backs).
  */
 export function surfaceOf(
   tone: Tone | undefined,
   base: string,
   material: Finish["material"] | null,
   conflict: string | null = null,
+  accent: string | null = null,
 ): Surface {
   const quality = material ? BY_MATERIAL[material] : { roughness: 0.8, metalness: 0 };
   if (conflict) {
-    const own = tone === "bedding" || tone === "metal" || tone === "lampshade" ? FIXED[tone].color : base;
+    const own = tone === "bedding" || tone === "metal" || tone === "lampshade"
+      ? FIXED[tone].color
+      : tone === "shade" && accent ? accent : base;
     return { color: mix(own, conflict, 0.72), roughness: 0.8, metalness: 0 };
   }
   switch (tone) {
@@ -66,7 +71,7 @@ export function surfaceOf(
     case "lampshade":
       return FIXED[tone];
     case "shade":
-      return { ...quality, color: mix(base, "#000000", 0.22) };
+      return { ...quality, color: accent ?? mix(base, "#000000", 0.22) };
     case "light":
       return { ...quality, color: mix(base, "#ffffff", 0.18) };
     default:

@@ -15,6 +15,8 @@ from roomfit.photos.processing import MAX_PIXELS, UnusablePhoto, clean
 from roomfit.storage import ObjectNotFound, ObjectStore
 
 PROCESS = "process_photo"
+COPY = "copy_photo"
+SOURCE_GONE = "The original photo was deleted before it could be copied."
 
 GENERIC_FAILURE = "This photo couldn't be processed. Try uploading it again."
 
@@ -77,11 +79,50 @@ def handlers(
             session.commit()
         store.delete(keys.upload_key(photo_id))
 
+    def copy(payload: dict[str, Any]) -> None:
+        source, photo_id = uuid.UUID(payload["source_id"]), uuid.UUID(payload["photo_id"])
+        with session_factory() as session:
+            status = session.scalar(select(Photo.status).where(Photo.id == photo_id))
+        if status is None:
+            delete_files(photo_id)
+            return
+        if status != "processing":
+            return
+        try:
+            image = store.get(keys.image_key(source))
+            thumbnail = store.get(keys.thumbnail_key(source))
+        except ObjectNotFound as error:
+            raise Permanent(SOURCE_GONE) from error
+        store.put(keys.image_key(photo_id), image, "image/jpeg")
+        store.put(keys.thumbnail_key(photo_id), thumbnail, "image/jpeg")
+        with session_factory() as session:
+            updated = session.execute(
+                update(Photo)
+                .where(Photo.id == photo_id, Photo.status == "processing")
+                .values(status="ready", processed_at=datetime.now(UTC))
+            ).rowcount  # type: ignore[attr-defined]
+            session.commit()
+        if not updated:
+            delete_files(photo_id)
+
+    def give_up_copy(payload: dict[str, Any], reason: str) -> None:
+        photo_id = uuid.UUID(payload["photo_id"])
+        message = reason.removeprefix("Permanent: ") if reason.startswith("Permanent: ") else ""
+        with session_factory() as session:
+            session.execute(
+                update(Photo)
+                .where(Photo.id == photo_id, Photo.status == "processing")
+                .values(status="failed", failure=(message or GENERIC_FAILURE)[:200])
+            )
+            session.commit()
+        delete_files(photo_id)
+
     def delete(payload: dict[str, Any]) -> None:
         for photo_id in payload["photo_ids"]:
             delete_files(uuid.UUID(photo_id))
 
     return {
         PROCESS: Handler(run=process, give_up=give_up),
+        COPY: Handler(run=copy, give_up=give_up_copy),
         DELETE_FILES: Handler(run=delete),
     }

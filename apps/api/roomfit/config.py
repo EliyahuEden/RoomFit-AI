@@ -1,3 +1,4 @@
+import uuid
 from decimal import Decimal
 from functools import lru_cache
 from typing import Literal
@@ -54,6 +55,8 @@ class Settings(BaseSettings):
     # Bounds one account's storage: about 3 GB at the largest photo size.
     max_photos_per_user: int = 200
     max_library_items: int = 100
+    # Accounts that can open the admin view (their ids are on the Account page).
+    admin_user_ids: list[uuid.UUID] = []
     # Run background jobs inside the API process (development and tests).
     # Otherwise run `python -m roomfit.jobs.worker` beside it.
     jobs_in_process: bool = False

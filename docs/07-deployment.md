@@ -81,9 +81,16 @@ directly too.
 
 Not covered by this setup, and needed before real users rely on it:
 
-- A privacy page naming you as the operator, what is stored, the services
-  above as processors, and how to ask for deletion. A draft can be written from
-  the code, but it needs your details and a legal check.
+- **The privacy page** (`/privacy`) is drafted from what the code stores. It
+  shows a draft notice until you fill in `apps/web/src/lib/operator.ts`: your
+  name or company, contact email, postal address, the date it takes effect, and
+  how long backups and server logs keep data. Also:
+  - check `PROCESSORS` in the same file matches where you actually host, and
+    the regions you chose;
+  - accept each service's data processing agreement (Render, Neon, Cloudflare
+    and Auth0 each offer one);
+  - confirm the minimum age (the draft says 16) and have the text checked by
+    someone who knows the privacy law where you and your users are.
 - Backups beyond what Neon's free plan keeps, and a copy of the R2 photos.
 - Error monitoring and uptime alerts.
 - Limits at the edge in front of Render, and an independent security review.

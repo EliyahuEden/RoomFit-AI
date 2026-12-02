@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 
-import { CopyIcon, PencilIcon, TrashIcon } from "@/components/icons";
+import { ArchiveIcon, CopyIcon, PencilIcon, PlanIcon, TrashIcon } from "@/components/icons";
 import { StatusBadge, type Tone } from "@/components/StatusBadge";
 import type { ProjectCard } from "@/lib/api";
 import { LIMITS } from "@/lib/scene/types";
@@ -24,10 +24,26 @@ type Props = {
   busy: boolean;
   onRename: (name: string) => Promise<void>;
   onDuplicate: () => void;
+  onArchive: () => void;
   onDelete: () => void;
+  onLeave: () => void;
+  onHome: (home: string | null) => Promise<void>;
+  /** Existing homes, offered when choosing one. */
+  homes: string[];
 };
 
-export function RoomCard({ project, busy, onRename, onDuplicate, onDelete }: Props) {
+export function RoomCard({
+  project, busy, onRename, onDuplicate, onArchive, onDelete, onLeave, onHome, homes,
+}: Props) {
+  const owner = project.role === "owner";
+  const [choosingHome, setChoosingHome] = useState(false);
+  const [homeDraft, setHomeDraft] = useState(project.home ?? "");
+  const homeList = `homes-${project.id}`;
+  const finishHome = async () => {
+    const home = homeDraft.trim() || null;
+    if (home !== project.home) await onHome(home);
+    setChoosingHome(false);
+  };
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(project.name);
   const status = STATUS[project.status];
@@ -79,7 +95,29 @@ export function RoomCard({ project, busy, onRename, onDuplicate, onDelete }: Pro
           </span>
         </div>
         <p className="text-xs text-muted">Edited {dateFormat.format(new Date(project.updated_at))}</p>
+        {choosingHome && (
+          <div>
+            <input className="field" aria-label={`Home for ${project.name}`} list={homeList} autoFocus
+              placeholder="e.g. New flat" maxLength={80} value={homeDraft}
+              onChange={(event) => setHomeDraft(event.target.value)}
+              onBlur={() => void finishHome()}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") void finishHome();
+                if (event.key === "Escape") setChoosingHome(false);
+              }} />
+            <datalist id={homeList}>
+              {homes.map((home) => <option key={home} value={home} />)}
+            </datalist>
+            <p className="mt-1 text-xs text-muted">Leave empty to take it out of its home.</p>
+          </div>
+        )}
+        {!owner && (
+          <p className="text-xs font-medium text-accent">
+            Shared with you · {project.role === "editor" ? "can edit" : "can view"}
+          </p>
+        )}
         <div className="mt-auto flex gap-1 pt-1">
+          {owner ? (<>
           <button type="button" className="btn btn-quiet btn-icon" disabled={busy}
             aria-label={`Rename ${project.name}`} title="Rename"
             onClick={() => {
@@ -92,10 +130,32 @@ export function RoomCard({ project, busy, onRename, onDuplicate, onDelete }: Pro
             aria-label={`Duplicate ${project.name}`} title="Duplicate" onClick={onDuplicate}>
             <CopyIcon />
           </button>
+          <button type="button" className="btn btn-quiet btn-icon" disabled={busy}
+            aria-label={`Put ${project.name} in a home`} title="Group into a home"
+            onClick={() => {
+              setHomeDraft(project.home ?? "");
+              setChoosingHome(true);
+            }}>
+            <PlanIcon />
+          </button>
+          <button type="button" className="btn btn-quiet btn-icon" disabled={busy}
+            aria-label={`${project.archived ? "Restore" : "Archive"} ${project.name}`}
+            title={project.archived ? "Move back to your rooms" : "Archive"} onClick={onArchive}>
+            <ArchiveIcon />
+          </button>
           <button type="button" className="btn btn-quiet btn-icon ms-auto hover:!text-conflict"
             disabled={busy} aria-label={`Delete ${project.name}`} title="Delete" onClick={onDelete}>
             <TrashIcon />
           </button>
+          </>) : (<>
+          <button type="button" className="btn btn-quiet btn-icon" disabled={busy}
+            aria-label={`Duplicate ${project.name}`} title="Make your own copy" onClick={onDuplicate}>
+            <CopyIcon />
+          </button>
+          <button type="button" className="btn btn-quiet ms-auto text-xs" disabled={busy} onClick={onLeave}>
+            Leave
+          </button>
+          </>)}
         </div>
       </div>
     </li>

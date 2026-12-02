@@ -114,6 +114,11 @@ a {
     transition-duration: 0.01ms !important;
   }
 }
+/* The same, chosen in Account preferences on a device that doesn't ask for it. */
+:root[data-motion="reduce"] * {
+  animation-duration: 0.01ms !important;
+  transition-duration: 0.01ms !important;
+}
 
 /* The landing sample: furniture glides between arrangements. Never while
    reduced motion is asked for. */

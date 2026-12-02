@@ -507,6 +507,27 @@ materials are shared by look, so 200 pieces do not mean thousands of
 geometries. Only the selected item gets edge lines. Rendering is on demand
 (no frames while nothing changes).
 
+## Access, sharing with people and the admin view [PRD]
+
+```text
+project_members  project_id FK→projects CASCADE · user_id FK→users CASCADE · role viewer|editor
+project_invites  id · project_id FK CASCADE · created_by · token_hash (sha256, unique) · role
+                 expires_at (7 days) · used_by · used_at · revoked_at      (single use)
+room_comments    id · project_id FK CASCADE · author_id FK SET NULL · body ≤1000 · resolved_at
+error_events     id · occurred_at · method · route pattern · error type · code location
+projects         + home (grouping label, owner only) · archived_at
+users            + preferences jsonb {default_unit, reduce_motion}
+scene_revisions.created_by, proposals.created_by: now SET NULL, so history outlives an editor
+```
+
+`repository.allowed(user, need)` is the one access rule: `own` (default),
+`edit` (owner or editor), `view` (owner, editor or viewer). Every room query
+states its level; a forgotten one is owner-only. Unexpected exceptions are
+recorded by route pattern and RoomFit code location only, kept 30 days, and
+shown in the admin view to accounts in `ROOMFIT_ADMIN_USER_IDS` (others get
+404). Scenes gained optional `budget {currency, amount_cents}` and per-item
+`shopping {to_buy, price_cents}`; the engine never reads them.
+
 ## Photos and background jobs [M6]
 
 ```text
@@ -548,7 +569,10 @@ A saved piece is copied into a room as an ordinary item (kind from its family,
 access from its family, `appearance {family_id, finish_id, color}`), so the
 engine, proposals and history treat it like any other piece. `color` replaces
 the finish's colour wherever the finish is looked up (`finishOf` in
-`lib/catalog.ts`); the finish still decides the material.
+`lib/catalog.ts`); the finish still decides the material. `accent_color`
+replaces the darker "shade" parts (legs, plinths, frames) in 3D and
+thumbnails. Duplicating a room copies its ready photos through a `copy_photo`
+job, into new files.
 
 ## Sharing and printing [M5]
 

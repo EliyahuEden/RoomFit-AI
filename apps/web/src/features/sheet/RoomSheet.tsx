@@ -13,6 +13,7 @@ import { footprint, roomBounds } from "@/lib/scene/footprint";
 import { wallInfos } from "@/lib/scene/openings";
 import type { Report, Scene } from "@/lib/scene/types";
 import { withUnit } from "@/lib/scene/units";
+import { formatMoney, summarise } from "@/lib/money";
 
 type Props = {
   name: string;
@@ -124,6 +125,8 @@ export function RoomSheet({ name, revision, scene, report, note }: Props) {
             </table>
           )}
         </section>
+
+        <ShoppingList scene={scene} />
 
         <section aria-labelledby="fit-title" className="space-y-3 text-sm">
           <h2 id="fit-title" className="section-title">Fit check</h2>
@@ -272,3 +275,43 @@ function SheetPlan({
     </svg>
   );
 }
+
+/** What is still to buy, with prices and the budget, when any piece is marked. */
+function ShoppingList({ scene }: { scene: Scene }) {
+  const buying = scene.items.filter((item) => item.shopping?.to_buy);
+  if (buying.length === 0) return null;
+  const currency = scene.budget?.currency ?? "EUR";
+  const summary = summarise(scene.items, scene.budget?.amount_cents);
+  return (
+    <section aria-labelledby="shopping-title" className="space-y-2 text-sm" data-testid="sheet-shopping">
+      <h2 id="shopping-title" className="section-title">To buy</h2>
+      <ul className="divide-y divide-line/60">
+        {buying.map((item) => (
+          <li key={item.id} className="flex justify-between gap-3 py-1.5">
+            <span>
+              {item.name}
+              {item.dimension_source === "unconfirmed" && (
+                <span className="ms-1.5 text-xs text-caution">check sizes first</span>
+              )}
+            </span>
+            <span className="tabular-nums">
+              {item.shopping?.price_cents == null ? "no price" : formatMoney(item.shopping.price_cents, currency)}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className="flex justify-between font-semibold tabular-nums">
+        <span>Total{summary.unpriced ? ` (${summary.unpriced} without a price)` : ""}</span>
+        <span>{formatMoney(summary.totalCents, currency)}</span>
+      </p>
+      {summary.overCents !== null && (
+        <p className={`text-xs ${summary.overCents > 0 ? "text-conflict" : "text-muted"}`}>
+          {summary.overCents > 0
+            ? `${formatMoney(summary.overCents, currency)} over the budget of ${formatMoney(scene.budget!.amount_cents!, currency)}`
+            : `${formatMoney(-summary.overCents, currency)} left of the budget`}
+        </p>
+      )}
+    </section>
+  );
+}
+

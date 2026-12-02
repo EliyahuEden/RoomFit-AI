@@ -244,6 +244,19 @@ class Appearance(_Model):
     # A colour taken from the user's photo of the piece, drawn instead of the
     # finish's own colour. The finish still sets the material (wood, fabric...).
     color: HexColour | None = None
+    # A second colour for the structural parts: legs, plinths, frames, backs.
+    accent_color: HexColour | None = None
+
+
+# Whole amounts in the smallest unit (cents), so sums are exact.
+PriceCents = Annotated[int, Field(strict=True, ge=0, le=100_000_000)]
+
+
+class Shopping(_Model):
+    """Whether a piece is still to be bought, and its price. The engine never reads it."""
+
+    to_buy: Annotated[bool, Field(strict=True)]
+    price_cents: PriceCents | None = None
 
 
 class FurnitureItem(_Model):
@@ -264,6 +277,7 @@ class FurnitureItem(_Model):
     locked: Annotated[bool, Field(strict=True)]
     # Optional, added within schema 3: documents without it are unchanged.
     appearance: Appearance | None = None
+    shopping: Shopping | None = None
 
     @model_validator(mode="after")
     def _rugs_are_flat(self) -> Self:
@@ -304,6 +318,14 @@ class Rules(_Model):
     window_clearance_mm: Annotated[int, _int(0, 500)]
 
 
+class Budget(_Model):
+    """What the room's shopping list may cost. The engine never reads it."""
+
+    # ISO 4217, e.g. EUR, USD, GBP, ILS.
+    currency: Annotated[str, StringConstraints(pattern=r"^[A-Z]{3}$")]
+    amount_cents: PriceCents | None = None
+
+
 class SceneDocument(_Model):
     schema_version: Literal[3]
     display_unit: DisplayUnit
@@ -311,6 +333,7 @@ class SceneDocument(_Model):
     items: list[FurnitureItem] = Field(max_length=MAX_ITEMS)
     obstacles: list[Obstacle] = Field(max_length=MAX_OBSTACLES)
     rules: Rules
+    budget: Budget | None = None
 
     @model_validator(mode="after")
     def _unique_ids(self) -> Self:

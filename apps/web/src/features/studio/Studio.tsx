@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { useRouter } from "next/navigation";
 import {
   useCallback,
   useEffect,
@@ -11,6 +12,10 @@ import {
   useSyncExternalStore,
 } from "react";
 
+import { CommandPalette, type Command } from "@/components/CommandPalette";
+import { CommentsPanel } from "@/features/collab/CommentsPanel";
+import { pushToWall } from "@/lib/scene/align";
+import { withUnit } from "@/lib/scene/units";
 import { CubeIcon, PlanIcon, SplitIcon } from "@/components/icons";
 import { SplitPane } from "@/components/SplitPane";
 import { Tabs } from "@/components/Tabs";
@@ -46,7 +51,9 @@ import { Inspector } from "./Inspector";
 import { Inventory } from "./Inventory";
 import { Library, type NewItem } from "./Library";
 import { PlanView } from "./PlanView";
+import { ClearanceLegend, DEFAULT_WALKWAY_MM } from "./ClearanceLayer";
 import { RoomPanel } from "./RoomPanel";
+import { ShoppingPanel } from "./ShoppingPanel";
 import { headline } from "./status";
 import { StudioHeader } from "./StudioHeader";
 import { useLiveValidation } from "./useLiveValidation";
@@ -58,7 +65,7 @@ const RoomView3D = dynamic(() => import("./RoomView3D"), {
 });
 
 type ViewMode = "plan" | "split" | "3d";
-type RightTab = "fit" | "item" | "suggestions" | "history";
+type RightTab = "fit" | "item" | "shopping" | "suggestions" | "history";
 
 /** Something shown instead of the editor's own scene. It never changes the editor. */
 type Viewing =
@@ -134,11 +141,14 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
   const wide = useIsWide();
   const view = chosenView ?? (wide ? "split" : "plan");
   const [snap, setSnap] = useState(true);
+  const [clearance, setClearance] = useState(false);
   // A room started from photos opens on its measurements and photos.
   const [leftTab, setLeftTab] = useState<"furniture" | "room">(
     project.scene.room.size_estimated ? "room" : "furniture",
   );
   const [rightTab, setRightTab] = useState<RightTab>("fit");
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const router = useRouter();
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<{
     message: string;
@@ -187,6 +197,7 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
       rotation_deg: 0,
       elevation_mm: 0,
       locked: false,
+      shopping: null,
     };
     const item = { ...draft, ...findSpot(scene, draft) };
     dispatch({ type: "add", item });
@@ -347,6 +358,11 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
     const onKey = (event: KeyboardEvent) => {
       if (!(event.ctrlKey || event.metaKey)) return;
       const key = event.key.toLowerCase();
+      if (key === "k") {
+        event.preventDefault();
+        setPaletteOpen(true);
+        return;
+      }
       if (key === "s") {
         event.preventDefault();
         // Leaving a half-typed field commits it. Save after React has applied
@@ -394,6 +410,7 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
         conflictIds={conflictIds}
         conflicts={freshness === "current" ? errors : []}
         snap={snap}
+        clearance={clearance}
         dispatch={dispatch}
         onSelect={selectItem}
         onShowRoom={() => setLeftTab("room")}
@@ -406,6 +423,49 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
         onSelect={selectItem} />
     </div>
   );
+
+  const editing = !previewing && !dragging;
+  // Leaving by command asks first, like the header's Rooms link.
+  const leave = (path: string) => {
+    if (!dirty || window.confirm("Leave without saving your changes?")) router.push(path);
+  };
+  const commands: Command[] = [
+    { id: "save", group: "Room", label: "Save", hint: "Ctrl S", run: () => void save() },
+    ...(editing && state.past.length ? [{ id: "undo", group: "Room", label: "Undo", hint: "Ctrl Z",
+      run: () => dispatch({ type: "undo" }) }] : []),
+    ...(editing && state.future.length ? [{ id: "redo", group: "Room", label: "Redo", hint: "Ctrl Shift Z",
+      run: () => dispatch({ type: "redo" }) }] : []),
+    ...VIEW_MODES.map(({ value, label }) => ({ id: `view-${value}`, group: "View", label: `${label} view`,
+      run: () => setView(value) })),
+    { id: "snap", group: "View", label: snap ? "Turn snapping off" : "Turn snapping on", run: () => setSnap(!snap) },
+    { id: "clearance", group: "View", label: clearance ? "Hide the clearance map" : "Show the clearance map",
+      run: () => setClearance(!clearance) },
+    { id: "furniture", group: "Panels", label: "Add furniture", run: () => setLeftTab("furniture") },
+    { id: "room", group: "Panels", label: "Room measurements, doors and photos", run: () => setLeftTab("room") },
+    { id: "fit", group: "Panels", label: "Fit check", run: () => setRightTab("fit") },
+    { id: "suggestions", group: "Panels", label: "Suggestions and layout options", run: () => setRightTab("suggestions") },
+    { id: "history", group: "Panels", label: "History and comments", run: () => setRightTab("history") },
+    { id: "shopping", group: "Panels", label: "Shopping list and budget", run: () => setRightTab("shopping") },
+    { id: "print", group: "Share", label: "Printable plan of the saved version",
+      run: () => leave(`/studio/${project.id}/print`) },
+    ...(selected && editing ? [
+      { id: "rotate", group: selected.name, label: "Rotate 90° right",
+        run: () => dispatch({ type: "update", id: selected.id,
+          patch: { rotation_deg: (selected.rotation_deg + 90) % 360 } }) },
+      { id: "duplicate", group: selected.name, label: "Duplicate", run: () => duplicate(selected) },
+      ...(["left", "right", "top", "bottom"] as const).flatMap((side) => {
+        const spot = pushToWall(selected, scene.room, side);
+        return spot ? [{ id: `push-${side}`, group: selected.name, label: `Push against the ${side} wall`,
+          run: () => dispatch({ type: "update", id: selected.id, patch: spot }) }] : [];
+      }),
+      { id: "remove", group: selected.name, label: "Remove from room", run: () => {
+        dispatch({ type: "remove", id: selected.id });
+        setSelectedId(null);
+      } },
+    ] : []),
+    { id: "rooms", group: "Go to", label: "Your rooms", run: () => leave("/") },
+    { id: "account", group: "Go to", label: "Account", run: () => leave("/account") },
+  ];
 
   const fitPanel = (
     <FitPanel report={report} freshness={freshness} onRetry={live.retry}
@@ -425,8 +485,13 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
         onUndo={() => dispatch({ type: "undo" })}
         onRedo={() => dispatch({ type: "redo" })}
         onSave={() => void save()}
-        share={<SharePanel projectId={project.id} revision={state.revision} dirty={dirty} />}
+        // Links and people are the owner's to manage.
+        share={project.role === "owner"
+          ? <SharePanel projectId={project.id} revision={state.revision} dirty={dirty} />
+          : <span className="me-1 rounded-full bg-wash px-2 py-0.5 text-xs text-muted">Shared with you · editor</span>}
+        onCommands={() => setPaletteOpen(true)}
       />
+      <CommandPalette open={paletteOpen} commands={commands} onClose={() => setPaletteOpen(false)} />
 
       {viewing && (
         <p role="note" className="bg-accent-wash px-4 py-2 text-sm font-medium text-accent">
@@ -519,7 +584,17 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
               <input type="checkbox" checked={snap} onChange={(event) => setSnap(event.target.checked)} />
               Snap
             </label>
+            <label className="flex items-center gap-1.5 text-xs font-medium" title="Shade the plan by free width">
+              <input type="checkbox" checked={clearance} onChange={(event) => setClearance(event.target.checked)} />
+              Clearance map
+            </label>
           </div>
+          {clearance && view !== "3d" && (
+            <div className="border-b border-line px-3 py-1.5">
+              <ClearanceLegend walkwayMm={editorScene.rules.walkway_width_mm ?? DEFAULT_WALKWAY_MM}
+                format={(mm) => withUnit(mm, scene.display_unit)} />
+            </div>
+          )}
 
           <div className="relative min-h-0 flex-1">
             {viewing?.kind === "layouts" ? (
@@ -622,6 +697,7 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
                     ) : undefined,
                 },
                 { value: "item", label: "Item" },
+                { value: "shopping", label: "Shopping" },
                 { value: "suggestions", label: "Suggestions" },
                 { value: "history", label: "History" },
               ]}
@@ -634,6 +710,7 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
                         // A new unit starts fresh fields: typed text never changes meaning.
                         key={`${selected.id}:${scene.display_unit}`}
                         item={selected}
+                        room={scene.room}
                         unit={scene.display_unit}
                         full={full}
                         onChange={(patch) => dispatch({ type: "update", id: selected.id, patch })}
@@ -651,6 +728,13 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
                     <Inventory items={scene.items} selectedId={selectedId}
                       conflictIds={conflictIds} onSelect={selectItem} />
                   </div>
+                ),
+                shopping: (
+                  <ShoppingPanel items={scene.items} budget={scene.budget ?? null}
+                    conflictIds={conflictIds}
+                    onItem={(id, shopping) => dispatch({ type: "update", id, patch: { shopping } })}
+                    onBudget={(budget) => dispatch({ type: "setBudget", budget })}
+                    onSelect={selectItem} />
                 ),
                 suggestions: (
                   <div className="space-y-6">
@@ -684,6 +768,7 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
                 ),
                 history: (
                   <div className="space-y-3">
+                    <CommentsPanel projectId={project.id} isOwner={project.role === "owner"} />
                     {decisionError && (
                       <p role="alert" className="text-sm text-conflict">{decisionError}</p>
                     )}

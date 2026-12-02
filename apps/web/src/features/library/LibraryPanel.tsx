@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { ConfirmDialog } from "@/components/ConfirmDialog";
-import { CameraIcon, PlusIcon, TrashIcon } from "@/components/icons";
+import { CameraIcon, PencilIcon, PlusIcon, TrashIcon } from "@/components/icons";
 import { FurnitureThumbnail } from "@/features/catalog/FurnitureThumbnail";
 import { useCatalog } from "@/features/catalog/useCatalog";
 import type { NewItem } from "@/features/studio/Library";
@@ -114,21 +114,37 @@ function PieceCard({
   onProblem: (message: string | null) => void;
 }) {
   const [confirming, setConfirming] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
+  // Which colour the swatches set: the piece's own, or its legs and frame.
+  const [target, setTarget] = useState<"main" | "accent">("main");
   const family = catalog?.families.find((f) => f.id === piece.family_id);
   const finish = finishOf(catalog, piece) ?? undefined;
   const photo = piece.photo;
   const suggested = photo?.status === "ready" ? suggestColour(photo.colours) : null;
+  const chosen = target === "main" ? piece.color : piece.accent_color;
 
-  const setColour = async (color: string | null) => {
+  const setColour = async (hex: string | null) => {
     onProblem(null);
+    const change = target === "main" ? { color: hex } : { accent_color: hex };
     try {
-      await api.updateLibraryItem(piece.id, { ...fieldsOf(piece), color });
+      await api.updateLibraryItem(piece.id, { ...fieldsOf(piece), ...change });
       onChanged();
     } catch (error) {
       onProblem(messageOf(error));
     }
   };
+
+  if (editing && catalog) {
+    return (
+      <SavePieceForm catalog={catalog} unit={unit} piece={piece}
+        onCancel={() => setEditing(false)}
+        onSaved={() => {
+          setEditing(false);
+          onChanged();
+        }} />
+    );
+  }
 
   const remove = async () => {
     setBusy(true);
@@ -150,7 +166,8 @@ function PieceCard({
         <div className="size-12 shrink-0 rounded-md bg-sheet p-1">
           {family && (
             <FurnitureThumbnail kind={piece.kind} shape={family.shape} widthMm={piece.width_mm}
-              depthMm={piece.depth_mm} heightMm={piece.height_mm} finish={finish} className="h-full w-full" />
+              depthMm={piece.depth_mm} heightMm={piece.height_mm} finish={finish}
+              accent={piece.accent_color} className="h-full w-full" />
           )}
         </div>
         <div className="min-w-0 flex-1">
@@ -177,33 +194,45 @@ function PieceCard({
         <p className="mt-2 text-xs text-conflict">{photo.failure}</p>
       )}
       {photo?.status === "ready" && photo.colours.length > 0 && (
-        <div className="mt-2 flex flex-wrap items-center gap-1.5" role="radiogroup"
-          aria-label={`Colour of ${piece.name}`}>
-          <span className="me-0.5 text-xs text-muted">Colour</span>
-          {photo.colours.map(({ hex }) => (
-            <button key={hex} type="button" role="radio" aria-checked={piece.color === hex}
-              aria-label={hex === suggested ? `${hex}, suggested` : hex} title={hex}
-              onClick={() => void setColour(hex)}
-              className="size-5 cursor-pointer rounded-full border border-line ring-offset-2 ring-offset-paper aria-checked:ring-2 aria-checked:ring-ink"
-              style={{ background: hex }} />
-          ))}
-          <button type="button" role="radio" aria-checked={piece.color === null}
-            onClick={() => void setColour(null)}
-            className="ms-1 cursor-pointer rounded-full px-1.5 text-xs text-muted underline-offset-2 hover:text-ink aria-checked:font-semibold aria-checked:text-ink">
-            Finish colour
-          </button>
-          {piece.color === null && suggested && (
-            <button type="button" className="text-xs text-accent underline underline-offset-2"
-              onClick={() => void setColour(suggested)}>
-              Use suggested
+        <div className="mt-2 space-y-1.5">
+          <div className="inline-flex rounded-md bg-wash p-0.5" role="group" aria-label="Colour to set">
+            {(["main", "accent"] as const).map((value) => (
+              <button key={value} type="button" className="segment min-h-6 text-[11px]"
+                aria-pressed={target === value} onClick={() => setTarget(value)}>
+                {value === "main" ? "Main colour" : "Legs and frame"}
+              </button>
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5" role="radiogroup"
+            aria-label={`${target === "main" ? "Colour" : "Legs and frame colour"} of ${piece.name}`}>
+            {photo.colours.map(({ hex }) => (
+              <button key={hex} type="button" role="radio" aria-checked={chosen === hex}
+                aria-label={target === "main" && hex === suggested ? `${hex}, suggested` : hex} title={hex}
+                onClick={() => void setColour(hex)}
+                className="size-5 cursor-pointer rounded-full border border-line ring-offset-2 ring-offset-paper aria-checked:ring-2 aria-checked:ring-ink"
+                style={{ background: hex }} />
+            ))}
+            <button type="button" role="radio" aria-checked={chosen === null}
+              onClick={() => void setColour(null)}
+              className="ms-1 cursor-pointer rounded-full px-1.5 text-xs text-muted underline-offset-2 hover:text-ink aria-checked:font-semibold aria-checked:text-ink">
+              {target === "main" ? "Finish colour" : "Same as main"}
             </button>
-          )}
+            {target === "main" && piece.color === null && suggested && (
+              <button type="button" className="text-xs text-accent underline underline-offset-2"
+                onClick={() => void setColour(suggested)}>
+                Use suggested
+              </button>
+            )}
+          </div>
         </div>
       )}
 
-      <div className="mt-2 grid grid-cols-[1fr_auto] gap-1.5">
+      <div className="mt-2 grid grid-cols-[1fr_auto_auto] gap-1.5">
         <button type="button" className="btn btn-primary min-h-8 text-xs" disabled={full} onClick={onAdd}>
           <PlusIcon size={14} /> Add to room
+        </button>
+        <button type="button" className="btn min-h-8 px-2" onClick={() => setEditing(true)}>
+          <PencilIcon size={14} label={`Edit ${piece.name}`} />
         </button>
         <button type="button" className="btn min-h-8 px-2" onClick={() => setConfirming(true)}>
           <TrashIcon size={14} label={`Delete ${piece.name}`} />
@@ -219,23 +248,37 @@ function PieceCard({
 
 const SIZE_LABELS = { width: "Width", depth: "Depth", height: "Height" } as const;
 
+/** Saves a new piece, or changes `piece` when given. */
 function SavePieceForm({
   catalog,
   unit,
+  piece,
   onCancel,
   onSaved,
 }: {
   catalog: Catalog;
   unit: DisplayUnit;
+  piece?: LibraryItem;
   onCancel: () => void;
   onSaved: () => void;
 }) {
-  const [familyId, setFamilyId] = useState(catalog.families[0]!.id);
+  const known = piece && catalog.families.some((f) => f.id === piece.family_id);
+  const [familyId, setFamilyId] = useState(known ? piece!.family_id : catalog.families[0]!.id);
   const family = catalog.families.find((f) => f.id === familyId)!;
-  const [finishId, setFinishId] = useState(family.finishes[0]!);
-  const [name, setName] = useState("");
-  const [sizes, setSizes] = useState({ width: "", depth: "", height: "" });
-  const [measured, setMeasured] = useState(false);
+  const [finishId, setFinishId] = useState(
+    piece && family.finishes.includes(piece.finish_id) ? piece.finish_id : family.finishes[0]!,
+  );
+  const [name, setName] = useState(piece?.name ?? "");
+  const [sizes, setSizes] = useState(
+    piece
+      ? {
+          width: formatLength(piece.width_mm, unit),
+          depth: formatLength(piece.depth_mm, unit),
+          height: formatLength(piece.height_mm, unit),
+        }
+      : { width: "", depth: "", height: "" },
+  );
+  const [measured, setMeasured] = useState(piece?.dimension_source === "user_confirmed");
   const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -257,19 +300,24 @@ function SavePieceForm({
     setSaving(true);
     setError(null);
     try {
-      const piece = await api.createLibraryItem({
+      const fields = {
         name: name.trim() || family.name,
         family_id: family.id,
         finish_id: finishId,
-        color: null,
+        // Colours chosen from the photo are kept; a new photo can change them later.
+        color: piece?.color ?? null,
+        accent_color: piece?.accent_color ?? null,
         width_mm: width.mm,
         depth_mm: depth.mm,
         height_mm: height.mm,
-        dimension_source: measured ? "user_confirmed" : "unconfirmed",
-      });
+        dimension_source: measured ? ("user_confirmed" as const) : ("unconfirmed" as const),
+      };
+      const saved = piece
+        ? await api.updateLibraryItem(piece.id, fields)
+        : await api.createLibraryItem(fields);
       if (file) {
         try {
-          await api.uploadLibraryPhoto(piece.id, file, file.type as PhotoType);
+          await api.uploadLibraryPhoto(saved.id, file, file.type as PhotoType);
         } catch (failure) {
           // The piece is saved; say so rather than lose it.
           setError(`Saved without its photo: ${messageOf(failure)}`);
@@ -286,11 +334,12 @@ function SavePieceForm({
   };
 
   return (
-    <form onSubmit={submit} noValidate aria-label="Save a piece" className="space-y-2 rounded-lg border border-accent bg-sheet p-3">
+    <form onSubmit={submit} noValidate aria-label={piece ? `Edit ${piece.name}` : "Save a piece"}
+      className="space-y-2 rounded-lg border border-accent bg-sheet p-3">
       <input ref={input} type="file" accept={TYPES.join(",")} hidden aria-label="Photo of the piece"
         onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
       <button type="button" className="btn w-full" onClick={() => input.current?.click()}>
-        <CameraIcon /> {file ? "Change photo" : "Choose a photo"}
+        <CameraIcon /> {file ? "Change photo" : piece?.photo ? "Replace photo" : "Choose a photo"}
       </button>
       {file && <p className="truncate text-xs text-muted">{file.name}</p>}
       <p className="text-xs text-muted">
@@ -349,7 +398,7 @@ function SavePieceForm({
       <div className="grid grid-cols-2 gap-1.5">
         <button type="button" className="btn" onClick={onCancel}>Cancel</button>
         <button type="submit" className="btn btn-primary" disabled={saving}>
-          {saving ? "Saving…" : "Save piece"}
+          {saving ? "Saving…" : piece ? "Save changes" : "Save piece"}
         </button>
       </div>
     </form>

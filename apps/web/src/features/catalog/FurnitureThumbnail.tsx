@@ -13,16 +13,21 @@ type Props = {
   depthMm: number;
   heightMm: number;
   finish: Finish | undefined;
+  /** A second colour for legs and frames. */
+  accent?: string | null;
   className?: string;
 };
 
 /** An isometric picture drawn from the same model the 3D view uses. Decorative. */
-export function FurnitureThumbnail({ kind, shape, widthMm, depthMm, heightMm, finish, className }: Props) {
+export function FurnitureThumbnail({
+  kind, shape, widthMm, depthMm, heightMm, finish, accent = null, className,
+}: Props) {
   const picture = useMemo(() => {
     const parts = furnitureParts(kind, widthMm, depthMm, heightMm, shape);
     const base = finish?.color ?? "#d8cfc2";
-    return thumbnail(parts, (part) => surfaceOf(part.tone, base, finish?.material ?? null).color);
-  }, [kind, shape, widthMm, depthMm, heightMm, finish]);
+    return thumbnail(parts, (part) =>
+      surfaceOf(part.tone, base, finish?.material ?? null, null, accent).color);
+  }, [kind, shape, widthMm, depthMm, heightMm, finish, accent]);
   return (
     <svg viewBox={picture.viewBox} className={className} aria-hidden="true" focusable="false"
       preserveAspectRatio="xMidYMid meet">

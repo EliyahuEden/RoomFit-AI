@@ -19,6 +19,16 @@ export type LayoutOption = components["schemas"]["LayoutOption"];
 export type LayoutScores = components["schemas"]["LayoutScores"];
 export type MoveOperation = LayoutOption["operations"][number];
 export type AssistantRun = components["schemas"]["AssistantRun"];
+export type Preferences = components["schemas"]["Preferences"];
+export type AdminOverview = components["schemas"]["Overview"];
+export type Member = components["schemas"]["Member"];
+export type Invite = components["schemas"]["InviteSummary"];
+export type CreatedInvite = components["schemas"]["CreatedInvite"];
+export type InviteInfo = components["schemas"]["InviteInfo"];
+export type RoomComment = components["schemas"]["Comment"];
+export type MemberRole = Member["role"];
+export type AdminError = components["schemas"]["ErrorRow"];
+export type AdminRun = components["schemas"]["RunRow"];
 export type Photo = components["schemas"]["PhotoSummary"];
 export type PhotoType = "image/jpeg" | "image/png" | "image/webp";
 
@@ -29,6 +39,9 @@ const runPath = (projectId: string, runId?: string) =>
 const photoPath = (projectId: string, photoId?: string) =>
   `/v1/projects/${encodeURIComponent(projectId)}/photos` +
   (photoId ? `/${encodeURIComponent(photoId)}` : "");
+
+const roomPath = (projectId: string, rest: string) =>
+  `/v1/projects/${encodeURIComponent(projectId)}${rest}`;
 
 const libraryPath = (itemId?: string) =>
   "/v1/library" + (itemId ? `/${encodeURIComponent(itemId)}` : "");
@@ -99,6 +112,34 @@ export type SharedRoom = Omit<components["schemas"]["SharedRoom"], "scene"> & { 
 
 export const api = {
   me: () => request<Me>("/auth/me"),
+  preferences: () => request<Preferences>("/v1/account/preferences"),
+  members: (projectId: string) => request<Member[]>(roomPath(projectId, "/members")),
+  setMemberRole: (projectId: string, userId: string, role: MemberRole) =>
+    request<void>(roomPath(projectId, `/members/${encodeURIComponent(userId)}`), json("PUT", { role })),
+  removeMember: (projectId: string, userId: string) =>
+    request<void>(roomPath(projectId, `/members/${encodeURIComponent(userId)}`), { method: "DELETE" }),
+  leaveRoom: (projectId: string) =>
+    request<void>(roomPath(projectId, "/membership"), { method: "DELETE" }),
+  invites: (projectId: string) => request<Invite[]>(roomPath(projectId, "/invites")),
+  createInvite: (projectId: string, role: MemberRole) =>
+    request<CreatedInvite>(roomPath(projectId, "/invites"), json("POST", { role })),
+  revokeInvite: (projectId: string, inviteId: string) =>
+    request<void>(roomPath(projectId, `/invites/${encodeURIComponent(inviteId)}`), { method: "DELETE" }),
+  invite: (token: string) => request<InviteInfo>(`/v1/invites/${encodeURIComponent(token)}`),
+  acceptInvite: (token: string) =>
+    request<{ project_id: string }>(`/v1/invites/${encodeURIComponent(token)}/accept`, { method: "POST" }),
+  comments: (projectId: string) => request<RoomComment[]>(roomPath(projectId, "/comments")),
+  addComment: (projectId: string, body: string) =>
+    request<RoomComment>(roomPath(projectId, "/comments"), json("POST", { body })),
+  resolveComment: (projectId: string, commentId: string, resolved: boolean) =>
+    request<void>(roomPath(projectId, `/comments/${encodeURIComponent(commentId)}`), json("PUT", { resolved })),
+  deleteComment: (projectId: string, commentId: string) =>
+    request<void>(roomPath(projectId, `/comments/${encodeURIComponent(commentId)}`), { method: "DELETE" }),
+  adminOverview: () => request<AdminOverview>("/v1/admin/overview"),
+  adminErrors: () => request<AdminError[]>("/v1/admin/errors"),
+  adminRuns: () => request<AdminRun[]>("/v1/admin/assistant-runs"),
+  setPreferences: (preferences: Preferences) =>
+    request<Preferences>("/v1/account/preferences", json("PUT", preferences)),
   signOut: () => request<SignedOut>("/auth/logout", { method: "POST" }),
   deleteAccount: () =>
     request<void>("/v1/account", json("DELETE", { confirm: "delete my account" })),
@@ -121,7 +162,15 @@ export const api = {
     request<void>(`/v1/catalog/favourites/${encodeURIComponent(familyId)}`, {
       method: on ? "PUT" : "DELETE",
     }),
-  projects: () => request<ProjectCard[]>("/v1/projects"),
+  projects: (archived = false) =>
+    request<ProjectCard[]>(archived ? "/v1/projects?archived=true" : "/v1/projects"),
+  setHome: (id: string, home: string | null) =>
+    request<ProjectSummary>(`/v1/projects/${encodeURIComponent(id)}/home`, json("PUT", { home })),
+  archiveProject: (id: string, archived: boolean) =>
+    request<ProjectSummary>(
+      `/v1/projects/${encodeURIComponent(id)}/${archived ? "archive" : "unarchive"}`,
+      { method: "POST" },
+    ),
   renameProject: (id: string, name: string) =>
     request<ProjectSummary>(`/v1/projects/${encodeURIComponent(id)}`, json("PATCH", { name })),
   deleteProject: (id: string) =>

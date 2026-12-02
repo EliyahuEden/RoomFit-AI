@@ -75,12 +75,13 @@ def test_a_saved_piece_takes_its_kind_from_the_model_and_lists_newest_first(
         ({"family_id": "no-such-model"}, "no such furniture model"),
         ({"finish_id": "olive"}, "does not come in that finish"),
         ({"color": "Red"}, "color"),
+        ({"accent_color": "#12345"}, "accent_color"),
         ({"width_mm": 5}, "width_mm"),
         ({"height_mm": 200, "family_id": "rug", "finish_id": "sand"}, "rug"),
         ({"name": ""}, "name"),
         ({"locked": True}, "locked"),
     ],
-    ids=["family", "finish", "colour", "tiny", "thick-rug", "no-name", "extra-field"],
+    ids=["family", "finish", "colour", "accent", "tiny", "thick-rug", "no-name", "extra-field"],
 )
 def test_pieces_are_checked_against_the_catalog_and_the_room_limits(
     client: TestClient, changes: dict, reason: str
@@ -95,9 +96,13 @@ def test_pieces_are_checked_against_the_catalog_and_the_room_limits(
 def test_a_piece_can_be_changed_and_deleted(client: TestClient) -> None:
     item = add(client)
 
-    changed = client.put(f"{URL}/{item['id']}", json={**DESK, "color": "#6b4f3a", "width_mm": 1300})
+    changed = client.put(
+        f"{URL}/{item['id']}",
+        json={**DESK, "color": "#6b4f3a", "accent_color": "#1f1f1f", "width_mm": 1300},
+    )
     assert changed.status_code == 200
-    assert (changed.json()["color"], changed.json()["width_mm"]) == ("#6b4f3a", 1300)
+    body = changed.json()
+    assert (body["color"], body["accent_color"], body["width_mm"]) == ("#6b4f3a", "#1f1f1f", 1300)
 
     assert client.delete(f"{URL}/{item['id']}").status_code == 204
     assert client.get(URL).json() == []

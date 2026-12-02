@@ -110,9 +110,28 @@ details, and deleted with their room or account. Nothing is measured from them.
 
 **My furniture** in the studio keeps pieces you own: pick the catalog model
 it looks most like and its material, type its sizes, and add a photo. The
-photo's main colours are offered for the piece's colour. Saved pieces can be
-added to any room. Shapes stay parametric; nothing is read from the photo
+photo's main colours are offered for the piece's colour, and a second one for
+its legs and frame. Saved pieces can be edited and added to any room. Shapes stay parametric; nothing is read from the photo
 except colours.
+
+### Working with others
+
+**Share** (owner only) also makes single-use invitation links: a viewer can
+look and comment, an editor can change the room. Rooms you were invited into
+appear in your list; you can leave them. Comments are on the History tab, and
+on the viewer's page.
+
+### Planning aids
+
+- **Clearance map** on the plan: free width between furniture and walls.
+- **Shopping** tab: what is still to buy, prices, currency and budget, and
+  what to check before buying. Printed with the plan.
+- **Push against a wall** on the Item tab, and **Ctrl+K** for any command.
+- **Try a sample room**, room **templates**, **archive**, and **homes** to group
+  rooms, on the rooms page.
+- **Account**: default unit, reduce motion, and a JSON download of your data.
+- **Admin view** at `/admin` for account ids listed in `ROOMFIT_ADMIN_USER_IDS`
+  (your id is on the Account page).
 
 ### Sharing and printing
 

@@ -10,6 +10,13 @@
       "env": { "ROOMFIT_JOBS_IN_PROCESS": "true" }
     },
     {
+      "name": "api-assistant",
+      "runtimeExecutable": "apps/api/.venv/Scripts/python.exe",
+      "runtimeArgs": ["scripts/run_api_with_assistant.py"],
+      "port": 8100,
+      "autoPort": false
+    },
+    {
       "name": "web",
       "runtimeExecutable": "npm",
       "runtimeArgs": ["--prefix", "apps/web", "run", "dev"],

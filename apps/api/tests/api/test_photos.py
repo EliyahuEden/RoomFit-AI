@@ -21,6 +21,8 @@ from tests.api.conftest import create
 
 MakeClient = Callable[..., TestClient]
 GPS_IFD = 0x8825
+# Starts like a JPEG, but is not one.
+NOT_A_PHOTO = bytes([0xFF, 0xD8, 0xFF, 0xE0]) + bytes(200)
 
 
 def jpeg(size: tuple[int, int] = (1600, 1200), with_location: bool = True) -> bytes:
@@ -239,3 +241,60 @@ def test_unreachable_storage_refuses_the_upload_and_keeps_nothing(make_client: M
     assert response.status_code == 503
     assert response.json()["error"]["code"] == "storage_unavailable"
     assert client.get(photos_url(project)).json() == []
+
+
+def duplicate(client: TestClient, project: str) -> str:
+    response = client.post(f"/api/v1/projects/{project}/duplicate", json={"name": "Copy"})
+    assert response.status_code == 201, response.text
+    return str(response.json()["id"])
+
+
+def test_duplicating_a_room_copies_its_photos_as_new_files(client: TestClient) -> None:
+    project = create(client)["id"]
+    original = uuid.UUID(upload(client, project, jpeg()).json()["id"])
+    run_jobs(client)
+    upload(client, project, NOT_A_PHOTO)  # will fail; not copied
+    run_jobs(client)
+
+    copy = duplicate(client, project)
+    [pending] = client.get(photos_url(copy)).json()
+    assert pending["status"] == "processing" and pending["width"] == 1600
+    run_jobs(client)
+
+    [copied] = client.get(photos_url(copy)).json()
+    assert copied["status"] == "ready" and copied["id"] != str(original)
+    assert client.get(f"{photos_url(copy)}/{copied['id']}/image").status_code == 200
+    # Separate files: deleting the original room leaves the copy's photo.
+    client.delete(f"/api/v1/projects/{project}")
+    run_jobs(client)
+    assert not exists(client, keys.image_key(original))
+    assert exists(client, keys.image_key(uuid.UUID(copied["id"])))
+
+
+def test_an_original_gone_when_the_copy_runs_fails_with_a_reason(client: TestClient) -> None:
+    project = create(client)["id"]
+    pid = uuid.UUID(upload(client, project, jpeg()).json()["id"])
+    run_jobs(client)
+    copy = duplicate(client, project)
+    for key in keys.all_keys(pid):  # as if deleted before the job got to it
+        store_of(client).delete(key)
+
+    run_jobs(client)
+
+    [copied] = client.get(photos_url(copy)).json()
+    assert copied["status"] == "failed"
+    assert copied["failure"] == "The original photo was deleted before it could be copied."
+
+
+def test_duplicating_copies_only_as_many_photos_as_the_account_holds(
+    make_client: MakeClient,
+) -> None:
+    client = make_client(uuid.uuid4(), max_photos_per_user=3)
+    project = create(client)["id"]
+    for _ in range(2):
+        upload(client, project, jpeg())
+    run_jobs(client)
+
+    copy = duplicate(client, project)
+
+    assert len(client.get(photos_url(copy)).json()) == 1

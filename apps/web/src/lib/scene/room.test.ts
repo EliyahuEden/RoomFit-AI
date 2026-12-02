@@ -81,7 +81,7 @@ describe("what a room edit would break", () => {
 describe("applying a room edit", () => {
   const scene = (): Scene => ({
     schema_version: 3, display_unit: "cm", room: room(), items: [], obstacles: [],
-    rules: { ...DEFAULT_RULES },
+    rules: { ...DEFAULT_RULES }, budget: null,
   });
 
   it("changes only the measurements, asks for re-confirmation, and can be undone", () => {

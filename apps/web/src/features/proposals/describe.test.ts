@@ -10,7 +10,7 @@ import { describeChange, ghostsOf } from "./describe";
 const item = (patch: Partial<Item> = {}): Item => ({
   id: "a", name: "Desk", kind: "desk", width_mm: 1400, depth_mm: 700, height_mm: 750,
   elevation_mm: 0, x_mm: 700, y_mm: 350, rotation_deg: 0,
-  dimension_source: "user_confirmed", access: [], locked: false, appearance: null, ...patch,
+  dimension_source: "user_confirmed", access: [], locked: false, appearance: null, shopping: null, ...patch,
 });
 
 const change = (kind: Change["kind"], before: Item | null, after: Item | null): Change => ({
@@ -52,7 +52,7 @@ describe("adopting an applied change in the editor", () => {
   const scene = (items: Item[]): Scene => ({
     schema_version: 3, display_unit: "cm",
     room: { vertices: rectangle(4000, 3000), ceiling_height_mm: 2600, openings: [], features_confirmed: false, size_estimated: false },
-    items, obstacles: [], rules: { ...DEFAULT_RULES },
+    items, obstacles: [], rules: { ...DEFAULT_RULES }, budget: null,
   });
 
   it("is clean at the new revision, and one undo returns the earlier layout", () => {

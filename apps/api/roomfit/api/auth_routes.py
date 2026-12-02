@@ -30,7 +30,11 @@ UNAUTHORIZED: dict[int | str, dict[str, Any]] = {401: {"model": ErrorResponse}}
 
 
 class Me(BaseModel):
+    # Shown on the Account page; the operator lists it to grant the admin view.
+    id: uuid.UUID
     email: str | None
+    # Whether this account can open the admin view.
+    is_admin: bool
 
 
 class SignedOut(BaseModel):
@@ -179,8 +183,11 @@ def callback(
 
 
 @router.get("/auth/me", operation_id="me", responses=UNAUTHORIZED)
-def me(db: Session = Depends(get_session), user: uuid.UUID = Depends(current_user_id)) -> Me:
-    return Me(email=accounts.email_of(db, user))
+def me(
+    request: Request, db: Session = Depends(get_session), user: uuid.UUID = Depends(current_user_id)
+) -> Me:
+    settings: Settings = request.app.state.settings
+    return Me(id=user, email=accounts.email_of(db, user), is_admin=user in settings.admin_user_ids)
 
 
 def _clear_session_cookie(response: Response, settings: Settings) -> None:

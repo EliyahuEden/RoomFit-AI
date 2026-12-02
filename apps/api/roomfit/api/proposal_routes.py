@@ -119,8 +119,11 @@ def _full(db: Session, proposal: Proposal, project: Project) -> ProposalDetail:
 
 def _decision(db: Session, user: uuid.UUID, proposal: Proposal) -> DecisionResult:
     # One read, so the scene and its revision number always belong together.
-    project, scene = repository.get_project(db, user, proposal.project_id)
-    return DecisionResult(proposal=_summary(proposal, project), project=_detail(project, scene))
+    project, scene = repository.get_project(db, user, proposal.project_id, "edit")
+    role = repository.role_of(db, user, project)
+    return DecisionResult(
+        proposal=_summary(proposal, project), project=_detail(project, scene, role)
+    )
 
 
 @router.post("", operation_id="createProposal", status_code=201, responses=ERRORS)

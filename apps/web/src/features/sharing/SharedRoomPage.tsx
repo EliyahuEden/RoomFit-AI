@@ -86,6 +86,9 @@ export function SharedRoomPage({ token }: { token: string }) {
           </div>
         )}
       </main>
+      <footer className="mx-auto max-w-5xl px-5 pb-8 text-xs text-muted sm:px-8 print:hidden">
+        <a href="/privacy" className="underline underline-offset-4 hover:text-ink">Privacy</a>
+      </footer>
     </div>
   );
 }

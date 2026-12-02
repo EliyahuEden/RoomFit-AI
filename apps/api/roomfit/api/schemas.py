@@ -1,8 +1,8 @@
 import uuid
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from roomfit.geometry.models import Name, SceneDocument
 from roomfit.geometry.report import FitStatus, ValidationReport
@@ -27,6 +27,12 @@ class ProjectSummary(BaseModel):
     name: str
     revision: int
     updated_at: datetime
+    # Archived rooms are listed apart; they keep their history and share links.
+    archived: bool
+    # Yours, or someone else's room you were invited into as an editor or a viewer.
+    role: Literal["owner", "editor", "viewer"]
+    # The home this room is grouped under, if any.
+    home: str | None
 
 
 class PreviewItem(BaseModel):
@@ -54,6 +60,11 @@ class RenameRequest(_Request):
 
 class DuplicateRequest(_Request):
     name: Name
+
+
+class HomeRequest(_Request):
+    # Empty or null takes the room out of its home.
+    home: Annotated[str, StringConstraints(strip_whitespace=True, max_length=80)] | None
 
 
 class RevisionSummary(BaseModel):

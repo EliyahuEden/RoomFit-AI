@@ -6,7 +6,7 @@ import { api, isSignedOut, messageOf } from "@/lib/api";
 
 export type SessionState =
   | { status: "loading" }
-  | { status: "signed-in"; email: string | null }
+  | { status: "signed-in"; email: string | null; id: string; isAdmin: boolean }
   | { status: "signed-out"; notice: string | null }
   | { status: "error"; message: string };
 
@@ -23,7 +23,8 @@ export function useSession() {
   useEffect(() => {
     let active = true;
     api.me().then(
-      (me) => active && setState({ status: "signed-in", email: me.email }),
+      (me) =>
+        active && setState({ status: "signed-in", email: me.email, id: me.id, isAdmin: me.is_admin }),
       (error) => {
         if (!active) return;
         if (!isSignedOut(error)) {

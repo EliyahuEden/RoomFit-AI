@@ -2,7 +2,7 @@
  * The single in-memory scene with undo history. The 2D plan and the 3D view both
  * render `present`; neither keeps positions of its own.
  */
-import type { DisplayUnit, Item, Obstacle, Opening, Point, Rules, Scene } from "./types";
+import type { Budget, DisplayUnit, Item, Obstacle, Opening, Point, Rules, Scene } from "./types";
 
 export const HISTORY_LIMIT = 100;
 
@@ -27,6 +27,7 @@ export type Action =
   | { type: "setOpenings"; openings: Opening[] }
   | { type: "setObstacles"; obstacles: Obstacle[] }
   | { type: "setRules"; rules: Rules }
+  | { type: "setBudget"; budget: Budget | null }
   | { type: "setFeaturesConfirmed"; confirmed: boolean }
   | { type: "setSizeEstimated"; estimated: boolean }
   /** New room measurements. Openings and furniture keep their positions. */
@@ -136,6 +137,8 @@ export function reducer(state: EditorState, action: Action): EditorState {
       return replace(state, { obstacles: action.obstacles });
     case "setRules":
       return replace(state, { rules: action.rules });
+    case "setBudget":
+      return replace(state, { budget: action.budget });
     case "setUnit": {
       // A display preference, not an edit: applied to all history so undo never flips it.
       const apply = (scene: Scene): Scene => ({ ...scene, display_unit: action.unit });

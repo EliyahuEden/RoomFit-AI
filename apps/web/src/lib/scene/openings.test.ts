@@ -82,7 +82,7 @@ describe("opening rules", () => {
 const unit = (patch: Partial<Item> = {}): Item => ({
   id: "a", name: "a", kind: "storage", width_mm: 1000, depth_mm: 600, height_mm: 750,
   elevation_mm: 0, x_mm: 2000, y_mm: 1500, rotation_deg: 0,
-  dimension_source: "user_confirmed", access: [], locked: false, appearance: null, ...patch,
+  dimension_source: "user_confirmed", access: [], locked: false, appearance: null, shopping: null, ...patch,
 });
 
 describe("access zones", () => {
@@ -121,7 +121,7 @@ describe("half-millimetre positions", () => {
 
 describe("room feature history", () => {
   const start = initialState(
-    { schema_version: 3, display_unit: "cm", room: room(), items: [], obstacles: [], rules: { ...DEFAULT_RULES } },
+    { schema_version: 3, display_unit: "cm", room: room(), items: [], obstacles: [], rules: { ...DEFAULT_RULES }, budget: null },
     1,
   );
 

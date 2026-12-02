@@ -421,7 +421,7 @@ function Furniture({
         <Solid
           key={index}
           part={part}
-          surface={surfaceOf(part.tone, base, material, conflict)}
+          surface={surfaceOf(part.tone, base, material, conflict, item.appearance?.accent_color ?? null)}
           edge={selected ? ACCENT_COLOR : EDGE_COLOR}
           highlighted={selected}
           shadows={item.kind !== "rug"}

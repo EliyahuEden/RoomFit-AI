@@ -60,7 +60,8 @@ def generate(
     db: Session = Depends(get_session),
     user: uuid.UUID = Depends(current_user_id),
 ) -> LayoutResponse:
-    project, scene = repository.get_project(db, user, project_id)
+    # Options are applied through suggestions, so asking for them needs edit access.
+    project, scene = repository.get_project(db, user, project_id, "edit")
     if project.current_revision != body.base_revision:
         raise repository.StaleRevision(project.current_revision)
     # Release the read before the long, CPU-only part.

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { AppHeader } from "@/components/AppHeader";
@@ -9,6 +10,7 @@ import { PlusIcon } from "@/components/icons";
 import { SignInPrompt } from "@/features/account/SignInPrompt";
 import { useSession } from "@/features/account/useSession";
 import { LandingPage } from "@/features/landing/LandingPage";
+import { STATES } from "@/features/landing/SampleRoom";
 import { api, messageOf, type ProjectCard } from "@/lib/api";
 import { LIMITS } from "@/lib/scene/types";
 
@@ -64,6 +66,8 @@ export function HomePage() {
 }
 
 function Rooms() {
+  const router = useRouter();
+  const [archived, setArchived] = useState(false);
   const [projects, setProjects] = useState<ProjectCard[] | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -72,7 +76,7 @@ function Rooms() {
 
   useEffect(() => {
     let active = true;
-    api.projects().then(
+    api.projects(archived).then(
       (result) => {
         if (!active) return;
         setProjects(result);
@@ -83,7 +87,7 @@ function Rooms() {
     return () => {
       active = false;
     };
-  }, [attempt]);
+  }, [attempt, archived]);
 
   const act = async (work: () => Promise<unknown>) => {
     setBusy(true);
@@ -100,22 +104,49 @@ function Rooms() {
 
   const count = projects?.length ?? 0;
 
+  // The landing page's sample bedroom, problems included, to try things on.
+  const trySample = () =>
+    act(async () => {
+      const project = await api.createProject("Sample bedroom", STATES[0]!.scene);
+      router.push(`/studio/${project.id}`);
+    });
+
   return (
     <main className="mx-auto max-w-6xl px-5 py-10 sm:px-8">
       <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-4xl font-medium tracking-[-0.02em]">Your rooms</h1>
+          <h1 className="font-display text-4xl font-medium tracking-[-0.02em]">
+            {archived ? "Archived rooms" : "Your rooms"}
+          </h1>
           {projects !== null && count > 0 && (
             <p className="mt-1 text-sm text-muted">
               {count} {count === 1 ? "room" : "rooms"}
             </p>
           )}
         </div>
-        {count > 0 && (
-          <Link href="/new" className="btn btn-primary">
-            <PlusIcon /> New room
-          </Link>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex rounded-md bg-wash p-0.5" role="group" aria-label="Show">
+            {[false, true].map((value) => (
+              <button key={String(value)} type="button" className="segment" aria-pressed={archived === value}
+                onClick={() => {
+                  setProjects(null);
+                  setArchived(value);
+                }}>
+                {value ? "Archived" : "Current"}
+              </button>
+            ))}
+          </div>
+          {count > 0 && !archived && (
+            <>
+              <button type="button" className="btn" disabled={busy} onClick={() => void trySample()}>
+                Try a sample room
+              </button>
+              <Link href="/new" className="btn btn-primary">
+                <PlusIcon /> New room
+              </Link>
+            </>
+          )}
+        </div>
       </div>
 
       {failure && (
@@ -135,22 +166,40 @@ function Rooms() {
         </ul>
       )}
 
-      {projects !== null && count === 0 && (
+      {projects !== null && count === 0 && archived && (
+        <p className="text-muted">
+          No archived rooms. Archive a room to keep it out of the way without deleting it.
+        </p>
+      )}
+
+      {projects !== null && count === 0 && !archived && (
         <section className="surface flex flex-col items-start gap-3 p-8 sm:p-10">
           <h2 className="text-xl font-semibold">Start with one room</h2>
           <p className="max-w-prose text-muted">
             You’ll need its width, depth and ceiling height. Then add your furniture, doors and
             windows, and RoomFit checks what fits.
           </p>
-          <Link href="/new" className="btn btn-primary mt-2">
-            <PlusIcon /> Measure your first room
-          </Link>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <Link href="/new" className="btn btn-primary">
+              <PlusIcon /> Measure your first room
+            </Link>
+            <button type="button" className="btn" disabled={busy} onClick={() => void trySample()}>
+              Try a sample room first
+            </button>
+          </div>
+          <p className="text-xs text-muted">The sample is a made-up bedroom with a few problems to fix.</p>
         </section>
       )}
 
-      {projects !== null && count > 0 && (
+      {projects !== null && count > 0 && groupByHome(projects).map(([homeName, rooms]) => (
+        <section key={homeName ?? ""} className="mb-10" aria-label={homeName ?? "Rooms on their own"}>
+          {homeName !== null && (
+            <h2 className="mb-3 text-lg font-semibold">{homeName}
+              <span className="ms-2 text-sm font-normal text-muted">{rooms.length} {rooms.length === 1 ? "room" : "rooms"}</span>
+            </h2>
+          )}
         <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {projects.map((project) => (
+          {rooms.map((project) => (
             <RoomCard
               key={project.id}
               project={project}
@@ -164,11 +213,20 @@ function Rooms() {
                   ),
                 )
               }
+              onArchive={() => void act(() => api.archiveProject(project.id, !project.archived))}
               onDelete={() => setDeleting(project)}
+              onLeave={() => {
+                if (window.confirm(`Leave ${project.name}? You'll need a new invitation to come back.`)) {
+                  void act(() => api.leaveRoom(project.id));
+                }
+              }}
+              homes={homeNames(projects)}
+              onHome={(name) => act(() => api.setHome(project.id, name))}
             />
           ))}
         </ul>
-      )}
+        </section>
+      ))}
 
       <ConfirmDialog
         open={deleting !== null}
@@ -188,3 +246,15 @@ function Rooms() {
     </main>
   );
 }
+
+const homeNames = (projects: ProjectCard[]) =>
+  [...new Set(projects.flatMap((p) => (p.home ? [p.home] : [])))].sort((a, b) => a.localeCompare(b));
+
+/** Rooms grouped by home, homes in name order, rooms on their own last. */
+export function groupByHome(projects: ProjectCard[]): [string | null, ProjectCard[]][] {
+  const groups = homeNames(projects).map((name): [string | null, ProjectCard[]] =>
+    [name, projects.filter((p) => p.home === name)]);
+  const alone = projects.filter((p) => !p.home);
+  return alone.length ? [...groups, [null, alone]] : groups;
+}
+

@@ -12,11 +12,14 @@ from sqlalchemy.exc import OperationalError
 
 from roomfit.agent.factory import build_provider, why_disabled
 from roomfit.api import (
+    account_routes,
+    admin_routes,
     assistant_routes,
     auth_routes,
     catalog_routes,
     layout_routes,
     library_routes,
+    member_routes,
     photo_routes,
     proposal_routes,
     share_routes,
@@ -30,7 +33,9 @@ from roomfit.config import Settings, get_settings, production_problems, serves_t
 from roomfit.db import (
     agent_runs,
     budget,
+    error_events,
     library,
+    members,
     photos,
     proposals,
     repository,
@@ -140,6 +145,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(share_routes.public_router)
     app.include_router(photo_routes.router)
     app.include_router(library_routes.router)
+    app.include_router(account_routes.router)
+    app.include_router(admin_routes.router)
+    app.include_router(member_routes.room_router)
+    app.include_router(member_routes.invite_router)
     _add_error_handlers(app)
     return app
 
@@ -305,6 +314,53 @@ def _add_error_handlers(app: FastAPI) -> None:
             "too_many_share_links",
             f"A room can have {share_links.MAX_ACTIVE_LINKS} working links. Turn one off first.",
         )
+
+    @app.exception_handler(members.InviteNotFound)
+    async def no_invite(_: Request, __: members.InviteNotFound) -> JSONResponse:
+        return _error(
+            404, "invite_not_found", "This invitation has been used, has expired or was withdrawn."
+        )
+
+    @app.exception_handler(members.TooManyInvites)
+    async def too_many_invites(_: Request, __: members.TooManyInvites) -> JSONResponse:
+        return _error(409, "too_many_invites", "This room has as many open invitations as it can.")
+
+    @app.exception_handler(members.TooManyMembers)
+    async def too_many_members(_: Request, __: members.TooManyMembers) -> JSONResponse:
+        return _error(409, "too_many_members", "This room has as many people as it can.")
+
+    @app.exception_handler(members.TooManyComments)
+    async def too_many_comments(_: Request, __: members.TooManyComments) -> JSONResponse:
+        return _error(409, "too_many_comments", "This room has as many comments as it can hold.")
+
+    @app.exception_handler(members.OwnRoom)
+    async def own_room(_: Request, __: members.OwnRoom) -> JSONResponse:
+        return _error(409, "own_room", "This is your own room already.")
+
+    @app.exception_handler(members.MemberNotFound)
+    async def no_member(_: Request, __: members.MemberNotFound) -> JSONResponse:
+        return _error(404, "member_not_found", "That person isn't in this room.")
+
+    @app.exception_handler(members.CommentNotFound)
+    async def no_comment(_: Request, __: members.CommentNotFound) -> JSONResponse:
+        return _error(404, "comment_not_found", "That comment does not exist.")
+
+    @app.exception_handler(admin_routes.NotAdmin)
+    async def not_admin(_: Request, __: admin_routes.NotAdmin) -> JSONResponse:
+        # The same answer as a route that doesn't exist.
+        return _error(404, "not_found", "Not found.")
+
+    @app.exception_handler(Exception)
+    async def unexpected(request: Request, exc: Exception) -> JSONResponse:
+        route = request.scope.get("route")
+        error_events.record(
+            request.app.state.session_factory,
+            request.method,
+            getattr(route, "path", "(no route)"),
+            exc,
+        )
+        logger.exception("unexpected error", exc_info=exc)
+        return _error(500, "server_error", "The server had a problem. Try again.")
 
     @app.exception_handler(OperationalError)
     async def database_down(_: Request, exc: OperationalError) -> JSONResponse:

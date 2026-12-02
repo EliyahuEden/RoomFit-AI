@@ -1,5 +1,136 @@
 # Milestone status
 
+## Completing the PRD before deployment (2026-12-02)
+
+**Result: every P0 requirement and the P1 items that need no paid service are
+built and tested locally.** Not committed or deployed. No new dependencies or
+services. What still needs your approval is listed at the end.
+
+### PRD gaps closed
+
+| PRD | Built |
+| --- | --- |
+| PROJ-01 archive | Archive and restore rooms; an Archived view. Archived rooms keep history and links |
+| Screen 1 "Try demo room", beta bar sample project | "Try a sample room" creates the landing page's bedroom, problems included, with no photos needed |
+| Screen 2 templates | Five typical rooms on the new-room page; a room started from one is marked as estimated until measured |
+| EDIT-01 align | "Push against a wall" (left, top, bottom, right), stopping at an L-shape's inner corner; tested on rotated and tilted pieces |
+| Frontend: command palette | Ctrl+K in the studio: views, panels, save, undo, the selected piece's actions, navigation |
+| Screen 11 data export, preferences | Download a JSON copy of everything stored (rooms with every version, suggestions, links without tokens, assistant requests, saved furniture, photo download addresses); default unit and reduce motion |
+| Screen 12, OPS-01 error capture and usage metrics | Admin view for listed account ids: usage counts, signed-in sessions, monthly assistant spend against the cap, unexpected errors grouped by route and code location, and recent assistant runs as tool steps and cost. It never shows room contents or what anyone typed. Unexpected errors are recorded without request data and kept 30 days |
+
+### P1 items built
+
+| PRD P1 | Built |
+| --- | --- |
+| Spatial heatmap for clearance | "Clearance map" on the plan: free width between furniture and walls, red under the walkway width, amber up to half again, faint green wider. Drawn in the browser as one small image; labelled as a guide |
+| Budget planning and shopping shortlist | Shopping tab: mark pieces still to buy, prices in exact cents, currency and budget, total and amount over or left, and a "Before you buy" list of pieces with unmeasured sizes or that don't fit yet. Also on the printed and shared plan |
+| Collaboration: invite editor/viewer, shared annotations | Single-use invitation links (7 days, hashed like share links) as viewer or editor; owner manages members and roles; members can leave. Viewers get a read-only room with 3D and comments and can make their own copy; editors use the full studio. Comments for everyone in the room, resolvable and deletable by their author or the owner |
+| Multiple rooms within one project | Rooms can be grouped into a home ("New flat"); the rooms list groups by home. Variants are copies (duplicate) |
+| Preferences, accessibility | Default unit and a reduce-motion switch that works even where the device doesn't ask |
+
+### How access works now
+
+Every project query goes through `get_project`/`lock_project` with an explicit
+level: `own` (the default), `edit` or `view`. Call sites were widened one by
+one: viewing for reading (room, history, suggestions, photos, comments,
+copying), editing for changes (saving, restoring, suggestions, layouts,
+assistant, photo uploads), and everything else (rename, archive, delete,
+homes, share links, invitations, members) stays owner-only. An assistant run,
+and the request typed into it, is visible only to whoever started it.
+Revisions and suggestions an editor saved stay in the room when that editor
+deletes their account (their author becomes empty instead of the rows being
+deleted). Invitation tokens are redacted from the access log like share
+tokens.
+
+### Verified
+
+| Check | Result |
+| --- | --- |
+| Backend tests | 903 passed (new: archive and homes across users; preferences and export; admin access and error recording without request data; shopping fields; 12 collaboration tests covering what editors, viewers and strangers can and can't do, single-use and expiring invitations, roles never lowered, leaving and removal, history surviving an editor's account deletion, comment permissions). The route safeguard was extended on purpose for each new route |
+| Web unit tests | 350 passed (new: wall alignment, clearance grid, money parsing and totals, command filtering, colour and preference helpers) |
+| End to end, production build | 65 passed, 2 skipped (RF_PERF). New: sample room, archive and restore, templates, wall push, command palette, preferences and export, admin view refused, clearance map, shopping list with budget on the print page, homes, and a two-browser collaboration run (invite, sign in, join as viewer, comment, single-use link, promoted to editor, removed) |
+| Manual | Rooms list, clearance map, Shopping tab and command palette looked at in the development app; test data removed afterwards |
+
+### Defects found and fixed
+
+- Preference changes waited for the server before the screen changed, so a
+  checkbox seemed not to respond; they now apply at once and roll back on
+  failure.
+- The room form could change units under typed numbers if preferences loaded
+  late; typing now fixes the unit.
+- Five right-panel tabs overflowed with a scrollbar; tighter tabs fit.
+
+### Limits to know about
+
+- Collaboration is not live: two editors saving at once get the existing
+  "saved somewhere else" message and reload, rather than seeing each other's
+  edits as they happen.
+- Invitations are links you pass on yourself; RoomFit sends no email.
+- Homes are a label for grouping, not a building with connected rooms.
+- The clearance map is a drawing aid computed on a grid (5 cm or coarser in big
+  rooms); the fit check remains the authority.
+- The admin view is reached by listing account ids in
+  `ROOMFIT_ADMIN_USER_IDS`; there is no admin role management in the app.
+
+### Still needs your approval (PRD P1, paid or terms-dependent)
+
+- Floor-plan image import with AI extraction (a paid vision model).
+- Furniture sizes from a product URL (retailers' terms; scraping is off-limits
+  without permission).
+- Turning the assistant on in production (paid model usage, budget caps exist).
+
+## Privacy page draft (2026-12-01)
+
+**Result: drafted from the code, at `/privacy`. Not legal advice and not
+reviewed by a lawyer.** Not committed.
+
+- Every statement was checked against the code: what each table holds and when
+  it is deleted, the two cookies and the one browser-storage key, what the
+  assistant sends (only when turned on), photo cleaning, share links (and their
+  noindex header), the cost ledger kept without a user link, and the server log
+  fields. Three first-draft claims were removed because nothing implements
+  them: notifying users of changes in the app, asking every AI service not to
+  store requests (only the OpenAI connection does), and signed agreements with
+  each service (yours to accept).
+- Your details live in `apps/web/src/lib/operator.ts`. While any is missing the
+  page says it is a draft and shows each gap as a highlighted placeholder, so
+  it can't go out looking finished by accident.
+- Linked from the landing page, the Account page (whose deletion text now also
+  names photos and saved furniture) and the shared-room page.
+- Readable at 375 px: the "what is kept" list is stacked rather than a wide table.
+- End-to-end test: reachable signed out from the landing page, draft notice and
+  placeholders present, content present.
+
+## Small product fixes: editing pieces, two colours, photos in duplicates (2026-12-01)
+
+**Result: built and tested locally.** Not committed. No new dependencies or services.
+
+- **Edit a saved piece** in the My furniture panel: name, model, material,
+  sizes, whether you measured them, and its photo. Colours already chosen from
+  the photo are kept.
+- **Two colours.** A piece can have a second colour from its photo for the
+  legs, plinths, frames and backs: the parts every model already draws in a
+  darker shade. Stored as `appearance.accent_color` (and on saved pieces);
+  drawn in 3D and thumbnails. Plans keep the main colour. The engine never
+  reads it. Choose "Main colour" or "Legs and frame", then a swatch; "Same as
+  main" goes back to the usual darker shade.
+- **Duplicating a room copies its photos** as new files, so either room can be
+  deleted without touching the other's. Ready photos only (a failed or
+  half-processed one is not copied), within the account's photo limit. The copy
+  is made by a background job; if the original's files are gone by then, the
+  copy is marked failed with a reason.
+
+| Check | Result |
+| --- | --- |
+| Backend tests | 869 passed (4 new: photo copies on duplicate, a gone original, the account limit; accent colour stored and checked) |
+| Web unit tests | 334 passed (2 new: the second colour replaces only structural parts) |
+| End to end, production build | 55 passed, 2 skipped. The library test now also sets a legs colour and edits the piece |
+| Manual | Two-tone sofa from a drawn photo in the narrow panel; test data removed afterwards |
+
+Defect found and fixed: the development database had not been migrated to the
+new column, which the manual check caught (500 on saving a piece); tests use
+their own freshly migrated database and were unaffected.
+
 ## Deployment preparation: free hosting and Auth0 sign-in (2026-12-01)
 
 **Result: prepared and tested locally, not deployed.** You asked for free
@@ -102,13 +233,14 @@ gives a piece its colour, never its size or shape.
 
 - **The model is the nearest catalog shape.** A piece looks like one of 20
   parametric families in your colour, not like the product in the photo.
-- One colour per piece: a two-tone sofa is drawn in one colour.
+- One colour per piece: a two-tone sofa is drawn in one colour. (A second
+  colour for legs and frames was added later the same day.)
 - Sizes are typed, never read from the photo. Product-listing sizes should be
   left unconfirmed until measured.
 - The suggestion is a heuristic; a piece photographed against a coloured wall
   may suggest the wall.
 - Editing a saved piece's sizes, model or name is possible through the API but
-  not yet in the panel (delete and save it again).
+  not yet in the panel (delete and save it again). (Added later the same day.)
 - Rooms keep their own copy: changing a saved piece does not change rooms it is
   already in.
 
@@ -186,7 +318,8 @@ S3-compatible service can replace it through settings.
   seconds until the job processes it.
 - Colour profiles are dropped, not converted, so photos from wide-gamut
   cameras can look slightly less saturated.
-- Duplicating a room does not copy its photos.
+- Duplicating a room does not copy its photos. (It does since the small
+  product fixes.)
 - The account limit can be exceeded by one if two uploads to different rooms
   race; the room limit is exact.
 - Production storage (bucket creation, encryption at rest, lifecycle rules for

@@ -7,6 +7,8 @@ import { SignInPrompt } from "@/features/account/SignInPrompt";
 import { api, ApiError, isSignedOut, messageOf } from "@/lib/api";
 import type { ProjectDetail } from "@/lib/scene/types";
 
+import { ViewerRoom } from "@/features/collab/ViewerRoom";
+
 import { Studio } from "./Studio";
 
 export function StudioLoader({ projectId }: { projectId: string }) {
@@ -37,6 +39,9 @@ export function StudioLoader({ projectId }: { projectId: string }) {
       active = false;
     };
   }, [projectId, attempt]);
+
+  // Someone else's room you may only view opens read-only, with comments.
+  if (project?.role === "viewer") return <ViewerRoom project={project} />;
 
   if (project) {
     return (

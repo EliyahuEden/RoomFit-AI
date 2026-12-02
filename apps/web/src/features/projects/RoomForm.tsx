@@ -8,6 +8,7 @@ import { lShape, rectangle, type NotchCorner } from "@/lib/scene/room";
 import { DEFAULT_RULES, LIMITS, type DisplayUnit, type Point } from "@/lib/scene/types";
 import { parseLengthInRange, type ParsedLength } from "@/lib/scene/units";
 
+import { usePreferences } from "../account/usePreferences";
 import { RoomOutline } from "./RoomOutline";
 
 type Shape = "rectangle" | "l";
@@ -36,17 +37,41 @@ const CORNERS: { value: NotchCorner; label: string }[] = [
   { value: "bottom-right", label: "Bottom right" },
 ];
 
-/** Fields start empty on purpose: a pre-filled measurement is easy to mistake for a real one. */
+/** Typical rooms, in cm. A room started from one is marked as estimated until measured. */
+export const TEMPLATES: {
+  name: string;
+  shape: Shape;
+  corner?: NotchCorner;
+  sizes: Partial<Record<Measure, string>>;
+}[] = [
+  { name: "Small single bedroom", shape: "rectangle", sizes: { width: "270", depth: "300", ceiling: "250" } },
+  { name: "Double bedroom", shape: "rectangle", sizes: { width: "350", depth: "380", ceiling: "250" } },
+  { name: "Home office", shape: "rectangle", sizes: { width: "240", depth: "280", ceiling: "250" } },
+  { name: "Studio flat", shape: "rectangle", sizes: { width: "450", depth: "600", ceiling: "260" } },
+  {
+    name: "L-shaped living room", shape: "l", corner: "top-right",
+    sizes: { width: "600", depth: "500", ceiling: "260", notchWidth: "220", notchDepth: "180" },
+  },
+];
+
+/**
+ * Fields start empty on purpose: a pre-filled measurement is easy to mistake for
+ * a real one. Templates fill them, and the room is then saved as estimated.
+ */
 export function RoomForm({ estimated = false }: { estimated?: boolean }) {
   const router = useRouter();
   const [name, setName] = useState("");
-  const [unit, setUnit] = useState<DisplayUnit>("cm");
+  // Starts in the unit chosen in Account preferences, until changed here.
+  const { preferences } = usePreferences();
+  const [chosenUnit, setUnit] = useState<DisplayUnit | null>(null);
+  const unit = chosenUnit ?? preferences.default_unit;
   const [shape, setShape] = useState<Shape>("rectangle");
   const [corner, setCorner] = useState<NotchCorner>("top-right");
   const [text, setText] = useState(EMPTY);
   const [attempted, setAttempted] = useState(false);
   const [saving, setSaving] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
+  const [template, setTemplate] = useState<string | null>(null);
 
   const side = LIMITS.roomSide;
   const parsed: Record<Measure, ParsedLength> = {
@@ -109,11 +134,12 @@ export function RoomForm({ estimated = false }: { estimated?: boolean }) {
           openings: [],
           features_confirmed: false,
           // Estimates stay marked, and block "passed all checks", until measured.
-          size_estimated: estimated,
+          size_estimated: estimated || template !== null,
         },
         items: [],
         obstacles: [],
         rules: { ...DEFAULT_RULES },
+        budget: null,
       });
       router.push(`/studio/${project.id}`);
     } catch (error) {
@@ -137,7 +163,11 @@ export function RoomForm({ estimated = false }: { estimated?: boolean }) {
           value={text[key]}
           aria-invalid={Boolean(showError)}
           aria-describedby={showError ? `room-${key}-error` : undefined}
-          onChange={(event) => setText({ ...text, [key]: event.target.value })}
+          onChange={(event) => {
+            // Typing fixes the unit: a late-loading preference must never change what was typed.
+            if (chosenUnit === null) setUnit(unit);
+            setText({ ...text, [key]: event.target.value });
+          }}
         />
         {showError && (
           <p id={`room-${key}-error`} className="mt-1 text-xs text-conflict">
@@ -168,6 +198,31 @@ export function RoomForm({ estimated = false }: { estimated?: boolean }) {
             <p className="mt-1 text-xs text-conflict">Give the room a name.</p>
           )}
         </div>
+
+        <fieldset>
+          <legend className="label">Start from a typical room (optional)</legend>
+          <div className="flex flex-wrap gap-1.5">
+            {TEMPLATES.map((option) => (
+              <button key={option.name} type="button" className="btn btn-quiet min-h-8 text-xs"
+                aria-pressed={template === option.name}
+                onClick={() => {
+                  setTemplate(option.name);
+                  setUnit("cm");
+                  setShape(option.shape);
+                  if (option.corner) setCorner(option.corner);
+                  setText({ ...EMPTY, ...option.sizes });
+                }}>
+                {option.name}
+              </button>
+            ))}
+          </div>
+          {template && (
+            <p className="mt-2 text-xs text-caution" role="status">
+              Typical sizes for a {template.toLowerCase()}. Change them to your own; the room stays
+              marked as estimated until you confirm you’ve measured it.
+            </p>
+          )}
+        </fieldset>
 
         <div className="flex flex-wrap gap-4">
           <fieldset>

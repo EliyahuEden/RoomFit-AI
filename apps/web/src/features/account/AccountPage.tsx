@@ -1,11 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 
 import { AppHeader } from "@/components/AppHeader";
 import { api, messageOf } from "@/lib/api";
 
 import { SignInPrompt } from "./SignInPrompt";
+import { usePreferences } from "./usePreferences";
 import { signOut, useSession } from "./useSession";
 
 const PHRASE = "delete my account";
@@ -38,9 +40,30 @@ export function AccountPage() {
               Signed in as
             </h2>
             <p>{state.email ?? "An account without an email address"}</p>
+            <p className="text-xs text-muted">
+              Account id <code className="select-all font-mono text-ink">{state.id}</code>
+            </p>
+            {state.isAdmin && (
+              <p><Link href="/admin" className="text-sm underline underline-offset-4">Admin view</Link></p>
+            )}
             <button type="button" className="btn" onClick={() => void signOut()}>
               Sign out
             </button>
+          </section>
+          <PreferencesForm />
+          <section aria-labelledby="data-title" className="space-y-3">
+            <h2 id="data-title" className="section-title">
+              Your data
+            </h2>
+            <p className="text-sm text-muted">
+              Every room with all its saved versions, suggestions, share links, assistant requests,
+              saved furniture and preferences, as one JSON file. Photos are listed with their
+              download addresses.{" "}
+              <Link href="/privacy" className="text-ink underline underline-offset-4">What is kept, and why</Link>
+            </p>
+            <a href="/api/v1/account/export" download className="btn">
+              Download a copy
+            </a>
           </section>
           <DeleteAccount />
         </div>
@@ -77,8 +100,10 @@ function DeleteAccount() {
         Delete your account
       </h2>
       <p className="mt-2 text-sm text-muted">
-        This permanently deletes your account, every room and every saved version. It can’t be
-        undone. Your login at the sign-in service is separate and stays there.
+        This permanently deletes your account, every room and every saved version, your photos
+        and your saved furniture. It can’t be undone. Your login at the sign-in service is
+        separate and stays there.{" "}
+        <Link href="/privacy" className="text-ink underline underline-offset-4">How your data is handled</Link>
       </p>
       <form onSubmit={submit} className="mt-4 space-y-3">
         <label className="block">
@@ -102,3 +127,53 @@ function DeleteAccount() {
     </section>
   );
 }
+
+function PreferencesForm() {
+  const { preferences, loaded, save } = usePreferences();
+  const [failure, setFailure] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+
+  const change = async (patch: Partial<typeof preferences>) => {
+    setFailure(null);
+    setSaved(false);
+    try {
+      await save({ ...preferences, ...patch });
+      setSaved(true);
+    } catch (error) {
+      setFailure(messageOf(error));
+    }
+  };
+
+  return (
+    <section aria-labelledby="preferences-title" className="space-y-3">
+      <h2 id="preferences-title" className="section-title">
+        Preferences
+      </h2>
+      <label className="block max-w-xs">
+        <span className="label">New rooms start in</span>
+        <select className="field" disabled={!loaded} value={preferences.default_unit}
+          onChange={(event) => void change({ default_unit: event.target.value as typeof preferences.default_unit })}>
+          <option value="cm">Centimetres</option>
+          <option value="m">Metres</option>
+          <option value="mm">Millimetres</option>
+        </select>
+      </label>
+      <label className="flex items-start gap-2 text-sm">
+        <input type="checkbox" className="mt-1 accent-(--color-accent)" disabled={!loaded}
+          checked={preferences.reduce_motion}
+          onChange={(event) => void change({ reduce_motion: event.target.checked })} />
+        <span>
+          Reduce motion
+          <span className="block text-xs text-muted">
+            Furniture and panels change instantly instead of gliding. Already on if your device
+            asks for less motion.
+          </span>
+        </span>
+      </label>
+      <p className="min-h-5 text-xs" aria-live="polite">
+        {failure ? <span className="text-conflict">{failure}</span> : saved ? <span className="text-valid">Saved.</span> : null}
+      </p>
+    </section>
+  );
+}
+

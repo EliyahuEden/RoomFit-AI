@@ -47,7 +47,12 @@ export function itemFromLibrary(piece: LibraryItem, catalog: Catalog | null) {
     height_mm: piece.height_mm,
     dimension_source: piece.dimension_source,
     access: family ? family.access.map((a) => ({ ...a, faces: [...a.faces] })) : [],
-    appearance: { family_id: piece.family_id, finish_id: piece.finish_id, color: piece.color },
+    appearance: {
+      family_id: piece.family_id,
+      finish_id: piece.finish_id,
+      color: piece.color,
+      accent_color: piece.accent_color,
+    },
   };
 }
 
@@ -58,6 +63,7 @@ export function fieldsOf(piece: LibraryItem): LibraryFields {
     family_id: piece.family_id,
     finish_id: piece.finish_id,
     color: piece.color,
+    accent_color: piece.accent_color,
     width_mm: piece.width_mm,
     depth_mm: piece.depth_mm,
     height_mm: piece.height_mm,

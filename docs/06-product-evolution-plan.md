@@ -9,8 +9,11 @@ section 1 says so.
 > quality) and Milestone 5 (landing page, sharing, printable plan) are built
 > and tested locally, not yet committed. Milestone 4 (real-model check with
 > GPT-6 Luna, and the assistant using the layout generator) is done locally.
-> Milestone 6 part 1 (private photo storage, durable jobs, rooms started from
-> photos, no inference), Milestone 7 (furniture library coloured from photos) and Milestone 8's local parts (rate limits,
+> Every PRD P0 requirement and the free P1 items (clearance map, shopping list
+> and budget, collaboration with invitations and comments, homes, preferences)
+> are built; see 04. Milestone 6 part 1 (private photo storage, durable jobs,
+> rooms started from photos, no inference), Milestone 7 (furniture library
+> coloured from photos) and Milestone 8's local parts (rate limits,
 > Content-Security-Policy, a restore drill) are built; its hosted parts wait on hosting decisions. Reports are in
 > [04-milestone-status.md](04-milestone-status.md). The audit below describes the
 > code *before* Milestone 1; in particular, revision history and restore, room

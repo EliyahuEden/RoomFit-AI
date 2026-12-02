@@ -114,7 +114,7 @@ export function itemFromCatalog(family: Family, variant: Variant, finishId: stri
     height_mm: variant.height_mm,
     dimension_source: "unconfirmed" as const,
     access: family.access.map((a) => ({ ...a, faces: [...a.faces] })),
-    appearance: { family_id: family.id, finish_id: finishId, color: null },
+    appearance: { family_id: family.id, finish_id: finishId, color: null, accent_color: null },
   };
 }
 

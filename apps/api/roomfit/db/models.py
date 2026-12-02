@@ -35,6 +35,8 @@ class User(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    # Display choices only (roomfit/api/account_routes.py: Preferences).
+    preferences: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default="{}", default=dict)
 
 
 class Identity(Base):
@@ -76,6 +78,8 @@ class Project(Base):
         ForeignKey("users.id", ondelete="CASCADE"), index=True
     )
     name: Mapped[str] = mapped_column(String(80))
+    # Groups rooms of one place, e.g. "New flat". Null for rooms on their own.
+    home: Mapped[str | None] = mapped_column(String(80))
     current_revision: Mapped[int] = mapped_column(Integer)
     archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
@@ -96,7 +100,10 @@ class Proposal(Base):
     project_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("projects.id", ondelete="CASCADE"), index=True
     )
-    created_by: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    # Kept when the author deletes their account: the room's history belongs to the room.
+    created_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )
     title: Mapped[str] = mapped_column(String(120))
     # Set by the server: who produced the suggestion.
     source: Mapped[str] = mapped_column(String(20))
@@ -201,7 +208,10 @@ class SceneRevision(Base):
     revision: Mapped[int] = mapped_column(Integer, primary_key=True)
     schema_version: Mapped[int] = mapped_column(Integer)
     document: Mapped[dict[str, Any]] = mapped_column(JSONB)
-    created_by: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    # Kept when the author deletes their account: the room's history belongs to the room.
+    created_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     # created | edit | suggestion | undo | restore. Null for revisions before 0005.
     origin: Mapped[str | None] = mapped_column(String(20))
@@ -254,6 +264,7 @@ class LibraryItem(Base):
     family_id: Mapped[str] = mapped_column(String(40))
     finish_id: Mapped[str] = mapped_column(String(40))
     color: Mapped[str | None] = mapped_column(String(7))
+    accent_color: Mapped[str | None] = mapped_column(String(7))
     width_mm: Mapped[int] = mapped_column(Integer)
     depth_mm: Mapped[int] = mapped_column(Integer)
     height_mm: Mapped[int] = mapped_column(Integer)
@@ -325,3 +336,77 @@ class Job(Base):
     last_error: Mapped[str | None] = mapped_column(String(300))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class ErrorEvent(Base):
+    """An unexpected server error, for the admin view. Where it happened, never
+    what the request contained: no messages, values or user ids."""
+
+    __tablename__ = "error_events"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    occurred_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), index=True
+    )
+    method: Mapped[str] = mapped_column(String(10))
+    # The route's pattern, e.g. /api/v1/projects/{project_id}: no ids or query.
+    route: Mapped[str] = mapped_column(String(200))
+    error_type: Mapped[str] = mapped_column(String(120))
+    # The innermost RoomFit file and line in the traceback.
+    location: Mapped[str | None] = mapped_column(String(200))
+
+
+class ProjectMember(Base):
+    """Someone the owner invited into a room: a viewer looks, an editor also changes it."""
+
+    __tablename__ = "project_members"
+    __table_args__ = (
+        CheckConstraint("role IN ('viewer', 'editor')", name="ck_project_members_role"),
+    )
+
+    project_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("projects.id", ondelete="CASCADE"), primary_key=True
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True, index=True
+    )
+    role: Mapped[str] = mapped_column(String(10))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class ProjectInvite(Base):
+    """A single-use invitation link. Only a hash of its token is stored."""
+
+    __tablename__ = "project_invites"
+    __table_args__ = (
+        CheckConstraint("role IN ('viewer', 'editor')", name="ck_project_invites_role"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    project_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("projects.id", ondelete="CASCADE"), index=True
+    )
+    created_by: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    role: Mapped[str] = mapped_column(String(10))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    used_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class RoomComment(Base):
+    """A note on a room, visible to everyone who can open it."""
+
+    __tablename__ = "room_comments"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    project_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("projects.id", ondelete="CASCADE"), index=True
+    )
+    # Kept, without a name, when the author deletes their account.
+    author_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    body: Mapped[str] = mapped_column(String(1000))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

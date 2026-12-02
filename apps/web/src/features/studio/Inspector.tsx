@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 
-import { LIMITS, type DisplayUnit, type Item } from "@/lib/scene/types";
+import { pushToWall, type WallSide } from "@/lib/scene/align";
+import { LIMITS, type DisplayUnit, type Item, type Room } from "@/lib/scene/types";
 import type { ItemPatch } from "@/lib/scene/store";
 
 import { CheckIcon, LockIcon, RotateLeftIcon, RotateRightIcon } from "@/components/icons";
@@ -13,6 +14,7 @@ import { AccessEditor } from "./AccessEditor";
 
 type Props = {
   item: Item;
+  room: Room;
   unit: DisplayUnit;
   full: boolean;
   onChange: (patch: ItemPatch) => void;
@@ -22,7 +24,14 @@ type Props = {
 
 const POSITION_RANGE = { min: -100_000, max: 200_000 };
 
-export function Inspector({ item, unit, full, onChange, onDuplicate, onRemove }: Props) {
+const WALLS: { side: WallSide; label: string }[] = [
+  { side: "left", label: "Left" },
+  { side: "top", label: "Top" },
+  { side: "bottom", label: "Bottom" },
+  { side: "right", label: "Right" },
+];
+
+export function Inspector({ item, room, unit, full, onChange, onDuplicate, onRemove }: Props) {
   const turn = (degrees: number) =>
     onChange({ rotation_deg: (((item.rotation_deg + degrees) % 360) + 360) % 360 });
 
@@ -83,6 +92,21 @@ export function Inspector({ item, unit, full, onChange, onDuplicate, onRemove }:
           valueMm={item.x_mm} onCommit={(x_mm) => onChange({ x_mm })} />
         <LengthField label="Centre from top" unit={unit} range={POSITION_RANGE} stepMm={0.5}
           valueMm={item.y_mm} onCommit={(y_mm) => onChange({ y_mm })} />
+      </div>
+      <div role="group" aria-label="Push against a wall" className="space-y-1">
+        <p className="label">Push against a wall</p>
+        <div className="grid grid-cols-4 gap-1">
+          {WALLS.map(({ side, label }) => {
+            const spot = pushToWall(item, room, side);
+            return (
+              <button key={side} type="button" className="btn min-h-8 px-1 text-xs" disabled={!spot}
+                aria-label={`Push against the ${label.toLowerCase()} wall`}
+                onClick={() => spot && onChange(spot)}>
+                {label}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       <div className="flex items-end gap-1.5">
@@ -178,7 +202,7 @@ function LookPicker({ item, onChange }: { item: Item; onChange: (patch: ItemPatc
           const family = families.find((f) => f.id === event.target.value);
           onChange({
             appearance: family
-              ? { family_id: family.id, finish_id: family.finishes[0]!, color: null }
+              ? { family_id: family.id, finish_id: family.finishes[0]!, color: null, accent_color: null }
               : null,
           });
         }}
@@ -201,6 +225,12 @@ function LookPicker({ item, onChange }: { item: Item; onChange: (patch: ItemPatc
               className="size-6 cursor-default rounded-full border border-line ring-2 ring-ink ring-offset-2 ring-offset-sheet"
               style={{ background: item.appearance.color }} />
           )}
+          {item.appearance.accent_color && (
+            <span role="img" aria-label="Second colour from your photo, for legs and frame"
+              title="Second colour: legs and frame"
+              className="size-4 rounded-full border border-line"
+              style={{ background: item.appearance.accent_color }} />
+          )}
           {current.finishes.map((id) => {
             const finish = finishes.get(id);
             // Choosing a catalog finish replaces a photo colour.
@@ -214,7 +244,9 @@ function LookPicker({ item, onChange }: { item: Item; onChange: (patch: ItemPatc
                 aria-label={finish?.name ?? id}
                 title={finish?.name ?? id}
                 onClick={() =>
-                  onChange({ appearance: { family_id: current.id, finish_id: id, color: null } })
+                  onChange({
+                    appearance: { family_id: current.id, finish_id: id, color: null, accent_color: null },
+                  })
                 }
                 className="size-6 cursor-pointer rounded-full border border-line ring-offset-2 ring-offset-sheet aria-checked:ring-2 aria-checked:ring-ink"
                 style={{ background: finish?.color ?? "#d8cfc2" }}

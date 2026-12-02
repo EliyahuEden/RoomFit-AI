@@ -239,3 +239,46 @@ def test_another_user_cannot_see_restore_rename_copy_or_delete(make_client: Make
     assert stored(owner, project) == [1, 2, 3]
     assert owner.get(base).json()["name"] == "Bedroom"
     assert other.get("/api/v1/projects").json() == []
+
+
+def test_archived_rooms_leave_the_main_list_but_keep_everything(client: TestClient) -> None:
+    kept = create(client, name="Kept")["id"]
+    old = create(client, name="Old flat", body=scene(desk()))["id"]
+
+    archived = client.post(f"/api/v1/projects/{old}/archive")
+    assert archived.status_code == 200 and archived.json()["archived"] is True
+
+    assert [p["id"] for p in client.get("/api/v1/projects").json()] == [kept]
+    [listed] = client.get("/api/v1/projects", params={"archived": True}).json()
+    assert listed["id"] == old and listed["archived"] is True
+    # Still opens, with its furniture.
+    assert client.get(f"/api/v1/projects/{old}").json()["scene"] == scene(desk())
+
+    restored = client.post(f"/api/v1/projects/{old}/unarchive")
+    assert restored.json()["archived"] is False
+    assert {p["id"] for p in client.get("/api/v1/projects").json()} == {kept, old}
+
+
+def test_nobody_else_can_archive_a_room(client: TestClient, make_client: MakeClient) -> None:
+    room = create(client)["id"]
+    other = make_client(uuid.uuid4())
+
+    assert other.post(f"/api/v1/projects/{room}/archive").status_code == 404
+    assert other.post(f"/api/v1/projects/{room}/unarchive").status_code == 404
+    assert client.get(f"/api/v1/projects/{room}").json()["archived"] is False
+
+
+def test_rooms_can_be_grouped_into_a_home_by_their_owner(
+    client: TestClient, make_client: MakeClient
+) -> None:
+    room = create(client)["id"]
+
+    grouped = client.put(f"/api/v1/projects/{room}/home", json={"home": "  New flat  "})
+
+    assert grouped.status_code == 200 and grouped.json()["home"] == "New flat"
+    assert client.get("/api/v1/projects").json()[0]["home"] == "New flat"
+    assert client.put(f"/api/v1/projects/{room}/home", json={"home": ""}).json()["home"] is None
+    other = make_client(uuid.uuid4())
+    assert other.put(f"/api/v1/projects/{room}/home", json={"home": "Mine"}).status_code == 404
+    long = client.put(f"/api/v1/projects/{room}/home", json={"home": "x" * 81})
+    assert long.status_code == 422

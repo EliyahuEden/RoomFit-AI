@@ -58,6 +58,8 @@ class LibraryItemFields(BaseModel):
     finish_id: CatalogId
     # Usually one of its photo's main colours; drawn instead of the finish's colour.
     color: HexColour | None = None
+    # For legs, plinths and frames, when the piece has two colours.
+    accent_color: HexColour | None = None
     width_mm: FootprintLength
     depth_mm: FootprintLength
     height_mm: HeightLength
@@ -83,6 +85,7 @@ class LibraryItemOut(BaseModel):
     family_id: str
     finish_id: str
     color: str | None
+    accent_color: str | None
     width_mm: int
     depth_mm: int
     height_mm: int
@@ -101,6 +104,7 @@ def _out(item: LibraryItem, photo: Photo | None) -> LibraryItemOut:
         family_id=item.family_id,
         finish_id=item.finish_id,
         color=item.color,
+        accent_color=item.accent_color,
         width_mm=item.width_mm,
         depth_mm=item.depth_mm,
         height_mm=item.height_mm,

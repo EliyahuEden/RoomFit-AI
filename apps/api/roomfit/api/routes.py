@@ -10,6 +10,7 @@ from roomfit.api.schemas import (
     DuplicateRequest,
     ErrorResponse,
     Health,
+    HomeRequest,
     PreviewItem,
     ProjectCard,
     ProjectDetail,
@@ -23,8 +24,9 @@ from roomfit.api.schemas import (
 )
 from roomfit.auth import current_user_id
 from roomfit.catalog import TEMPLATES, FurnitureTemplate
-from roomfit.db import repository
+from roomfit.db import photos, repository
 from roomfit.db.models import Project
+from roomfit.db.repository import Role
 from roomfit.db.session import get_session
 from roomfit.geometry import ENGINE_VERSION, SceneDocument, validate_scene
 from roomfit.geometry.footprint import footprint
@@ -57,12 +59,19 @@ def validate(scene: SceneDocument, _user: uuid.UUID = Depends(current_user_id)) 
 
 @router.get("/v1/projects", operation_id="listProjects", responses=UNAUTHORIZED)
 def list_projects(
-    session: Session = Depends(get_session), user: uuid.UUID = Depends(current_user_id)
+    archived: bool = False,
+    session: Session = Depends(get_session),
+    user: uuid.UUID = Depends(current_user_id),
 ) -> list[ProjectCard]:
     cards = []
-    for project in repository.list_projects(session, user):
+    for project in repository.list_projects(session, user, archived):
         _, scene = repository.get_project(session, user, project.id)
-        cards.append(_card(project, scene))
+        cards.append(_card(project, scene, "owner"))
+    # Rooms others invited you into are listed with your own; archiving is the owner's.
+    if not archived:
+        for project in repository.list_shared(session, user):
+            _, scene = repository.get_project(session, user, project.id, "view")
+            cards.append(_card(project, scene, repository.role_of(session, user, project)))
     return cards
 
 
@@ -91,8 +100,8 @@ def get_project(
     session: Session = Depends(get_session),
     user: uuid.UUID = Depends(current_user_id),
 ) -> ProjectDetail:
-    project, scene = repository.get_project(session, user, project_id)
-    return _detail(project, scene)
+    project, scene = repository.get_project(session, user, project_id, "view")
+    return _detail(project, scene, repository.role_of(session, user, project))
 
 
 @router.put(
@@ -109,7 +118,7 @@ def save_scene(
     # A scene with collisions is still saved: it is the user's work in progress,
     # and the response says plainly that it does not fit.
     project = repository.save_scene(session, user, project_id, body.expected_revision, body.scene)
-    return _detail(project, body.scene)
+    return _detail(project, body.scene, repository.role_of(session, user, project))
 
 
 @router.patch(
@@ -124,6 +133,46 @@ def rename_project(
     user: uuid.UUID = Depends(current_user_id),
 ) -> ProjectSummary:
     return _summary(repository.rename_project(session, user, project_id, body.name))
+
+
+@router.put(
+    "/v1/projects/{project_id}/home",
+    operation_id="setProjectHome",
+    responses=UNAUTHORIZED | NOT_FOUND | INVALID,
+)
+def set_project_home(
+    project_id: uuid.UUID,
+    body: HomeRequest,
+    session: Session = Depends(get_session),
+    user: uuid.UUID = Depends(current_user_id),
+) -> ProjectSummary:
+    return _summary(repository.set_home(session, user, project_id, body.home or None))
+
+
+@router.post(
+    "/v1/projects/{project_id}/archive",
+    operation_id="archiveProject",
+    responses=UNAUTHORIZED | NOT_FOUND,
+)
+def archive_project(
+    project_id: uuid.UUID,
+    session: Session = Depends(get_session),
+    user: uuid.UUID = Depends(current_user_id),
+) -> ProjectSummary:
+    return _summary(repository.set_archived(session, user, project_id, True))
+
+
+@router.post(
+    "/v1/projects/{project_id}/unarchive",
+    operation_id="unarchiveProject",
+    responses=UNAUTHORIZED | NOT_FOUND,
+)
+def unarchive_project(
+    project_id: uuid.UUID,
+    session: Session = Depends(get_session),
+    user: uuid.UUID = Depends(current_user_id),
+) -> ProjectSummary:
+    return _summary(repository.set_archived(session, user, project_id, False))
 
 
 @router.delete(
@@ -154,8 +203,13 @@ def duplicate_project(
     session: Session = Depends(get_session),
     user: uuid.UUID = Depends(current_user_id),
 ) -> ProjectDetail:
-    limit = request.app.state.settings.max_projects_per_user
-    project, scene = repository.duplicate_project(session, user, project_id, body.name, limit)
+    settings = request.app.state.settings
+    project, scene = repository.duplicate_project(
+        session, user, project_id, body.name, settings.max_projects_per_user
+    )
+    # The copy is saved first; its photos follow, copied by a background job.
+    photos.copy_into(session, user, project_id, project.id, settings.max_photos_per_user)
+    session.commit()
     return _detail(project, scene)
 
 
@@ -210,13 +264,13 @@ def restore_revision(
 ) -> ProjectDetail:
     repository.restore_revision(session, user, project_id, revision, body.expected_revision)
     # One read, so the scene and its revision number always belong together.
-    project, scene = repository.get_project(session, user, project_id)
-    return _detail(project, scene)
+    project, scene = repository.get_project(session, user, project_id, "edit")
+    return _detail(project, scene, repository.role_of(session, user, project))
 
 
-def _card(project: Project, scene: SceneDocument) -> ProjectCard:
+def _card(project: Project, scene: SceneDocument, role: Role = "owner") -> ProjectCard:
     return ProjectCard(
-        **_summary(project).model_dump(),
+        **_summary(project, role).model_dump(),
         preview=ProjectPreview(
             outline=[(v.x_mm, v.y_mm) for v in scene.room.vertices],
             items=[
@@ -231,16 +285,20 @@ def _card(project: Project, scene: SceneDocument) -> ProjectCard:
     )
 
 
-def _summary(project: Project) -> ProjectSummary:
+def _summary(project: Project, role: Role = "owner") -> ProjectSummary:
     return ProjectSummary(
+        role=role,
         id=project.id,
         name=project.name,
         revision=project.current_revision,
         updated_at=project.updated_at,
+        archived=project.archived_at is not None,
+        # The owner's own grouping; people they invite don't see it.
+        home=project.home if role == "owner" else None,
     )
 
 
-def _detail(project: Project, scene: SceneDocument) -> ProjectDetail:
+def _detail(project: Project, scene: SceneDocument, role: Role = "owner") -> ProjectDetail:
     return ProjectDetail(
-        **_summary(project).model_dump(), scene=scene, report=validate_scene(scene)
+        **_summary(project, role).model_dump(), scene=scene, report=validate_scene(scene)
     )

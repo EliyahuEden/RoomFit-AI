@@ -104,6 +104,7 @@ def scene(*items: dict, unit: str = "cm") -> dict:
         "items": list(items),
         "obstacles": [],
         "rules": {"walkway_width_mm": 600, "fit_margin_mm": 10, "window_clearance_mm": 100},
+        "budget": None,
     }
 
 
@@ -123,6 +124,7 @@ def desk(item_id: str = "desk", **overrides: object) -> dict:
         "access": [],
         "locked": False,
         "appearance": None,
+        "shopping": None,
         **overrides,
     }
 

@@ -53,6 +53,7 @@ class SameOriginMiddleware:
 
 
 SHARED_PREFIX = "/api/v1/shared/"
+INVITE_PREFIX = "/api/v1/invites/"
 
 
 class RedactAuthQuery(logging.Filter):
@@ -66,6 +67,8 @@ class RedactAuthQuery(logging.Filter):
                 record.args = (*args[:2], f"{path}?[redacted]", *args[3:])
             elif path.startswith(SHARED_PREFIX):
                 record.args = (*args[:2], f"{SHARED_PREFIX}[redacted]", *args[3:])
+            elif path.startswith(INVITE_PREFIX):
+                record.args = (*args[:2], f"{INVITE_PREFIX}[redacted]", *args[3:])
         return True
 
 

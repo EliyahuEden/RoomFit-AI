@@ -13,6 +13,7 @@ export type Door = Schemas["Door"];
 export type Window = Schemas["Window"];
 export type Opening = Room["openings"][number];
 export type Rules = Schemas["Rules"];
+export type Budget = Schemas["Budget-Output"];
 export type AccessRequirement = Schemas["AccessRequirement"];
 export type Face = Schemas["Face"];
 export type DisplayUnit = Schemas["DisplayUnit"];
