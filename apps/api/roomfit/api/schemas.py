@@ -52,6 +52,8 @@ class ProjectCard(ProjectSummary):
     status: FitStatus
     item_count: int
     unconfirmed_count: int
+    # How the room's shape was obtained; older rooms count from size_estimated.
+    geometry_status: Literal["estimated", "calibrated", "measured"]
 
 
 class RenameRequest(_Request):

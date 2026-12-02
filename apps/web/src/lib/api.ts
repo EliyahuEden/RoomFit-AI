@@ -36,6 +36,10 @@ export type AdminError = components["schemas"]["ErrorRow"];
 export type AdminRun = components["schemas"]["RunRow"];
 export type Photo = components["schemas"]["PhotoSummary"];
 export type PhotoType = "image/jpeg" | "image/png" | "image/webp";
+export type Surface = components["schemas"]["SurfaceOut"];
+export type NewSurface = components["schemas"]["NewSurface"];
+export type SuggestionAvailability = components["schemas"]["SuggestionAvailability"];
+export type RoomSuggestion = components["schemas"]["RoomSuggestion"];
 
 const runPath = (projectId: string, runId?: string) =>
   `/v1/projects/${encodeURIComponent(projectId)}/assistant-runs` +
@@ -60,6 +64,10 @@ export const libraryPhotoUrl = (itemId: string, size: "full" | "thumbnail") =>
 /** Served by the API after an ownership check; same origin, so the page's policy allows it. */
 export const photoUrl = (projectId: string, photoId: string, size: "full" | "thumbnail") =>
   `/api${photoPath(projectId, photoId)}/image?size=${size}`;
+
+/** A surface texture made from a room photo; anyone who can see the room can load it. */
+export const surfaceUrl = (projectId: string, surfaceId: string) =>
+  `/api${roomPath(projectId, `/surfaces/${encodeURIComponent(surfaceId)}`)}/image`;
 
 const proposalPath = (projectId: string, proposalId?: string) =>
   `/v1/projects/${encodeURIComponent(projectId)}/proposals` +
@@ -265,6 +273,18 @@ export const api = {
     }),
   deletePhoto: (projectId: string, photoId: string) =>
     request<void>(photoPath(projectId, photoId), { method: "DELETE" }),
+  setPhotoWalls: (projectId: string, photoId: string, walls: number[]) =>
+    request<Photo>(`${photoPath(projectId, photoId)}/walls`, json("PUT", { walls })),
+  surfaces: (projectId: string) => request<Surface[]>(roomPath(projectId, "/surfaces")),
+  createSurface: (projectId: string, surface: NewSurface) =>
+    request<Surface>(roomPath(projectId, "/surfaces"), json("POST", surface)),
+  deleteSurface: (projectId: string, surfaceId: string) =>
+    request<void>(roomPath(projectId, `/surfaces/${encodeURIComponent(surfaceId)}`), {
+      method: "DELETE",
+    }),
+  roomSuggestions: () => request<SuggestionAvailability>("/v1/room-suggestions"),
+  suggestRoom: (projectId: string, photoIds: string[]) =>
+    request<RoomSuggestion>(roomPath(projectId, "/room-suggestion"), json("POST", { photo_ids: photoIds })),
   library: () => request<LibraryItem[]>(libraryPath()),
   createLibraryItem: (fields: LibraryFields) =>
     request<LibraryItem>(libraryPath(), json("POST", fields)),

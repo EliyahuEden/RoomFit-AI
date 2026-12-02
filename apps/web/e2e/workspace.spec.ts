@@ -33,7 +33,7 @@ test("a template fills typical sizes and keeps the room marked as estimated", as
   await page.getByLabel("Room name").fill("E2E template room");
   await page.getByRole("button", { name: "Create room" }).click();
   await page.waitForURL(/\/studio\//);
-  await expect(page.getByTestId("size-estimated")).toBeVisible();
+  await expect(page.getByTestId("room-status")).toHaveAttribute("data-status", "estimated");
 });
 
 test("a piece can be pushed against a wall, and commands are one keystroke away", async ({ page }) => {

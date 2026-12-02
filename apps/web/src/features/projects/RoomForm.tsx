@@ -19,7 +19,7 @@ type Shape = "rectangle" | "l" | "custom";
 const blankScene = (vertices: Point[], unit: DisplayUnit): Scene => ({
   schema_version: 3,
   display_unit: unit,
-  room: { vertices, ceiling_height_mm: 2500, openings: [], features_confirmed: false, size_estimated: false },
+  room: { vertices, ceiling_height_mm: 2500, openings: [], features_confirmed: false, size_estimated: false, geometry_status: null, look: null },
   items: [],
   obstacles: [],
   rules: { ...DEFAULT_RULES },
@@ -154,6 +154,8 @@ export function RoomForm({ estimated = false }: { estimated?: boolean }) {
           features_confirmed: false,
           // Estimates stay marked, and block "passed all checks", until measured.
           size_estimated: estimated || template !== null,
+          geometry_status: estimated || template !== null ? "estimated" : "measured",
+          look: null,
         },
         items: [],
         obstacles: [],

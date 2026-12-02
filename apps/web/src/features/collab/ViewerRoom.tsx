@@ -7,7 +7,7 @@ import { useState } from "react";
 
 import { ArrowLeftIcon } from "@/components/icons";
 import { RoomSheet } from "@/features/sheet/RoomSheet";
-import { api, messageOf } from "@/lib/api";
+import { api, messageOf, surfaceUrl } from "@/lib/api";
 import type { ProjectDetail } from "@/lib/scene/types";
 import { LIMITS } from "@/lib/scene/types";
 
@@ -66,7 +66,7 @@ export function ViewerRoom({ project }: { project: ProjectDetail }) {
           {show3d && (
             <div className="surface relative aspect-[16/10] overflow-hidden">
               <RoomView3D scene={project.scene} selectedId={selected} conflictIds={new Set()}
-                onSelect={setSelected} />
+                onSelect={setSelected} surfaceUrl={(id) => surfaceUrl(project.id, id)} />
             </div>
           )}
           <RoomSheet name={project.name} revision={project.revision} scene={project.scene}

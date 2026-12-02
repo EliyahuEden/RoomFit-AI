@@ -1,57 +1,46 @@
 "use client";
 
-import type { Dispatch } from "react";
+import { useState, type Dispatch } from "react";
 
-import { CautionIcon } from "@/components/icons";
 import { PhotosPanel } from "@/features/photos/PhotosPanel";
+import type { Photo } from "@/lib/api";
 import type { Action } from "@/lib/scene/store";
 import { DEFAULT_RULES, LIMITS, type DisplayUnit, type Rules, type Scene } from "@/lib/scene/types";
 
 import { LengthField } from "../LengthField";
 import { ObstaclesEditor } from "./ObstaclesEditor";
 import { OpeningsEditor } from "./OpeningsEditor";
+import { RoomLook } from "./RoomLook";
 import { RoomSizeEditor } from "./RoomSizeEditor";
+import { RoomStatus } from "./RoomStatus";
 
 export function RoomPanel({
   projectId,
   scene,
   dispatch,
   onEditWalls,
+  onSuggestedRoom,
 }: {
   projectId: string;
   scene: Scene;
   dispatch: Dispatch<Action>;
   /** Opens the room builder on the plan. */
   onEditWalls: () => void;
+  /** Opens the room builder on a room suggested from the photos. */
+  onSuggestedRoom?: (room: Scene["room"], notes: string[]) => void;
 }) {
   const unit = scene.display_unit;
+  const [photos, setPhotos] = useState<Photo[]>([]);
   return (
     <div className="space-y-6">
-      {scene.room.size_estimated && (
-        <div className="space-y-2 rounded-sm bg-caution-wash p-3 text-sm" data-testid="size-estimated">
-          <p className="flex gap-2 font-semibold text-caution">
-            <span className="mt-0.5 shrink-0"><CautionIcon size={14} /></span>
-            These measurements are estimates
-          </p>
-          <p className="text-xs text-ink">
-            Fit checks still run, but the room can’t pass all checks until you measure every wall
-            and the ceiling and enter them below.
-          </p>
-          <label className="flex items-start gap-2 text-xs">
-            <input type="checkbox" className="mt-0.5 accent-(--color-accent)"
-              onChange={(event) => {
-                if (event.target.checked) dispatch({ type: "setSizeEstimated", estimated: false });
-              }} />
-            I’ve measured every wall and the ceiling, and the sizes below are right.
-          </label>
-        </div>
-      )}
+      <RoomStatus scene={scene} dispatch={dispatch} />
       <div className="space-y-1.5">
         <button type="button" className="btn w-full justify-center" onClick={onEditWalls}>
           Edit walls
         </button>
         <p className="text-xs text-muted">
-          Drag walls and corners, add a niche or an angled wall, or type exact lengths.
+          Drag walls and corners, add a niche or an angled wall, or type exact lengths. Your
+          photos show beside the plan, so you can trace the room from them.
         </p>
       </div>
       <RoomSizeEditor
@@ -89,7 +78,10 @@ export function RoomPanel({
         </span>
       </label>
 
-      <PhotosPanel projectId={projectId} />
+      <PhotosPanel projectId={projectId} room={scene.room} onSuggestedRoom={onSuggestedRoom}
+        onPhotos={setPhotos} />
+
+      <RoomLook projectId={projectId} scene={scene} photos={photos} dispatch={dispatch} />
 
       <RulesEditor key={unit} rules={scene.rules} unit={unit}
         onChange={(rules) => dispatch({ type: "setRules", rules })} />

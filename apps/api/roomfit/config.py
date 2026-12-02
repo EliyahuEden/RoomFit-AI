@@ -52,6 +52,18 @@ class Settings(BaseSettings):
     # Decoding needs about 3 bytes a pixel, more while scaling: lower it on small machines.
     max_photo_pixels: int = 50_000_000
     max_photos_per_room: int = 12
+    max_surfaces_per_room: int = 12
+    # Stage B of photos to room: a vision model suggests the room (docs/10).
+    # Off unless the owner sets a provider, a key and a monthly cap.
+    room_vision_provider: Literal["disabled", "fixture", "anthropic"] = "disabled"
+    room_vision_api_key: SecretStr = SecretStr("")
+    room_vision_model: str = "claude-opus-5-5"
+    room_vision_base_url: str | None = None  # test environment only
+    room_vision_monthly_cap_cents: int = 0
+    room_vision_user_monthly: int = 5
+    room_vision_max_photos: int = 6
+    room_vision_max_output_tokens: int = 4_000
+    room_vision_timeout_seconds: int = 90
     # Bounds one account's storage: about 3 GB at the largest photo size.
     max_photos_per_user: int = 200
     max_library_items: int = 100

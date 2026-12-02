@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from roomfit.db.models import Photo
 from roomfit.jobs.queue import Handler, Permanent
 from roomfit.photos import keys
-from roomfit.photos.cleanup import DELETE_FILES
+from roomfit.photos.cleanup import DELETE_FILES, DELETE_SURFACES
 from roomfit.photos.processing import MAX_PIXELS, UnusablePhoto, clean
 from roomfit.storage import ObjectNotFound, ObjectStore
 
@@ -121,8 +121,13 @@ def handlers(
         for photo_id in payload["photo_ids"]:
             delete_files(uuid.UUID(photo_id))
 
+    def delete_surfaces(payload: dict[str, Any]) -> None:
+        for surface_id in payload["surface_ids"]:
+            store.delete(keys.surface_key(uuid.UUID(surface_id)))
+
     return {
         PROCESS: Handler(run=process, give_up=give_up),
         COPY: Handler(run=copy, give_up=give_up_copy),
         DELETE_FILES: Handler(run=delete),
+        DELETE_SURFACES: Handler(run=delete_surfaces),
     }

@@ -2248,6 +2248,24 @@
         "title": "LayoutScores",
         "type": "object"
       },
+      "LeftOutOpening": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "reason"
+        ],
+        "title": "LeftOutOpening",
+        "type": "object"
+      },
       "LibraryItemFields": {
         "additionalProperties": false,
         "properties": {
@@ -2741,6 +2759,58 @@
         "title": "NewItem",
         "type": "object"
       },
+      "NewSurface": {
+        "properties": {
+          "corners": {
+            "items": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "maximum": 1.0,
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                {
+                  "maximum": 1.0,
+                  "minimum": 0.0,
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            "maxItems": 4,
+            "minItems": 4,
+            "title": "Corners",
+            "type": "array"
+          },
+          "photo_id": {
+            "format": "uuid",
+            "title": "Photo Id",
+            "type": "string"
+          },
+          "tile_height_mm": {
+            "maximum": 10000.0,
+            "minimum": 50.0,
+            "title": "Tile Height Mm",
+            "type": "integer"
+          },
+          "tile_width_mm": {
+            "maximum": 10000.0,
+            "minimum": 50.0,
+            "title": "Tile Width Mm",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "photo_id",
+          "corners",
+          "tile_width_mm",
+          "tile_height_mm"
+        ],
+        "title": "NewSurface",
+        "type": "object"
+      },
       "Obstacle": {
         "additionalProperties": false,
         "description": "Something fixed that cannot be moved: radiator, column, built-in unit.",
@@ -2940,6 +3010,13 @@
             "title": "Status",
             "type": "string"
           },
+          "walls": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Walls",
+            "type": "array"
+          },
           "width": {
             "anyOf": [
               {
@@ -2959,10 +3036,30 @@
           "height",
           "notes",
           "colours",
+          "walls",
           "failure",
           "created_at"
         ],
         "title": "PhotoSummary",
+        "type": "object"
+      },
+      "PhotoWalls": {
+        "properties": {
+          "walls": {
+            "items": {
+              "maximum": 63.0,
+              "minimum": 0.0,
+              "type": "integer"
+            },
+            "maxItems": 64,
+            "title": "Walls",
+            "type": "array"
+          }
+        },
+        "required": [
+          "walls"
+        ],
+        "title": "PhotoWalls",
         "type": "object"
       },
       "Point": {
@@ -3041,6 +3138,15 @@
             "title": "Archived",
             "type": "boolean"
           },
+          "geometry_status": {
+            "enum": [
+              "estimated",
+              "calibrated",
+              "measured"
+            ],
+            "title": "Geometry Status",
+            "type": "string"
+          },
           "home": {
             "anyOf": [
               {
@@ -3105,7 +3211,8 @@
           "preview",
           "status",
           "item_count",
-          "unconfirmed_count"
+          "unconfirmed_count",
+          "geometry_status"
         ],
         "title": "ProjectCard",
         "type": "object"
@@ -3622,6 +3729,32 @@
             "title": "Features Confirmed",
             "type": "boolean"
           },
+          "geometry_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "estimated",
+                  "calibrated",
+                  "measured"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Geometry Status"
+          },
+          "look": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RoomLook-Input"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "openings": {
             "items": {
               "discriminator": {
@@ -3681,6 +3814,32 @@
             "title": "Features Confirmed",
             "type": "boolean"
           },
+          "geometry_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "estimated",
+                  "calibrated",
+                  "measured"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Geometry Status"
+          },
+          "look": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RoomLook-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "openings": {
             "items": {
               "discriminator": {
@@ -3723,9 +3882,107 @@
           "ceiling_height_mm",
           "openings",
           "features_confirmed",
-          "size_estimated"
+          "size_estimated",
+          "geometry_status",
+          "look"
         ],
         "title": "Room",
+        "type": "object"
+      },
+      "RoomLook-Input": {
+        "additionalProperties": false,
+        "properties": {
+          "floor": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SurfaceLook-Input"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "walls": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SurfaceLook-Input"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "RoomLook",
+        "type": "object"
+      },
+      "RoomLook-Output": {
+        "additionalProperties": false,
+        "properties": {
+          "floor": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SurfaceLook-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "walls": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SurfaceLook-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "walls",
+          "floor"
+        ],
+        "title": "RoomLook",
+        "type": "object"
+      },
+      "RoomSuggestion": {
+        "properties": {
+          "cost_cents": {
+            "title": "Cost Cents",
+            "type": "integer"
+          },
+          "left_out": {
+            "items": {
+              "$ref": "#/components/schemas/LeftOutOpening"
+            },
+            "title": "Left Out",
+            "type": "array"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "room": {
+            "$ref": "#/components/schemas/Room-Output"
+          },
+          "test_service": {
+            "title": "Test Service",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "room",
+          "notes",
+          "left_out",
+          "test_service",
+          "cost_cents"
+        ],
+        "title": "RoomSuggestion",
         "type": "object"
       },
       "RuleScore": {
@@ -4317,6 +4574,243 @@
         ],
         "title": "Style",
         "type": "string"
+      },
+      "SuggestionAvailability": {
+        "properties": {
+          "allowed_per_month": {
+            "title": "Allowed Per Month",
+            "type": "integer"
+          },
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "max_photos": {
+            "title": "Max Photos",
+            "type": "integer"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "test_service": {
+            "title": "Test Service",
+            "type": "boolean"
+          },
+          "used_this_month": {
+            "title": "Used This Month",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "available",
+          "reason",
+          "test_service",
+          "used_this_month",
+          "allowed_per_month",
+          "max_photos"
+        ],
+        "title": "SuggestionAvailability",
+        "type": "object"
+      },
+      "SuggestionRequest": {
+        "properties": {
+          "photo_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 12,
+            "minItems": 1,
+            "title": "Photo Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "photo_ids"
+        ],
+        "title": "SuggestionRequest",
+        "type": "object"
+      },
+      "SurfaceLook-Input": {
+        "additionalProperties": false,
+        "description": "How walls or the floor look. The engine never reads it.\n\nA texture is a straightened patch of one of the room's photos, repeated at\nits real size. Viewers who can't load it see `color`, its average colour.",
+        "properties": {
+          "color": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-f]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "texture_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Texture Id"
+          },
+          "tile_height_mm": {
+            "anyOf": [
+              {
+                "maximum": 10000.0,
+                "minimum": 50.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tile Height Mm"
+          },
+          "tile_width_mm": {
+            "anyOf": [
+              {
+                "maximum": 10000.0,
+                "minimum": 50.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tile Width Mm"
+          }
+        },
+        "title": "SurfaceLook",
+        "type": "object"
+      },
+      "SurfaceLook-Output": {
+        "additionalProperties": false,
+        "description": "How walls or the floor look. The engine never reads it.\n\nA texture is a straightened patch of one of the room's photos, repeated at\nits real size. Viewers who can't load it see `color`, its average colour.",
+        "properties": {
+          "color": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-f]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "texture_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Texture Id"
+          },
+          "tile_height_mm": {
+            "anyOf": [
+              {
+                "maximum": 10000.0,
+                "minimum": 50.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tile Height Mm"
+          },
+          "tile_width_mm": {
+            "anyOf": [
+              {
+                "maximum": 10000.0,
+                "minimum": 50.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tile Width Mm"
+          }
+        },
+        "required": [
+          "color",
+          "texture_id",
+          "tile_width_mm",
+          "tile_height_mm"
+        ],
+        "title": "SurfaceLook",
+        "type": "object"
+      },
+      "SurfaceOut": {
+        "properties": {
+          "color": {
+            "title": "Color",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "height": {
+            "title": "Height",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "photo_id": {
+            "format": "uuid",
+            "title": "Photo Id",
+            "type": "string"
+          },
+          "tile_height_mm": {
+            "title": "Tile Height Mm",
+            "type": "integer"
+          },
+          "tile_width_mm": {
+            "title": "Tile Width Mm",
+            "type": "integer"
+          },
+          "width": {
+            "title": "Width",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "photo_id",
+          "tile_width_mm",
+          "tile_height_mm",
+          "width",
+          "height",
+          "color",
+          "created_at"
+        ],
+        "title": "SurfaceOut",
+        "type": "object"
       },
       "SwingDirection": {
         "enum": [
@@ -8576,6 +9070,86 @@
         "summary": "Photo Image"
       }
     },
+    "/api/v1/projects/{project_id}/photos/{photo_id}/walls": {
+      "put": {
+        "operationId": "setPhotoWalls",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "photo_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Photo Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhotoWalls"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoSummary"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Photo Walls"
+      }
+    },
     "/api/v1/projects/{project_id}/proposals": {
       "get": {
         "operationId": "listProposals",
@@ -9290,6 +9864,106 @@
         "summary": "Restore Revision"
       }
     },
+    "/api/v1/projects/{project_id}/room-suggestion": {
+      "post": {
+        "operationId": "suggestRoom",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuggestionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomSuggestion"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        },
+        "summary": "Suggest Room"
+      }
+    },
     "/api/v1/projects/{project_id}/scene": {
       "put": {
         "operationId": "saveScene",
@@ -9575,6 +10249,347 @@
         "summary": "Revoke Link"
       }
     },
+    "/api/v1/projects/{project_id}/surfaces": {
+      "get": {
+        "operationId": "listSurfaces",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SurfaceOut"
+                  },
+                  "title": "Response Listsurfaces",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Surfaces"
+      },
+      "post": {
+        "operationId": "createSurface",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewSurface"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SurfaceOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unsupported Media Type"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Create Surface"
+      }
+    },
+    "/api/v1/projects/{project_id}/surfaces/{surface_id}": {
+      "delete": {
+        "operationId": "deleteSurface",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "surface_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Surface Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Surface"
+      }
+    },
+    "/api/v1/projects/{project_id}/surfaces/{surface_id}/image": {
+      "get": {
+        "operationId": "getSurfaceImage",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "surface_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Surface Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/jpeg": {}
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unsupported Media Type"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Surface Image"
+      }
+    },
     "/api/v1/projects/{project_id}/unarchive": {
       "post": {
         "operationId": "unarchiveProject",
@@ -9633,6 +10648,34 @@
           }
         },
         "summary": "Unarchive Project"
+      }
+    },
+    "/api/v1/room-suggestions": {
+      "get": {
+        "operationId": "roomSuggestionAvailability",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuggestionAvailability"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          }
+        },
+        "summary": "Availability"
       }
     },
     "/api/v1/shared/{token}": {

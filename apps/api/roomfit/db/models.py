@@ -14,6 +14,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -307,6 +308,10 @@ class Photo(Base):
     # Quality hints and main colours, worked out locally.
     notes: Mapped[list[str]] = mapped_column(JSONB, default=list)
     colours: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list)
+    # Which walls of the room the photo shows (wall indexes), for coverage.
+    walls: Mapped[list[int]] = mapped_column(
+        JSONB, default=list, server_default=text("'[]'::jsonb")
+    )
     failure: Mapped[str | None] = mapped_column(String(200))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     processed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -469,3 +474,32 @@ class AssetSpend(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), index=True
     )
+
+
+class RoomSurface(Base):
+    """A straightened, repeating patch of a room photo, used as a floor or wall texture.
+
+    It belongs to its photo: deleting the photo deletes the surface. The file
+    is stored under a key derived from the id (roomfit/photos/keys.py).
+    """
+
+    __tablename__ = "room_surfaces"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    project_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("projects.id", ondelete="CASCADE"), index=True
+    )
+    photo_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("photos.id", ondelete="CASCADE"), index=True
+    )
+    owner_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    # The four corners marked in the photo, as fractions of its width and height.
+    corners: Mapped[list[list[float]]] = mapped_column(JSONB)
+    tile_width_mm: Mapped[int] = mapped_column(Integer)
+    tile_height_mm: Mapped[int] = mapped_column(Integer)
+    width: Mapped[int] = mapped_column(Integer)
+    height: Mapped[int] = mapped_column(Integer)
+    color: Mapped[str] = mapped_column(String(7))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

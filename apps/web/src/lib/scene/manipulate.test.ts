@@ -26,7 +26,7 @@ const item = (id: string, patch: Partial<Item> = {}): Item => ({
 });
 
 const room = (openings: Room["openings"] = [], vertices = rectangle(4000, 3000)): Room => ({
-  vertices, ceiling_height_mm: 2600, openings, features_confirmed: false, size_estimated: false,
+  vertices, ceiling_height_mm: 2600, openings, features_confirmed: false, size_estimated: false, geometry_status: null, look: null,
 });
 
 const scene = (items: Item[], r: Room = room()): Scene => ({

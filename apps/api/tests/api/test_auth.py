@@ -553,8 +553,10 @@ def test_one_user_cannot_reach_anothers_rooms(
     # History and room management are checked across users in test_history.py,
     # layout options in test_layouts.py, share links in test_share.py, photos in
     # test_photos.py, archiving and homes in test_history.py, and members, invitations and
-    # comments in test_collaboration.py.
+    # comments in test_collaboration.py, and photo wall tags, surfaces and room
+    # suggestions in test_room_photos.py.
     photos = "/api/v1/projects/{project_id}/photos"
+    surfaces = "/api/v1/projects/{project_id}/surfaces"
     history = "/api/v1/projects/{project_id}/revisions"
     shares = "/api/v1/projects/{project_id}/share-links"
     assert sorted(scoped) == [
@@ -576,6 +578,7 @@ def test_one_user_cannot_reach_anothers_rooms(
         photos,
         photos + "/{photo_id}",
         photos + "/{photo_id}/image",
+        photos + "/{photo_id}/walls",
         proposals,
         proposals + "/{proposal_id}",
         proposals + "/{proposal_id}/apply",
@@ -584,9 +587,13 @@ def test_one_user_cannot_reach_anothers_rooms(
         history,
         history + "/{revision}",
         history + "/{revision}/restore",
+        "/api/v1/projects/{project_id}/room-suggestion",
         "/api/v1/projects/{project_id}/scene",
         shares,
         shares + "/{link_id}",
+        surfaces,
+        surfaces + "/{surface_id}",
+        surfaces + "/{surface_id}/image",
         "/api/v1/projects/{project_id}/unarchive",
     ]
 

@@ -18,8 +18,9 @@ test("an estimated room with photos passes only once measured", async ({ page })
   await page.waitForURL(/\/studio\//);
 
   // Opens on the room's measurements, marked as estimates.
-  const notice = page.getByTestId("size-estimated");
-  await expect(notice).toContainText("These measurements are estimates");
+  const notice = page.getByTestId("room-status");
+  await expect(notice).toHaveAttribute("data-status", "estimated");
+  await expect(notice).toContainText("Room size: Estimated");
   await expect(page.getByTestId("fit-status")).toHaveText(/partly checked/);
   await expect(page.getByText("The room's size is estimated.")).toBeVisible();
 
@@ -42,15 +43,16 @@ test("an estimated room with photos passes only once measured", async ({ page })
   await expect(page.getByRole("alert").filter({ hasText: "notes.jpg" })).toContainText("JPEG, PNG or WebP");
 
   // Confirming the measurements removes the estimate, and it is saved.
-  // The notice goes away once ticked, so this is a click rather than check().
+  // The box turns into "Measured" once ticked, so this is a click rather than check().
   await notice.getByRole("checkbox").click();
-  await expect(notice).toBeHidden();
+  await expect(notice).toHaveAttribute("data-status", "measured");
+  await expect(notice.getByRole("checkbox")).toHaveCount(0);
   await expect(page.getByText("The room's size is estimated.")).toBeHidden();
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByTestId("save-state")).toHaveText("Saved · version 2");
   await page.reload();
   await page.getByRole("button", { name: "Room", exact: true }).click();
-  await expect(page.getByTestId("size-estimated")).toHaveCount(0);
+  await expect(page.getByTestId("room-status")).toHaveAttribute("data-status", "measured");
 
   // Deleting the photo removes it.
   await page.getByTestId("photo-list").getByRole("button", { name: "Room photo, open larger" }).click();
@@ -68,5 +70,5 @@ test("rooms entered from measurements are not marked as estimates", async ({ pag
   await page.getByRole("button", { name: "Create room" }).click();
   await page.waitForURL(/\/studio\//);
   await page.getByRole("button", { name: "Room", exact: true }).click();
-  await expect(page.getByTestId("size-estimated")).toHaveCount(0);
+  await expect(page.getByTestId("room-status")).toHaveAttribute("data-status", "measured");
 });

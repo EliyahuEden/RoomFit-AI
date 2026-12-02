@@ -174,6 +174,16 @@ def test_the_room_list_carries_a_plan_preview_and_status(client: TestClient) -> 
         1,
         1,
     )
+    # An older room without a status counts from its estimate flag.
+    assert card["geometry_status"] == "measured"
+
+
+def test_the_room_list_says_how_the_room_was_measured(client: TestClient) -> None:
+    document = scene()
+    document["room"].update(size_estimated=True, geometry_status="calibrated")
+    project = create(client, body=document)["id"]
+    [card] = [p for p in client.get("/api/v1/projects").json() if p["id"] == project]
+    assert card["geometry_status"] == "calibrated"
 
 
 def test_rename(client: TestClient) -> None:

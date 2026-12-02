@@ -59,12 +59,19 @@ export default defineConfig({
       reuseExistingServer: false,
       env: {
         ROOMFIT_ENV: "test",
+        // The whole suite comes from one address, which outgrew the per-address
+        // limit meant for one visitor (tests failed with "Too many requests").
+        // The limits are tested on their own in tests/api/test_rate_limits.py,
+        // and config.py refuses to serve the public with them off.
+        ROOMFIT_RATE_LIMITS: "false",
         // The real model client, pointed at the stub. The key is fake. Every
         // value is set here so nothing from the machine's own setup is used.
         ROOMFIT_LLM_PROVIDER: "anthropic",
         ROOMFIT_LLM_API_KEY: "stub-key-not-a-real-credential",
         ROOMFIT_LLM_BASE_URL: `http://127.0.0.1:${STUB_MODEL_PORT}`,
         ROOMFIT_LLM_MODEL: "claude-opus-5-5",
+        // Room suggestions use the labelled test service: a fixed room, no network.
+        ROOMFIT_ROOM_VISION_PROVIDER: "fixture",
         ROOMFIT_LLM_MONTHLY_COST_CAP_USD: "100",
         ROOMFIT_LLM_USER_DAILY_COST_CAP_USD: "100",
         ROOMFIT_LLM_USER_DAILY_RUNS: "200",

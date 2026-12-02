@@ -9,6 +9,7 @@ import type { ProjectCard } from "@/lib/api";
 import { LIMITS } from "@/lib/scene/types";
 
 import { PlanThumbnail } from "./PlanThumbnail";
+import { STATUS_TEXT } from "@/lib/scene/calibrate";
 
 const dateFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short" });
 
@@ -93,6 +94,11 @@ export function RoomCard({
             {project.item_count} {project.item_count === 1 ? "item" : "items"}
             {project.unconfirmed_count > 0 && ` · ${project.unconfirmed_count} unmeasured`}
           </span>
+          {project.geometry_status !== "measured" && (
+            <span className="rounded-full bg-caution-wash px-2 py-0.5 text-caution" data-testid="card-room-status">
+              Room size: {STATUS_TEXT[project.geometry_status].label.toLowerCase()}
+            </span>
+          )}
         </div>
         <p className="text-xs text-muted">Edited {dateFormat.format(new Date(project.updated_at))}</p>
         {choosingHome && (

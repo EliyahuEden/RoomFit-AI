@@ -18,3 +18,8 @@ def thumbnail_key(photo_id: uuid.UUID) -> str:
 
 def all_keys(photo_id: uuid.UUID) -> list[str]:
     return [upload_key(photo_id), image_key(photo_id), thumbnail_key(photo_id)]
+
+
+def surface_key(surface_id: uuid.UUID) -> str:
+    """A surface texture straightened from a patch of a photo."""
+    return f"surfaces/{surface_id}.jpg"

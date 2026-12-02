@@ -32,7 +32,7 @@ const emptyRoom = (vertices = rectangle(4000, 3000)) => ({
   vertices,
   ceiling_height_mm: 2600,
   openings: [],
-  features_confirmed: false, size_estimated: false,
+  features_confirmed: false, size_estimated: false, geometry_status: null, look: null,
 });
 
 const scene = (...items: Item[]): Scene => ({

@@ -6,6 +6,7 @@ from typing import Any
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
+from sqlalchemy.sql import ColumnElement
 
 from roomfit.assets.jobs import START, schedule_model_deletion
 from roomfit.db.library import get_item, photo_of
@@ -94,22 +95,33 @@ def _month_start() -> datetime:
     return now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
 
 
-def spent_this_month(session: Session) -> int:
+# Room suggestions (roomfit/roomscan) share the ledger under their own caps.
+ROOM_PREFIX = "room:"
+
+
+def _kind(room: bool) -> ColumnElement[bool]:
+    is_room = AssetSpend.provider.startswith(ROOM_PREFIX)
+    return is_room if room else ~is_room
+
+
+def spent_this_month(session: Session, *, room: bool = False) -> int:
     return (
         session.scalar(
             select(func.coalesce(func.sum(AssetSpend.cost_cents), 0)).where(
-                AssetSpend.created_at >= _month_start()
+                AssetSpend.created_at >= _month_start(), _kind(room)
             )
         )
         or 0
     )
 
 
-def user_generations_this_month(session: Session, user_id: uuid.UUID) -> int:
+def user_generations_this_month(session: Session, user_id: uuid.UUID, *, room: bool = False) -> int:
     return (
         session.scalar(
             select(func.count()).where(
-                AssetSpend.user_id == user_id, AssetSpend.created_at >= _month_start()
+                AssetSpend.user_id == user_id,
+                AssetSpend.created_at >= _month_start(),
+                _kind(room),
             )
         )
         or 0

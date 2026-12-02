@@ -2,7 +2,8 @@
  * The single in-memory scene with undo history. The 2D plan and the 3D view both
  * render `present`; neither keeps positions of its own.
  */
-import type { Budget, DisplayUnit, Item, Obstacle, Opening, Point, Rules, Scene } from "./types";
+import { withStatus, type GeometryStatus } from "./calibrate";
+import type { Budget, DisplayUnit, Item, Obstacle, Opening, Point, Room, Rules, Scene } from "./types";
 
 export const HISTORY_LIMIT = 100;
 
@@ -30,6 +31,12 @@ export type Action =
   | { type: "setBudget"; budget: Budget | null }
   | { type: "setFeaturesConfirmed"; confirmed: boolean }
   | { type: "setSizeEstimated"; estimated: boolean }
+  /** How the room's shape was obtained; the estimate flag follows. */
+  | { type: "setGeometryStatus"; status: GeometryStatus }
+  /** Wall and floor colours and textures. Only the views read them. */
+  | { type: "setRoomLook"; look: Room["look"] }
+  /** A whole scene from a room edit that changes more than walls (scaling to a wall). */
+  | { type: "replaceRoom"; scene: Scene }
   /** New room measurements. Openings and furniture keep their positions. */
   | { type: "setRoom"; vertices: Point[]; ceiling_height_mm: number }
   /**
@@ -147,7 +154,20 @@ export function reducer(state: EditorState, action: Action): EditorState {
       });
     case "setSizeEstimated":
       return replace(state, {
-        room: { ...state.present.room, size_estimated: action.estimated },
+        room:
+          state.present.room.geometry_status == null
+            ? { ...state.present.room, size_estimated: action.estimated }
+            : withStatus(state.present.room, action.estimated ? "estimated" : "measured"),
+      });
+    case "setGeometryStatus":
+      return replace(state, { room: withStatus(state.present.room, action.status) });
+    case "setRoomLook":
+      return replace(state, { room: { ...state.present.room, look: action.look } });
+    case "replaceRoom":
+      return replace(state, {
+        room: action.scene.room,
+        items: action.scene.items,
+        obstacles: action.scene.obstacles,
       });
     case "setFeaturesConfirmed":
       return replace(state, {

@@ -23,7 +23,9 @@ from roomfit.api import (
     member_routes,
     photo_routes,
     proposal_routes,
+    roomscan_routes,
     share_routes,
+    surface_routes,
 )
 from roomfit.api.limits import BodyLimitMiddleware
 from roomfit.api.ratelimit import RateLimiter, RateLimitMiddleware
@@ -43,11 +45,15 @@ from roomfit.db import (
     proposals,
     repository,
     share_links,
+    surfaces,
 )
 from roomfit.db.session import make_engine, make_session_factory
 from roomfit.jobs.worker import all_handlers, build_store, work
 from roomfit.oidc import OIDCClient
+from roomfit.photos.surface import UnusablePatch
 from roomfit.proposals.operations import InvalidOperation
+from roomfit.roomscan import service as roomscan
+from roomfit.roomscan.providers import SuggestionFailed
 from roomfit.storage import StorageError
 
 logger = logging.getLogger("roomfit")
@@ -148,6 +154,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(share_routes.owner_router)
     app.include_router(share_routes.public_router)
     app.include_router(photo_routes.router)
+    app.include_router(surface_routes.router)
+    app.include_router(roomscan_routes.router)
     app.include_router(library_routes.router)
     app.include_router(asset_routes.router)
     app.include_router(account_routes.router)
@@ -316,6 +324,40 @@ def _add_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(photos.PhotoNotFound)
     async def no_photo(_: Request, __: photos.PhotoNotFound) -> JSONResponse:
         return _error(404, "photo_not_found", "That photo does not exist.")
+
+    @app.exception_handler(surfaces.SurfaceNotFound)
+    async def no_surface(_: Request, __: surfaces.SurfaceNotFound) -> JSONResponse:
+        return _error(404, "surface_not_found", "That surface does not exist.")
+
+    @app.exception_handler(surfaces.SurfaceLimitReached)
+    async def too_many_surfaces(_: Request, __: surfaces.SurfaceLimitReached) -> JSONResponse:
+        return _error(409, "surface_limit", "This room has as many surfaces as it can hold.")
+
+    @app.exception_handler(surfaces.PhotoNotReadyForSurface)
+    async def surface_photo_not_ready(
+        _: Request, __: surfaces.PhotoNotReadyForSurface
+    ) -> JSONResponse:
+        return _error(409, "photo_not_ready", "This photo is still being prepared.")
+
+    @app.exception_handler(roomscan_routes.SuggestionsOff)
+    async def suggestions_off(_: Request, error: roomscan_routes.SuggestionsOff) -> JSONResponse:
+        return _error(409, "suggestions_off", error.reason)
+
+    @app.exception_handler(roomscan.SuggestionLimit)
+    async def suggestion_limit(_: Request, error: roomscan.SuggestionLimit) -> JSONResponse:
+        return _error(429, "suggestion_limit", str(error))
+
+    @app.exception_handler(roomscan.NotEnoughPhotos)
+    async def suggestion_photos(_: Request, error: roomscan.NotEnoughPhotos) -> JSONResponse:
+        return _error(422, "suggestion_photos", str(error))
+
+    @app.exception_handler(SuggestionFailed)
+    async def suggestion_failed(_: Request, error: SuggestionFailed) -> JSONResponse:
+        return _error(502, "suggestion_failed", str(error))
+
+    @app.exception_handler(UnusablePatch)
+    async def bad_patch(_: Request, error: UnusablePatch) -> JSONResponse:
+        return _error(422, "unusable_patch", str(error))
 
     @app.exception_handler(photos.PhotoLimitReached)
     async def too_many_photos(_: Request, __: photos.PhotoLimitReached) -> JSONResponse:

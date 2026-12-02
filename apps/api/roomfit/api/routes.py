@@ -282,6 +282,8 @@ def _card(project: Project, scene: SceneDocument, role: Role = "owner") -> Proje
         unconfirmed_count=sum(
             item.dimension_source is DimensionSource.UNCONFIRMED for item in scene.items
         ),
+        geometry_status=scene.room.geometry_status
+        or ("estimated" if scene.room.size_estimated else "measured"),
     )
 
 

@@ -23,7 +23,7 @@
       }
     },
     {
-      "name": "api-test-models",
+      "name": "api-test-services",
       "runtimeExecutable": "apps/api/.venv/Scripts/python.exe",
       "runtimeArgs": [
         "-m",
@@ -41,7 +41,8 @@
       "autoPort": false,
       "env": {
         "ROOMFIT_JOBS_IN_PROCESS": "true",
-        "ROOMFIT_ASSET_PROVIDER": "fixture"
+        "ROOMFIT_ASSET_PROVIDER": "fixture",
+        "ROOMFIT_ROOM_VISION_PROVIDER": "fixture"
       }
     },
     {

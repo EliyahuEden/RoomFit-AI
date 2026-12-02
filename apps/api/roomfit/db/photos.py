@@ -80,6 +80,7 @@ def copy_into(
             height=source.height,
             notes=list(source.notes),
             colours=list(source.colours),
+            walls=list(source.walls),
         )
         session.add(photo)
         enqueue(session, COPY, {"source_id": str(source.id), "photo_id": str(photo.id)})
@@ -87,7 +88,7 @@ def copy_into(
 
 
 def list_photos(session: Session, owner_id: uuid.UUID, project_id: uuid.UUID) -> list[Photo]:
-    _check_access(session, owner_id, project_id, "view")
+    check_access(session, owner_id, project_id, "view")
     return list(
         session.scalars(
             select(Photo).where(Photo.project_id == project_id).order_by(Photo.created_at, Photo.id)
@@ -98,7 +99,7 @@ def list_photos(session: Session, owner_id: uuid.UUID, project_id: uuid.UUID) ->
 def get_photo(
     session: Session, owner_id: uuid.UUID, project_id: uuid.UUID, photo_id: uuid.UUID
 ) -> Photo:
-    _check_access(session, owner_id, project_id, "view")
+    check_access(session, owner_id, project_id, "view")
     photo = session.scalar(
         select(Photo).where(Photo.id == photo_id, Photo.project_id == project_id)
     )
@@ -107,19 +108,33 @@ def get_photo(
     return photo
 
 
+def set_walls(
+    session: Session,
+    owner_id: uuid.UUID,
+    project_id: uuid.UUID,
+    photo_id: uuid.UUID,
+    walls: list[int],
+) -> Photo:
+    """Records which walls the photo shows."""
+    lock_project(session, owner_id, project_id, "edit")
+    photo = get_photo(session, owner_id, project_id, photo_id)
+    photo.walls = sorted(set(walls))
+    session.commit()
+    session.refresh(photo)
+    return photo
+
+
 def delete_photo(
     session: Session, owner_id: uuid.UUID, project_id: uuid.UUID, photo_id: uuid.UUID
 ) -> None:
-    _check_access(session, owner_id, project_id, "edit")
+    check_access(session, owner_id, project_id, "edit")
     photo = get_photo(session, owner_id, project_id, photo_id)
     schedule_file_deletion(session, Photo.id == photo.id)
     session.delete(photo)
     session.commit()
 
 
-def _check_access(
-    session: Session, user_id: uuid.UUID, project_id: uuid.UUID, need: Access
-) -> None:
+def check_access(session: Session, user_id: uuid.UUID, project_id: uuid.UUID, need: Access) -> None:
     found = session.scalar(
         select(Project.id).where(Project.id == project_id, allowed(user_id, need))
     )

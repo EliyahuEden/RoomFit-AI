@@ -153,6 +153,38 @@ class Window(_Model):
 Opening = Annotated[Door | Window, Field(discriminator="kind")]
 
 
+# How the room's shape was obtained. Only the user can mark a room measured.
+GeometryStatus = Literal["estimated", "calibrated", "measured"]
+TileLength = Annotated[int, _int(50, 10_000)]
+
+
+class SurfaceLook(_Model):
+    """How walls or the floor look. The engine never reads it.
+
+    A texture is a straightened patch of one of the room's photos, repeated at
+    its real size. Viewers who can't load it see `color`, its average colour.
+    """
+
+    color: HexColour | None = None
+    texture_id: uuid.UUID | None = None
+    tile_width_mm: TileLength | None = None
+    tile_height_mm: TileLength | None = None
+
+    @model_validator(mode="after")
+    def _texture_has_size(self) -> Self:
+        sized = self.tile_width_mm is not None and self.tile_height_mm is not None
+        if self.texture_id is not None and not sized:
+            raise ValueError("A surface texture needs its real width and height.")
+        if self.texture_id is None and (self.tile_width_mm or self.tile_height_mm):
+            raise ValueError("A tile size belongs to a surface texture.")
+        return self
+
+
+class RoomLook(_Model):
+    walls: SurfaceLook | None = None
+    floor: SurfaceLook | None = None
+
+
 class Room(_Model):
     vertices: list[Point] = Field(min_length=3, max_length=MAX_ROOM_CORNERS)
     ceiling_height_mm: CeilingHeight
@@ -163,9 +195,17 @@ class Room(_Model):
     # True while the walls and ceiling are guesses (a room started from photos).
     # The engine checks the layout but never calls it a fit until it is measured.
     size_estimated: bool = False
+    # Finer than size_estimated: estimated, calibrated from one measured wall, or
+    # measured. Optional, so older rooms keep working; when given, both agree.
+    geometry_status: GeometryStatus | None = None
+    look: RoomLook | None = None
 
     @model_validator(mode="after")
     def _check_shape_and_openings(self) -> Self:
+        if self.geometry_status is not None and self.size_estimated != (
+            self.geometry_status != "measured"
+        ):
+            raise ValueError("A measured room is not estimated, and an unmeasured one is.")
         outline = [(v.x_mm, v.y_mm) for v in self.vertices]
         problem = room_shape_problem(outline) or openings_problem(
             outline, self.ceiling_height_mm, self.openings

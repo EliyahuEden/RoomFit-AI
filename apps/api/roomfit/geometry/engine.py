@@ -94,8 +94,13 @@ def validate_scene(scene: SceneDocument) -> ValidationReport:
             ValidationIssue(
                 code=IssueCode.ROOM_SIZE_ESTIMATED,
                 severity=Severity.WARNING,
-                message="The room's size is estimated. Measure the walls and ceiling, then "
-                "confirm them.",
+                message=(
+                    "The room was scaled from one measured wall; the others follow your "
+                    "tracing. Measure every wall and the ceiling, then confirm them."
+                    if scene.room.geometry_status == "calibrated"
+                    else "The room's size is estimated. Measure the walls and ceiling, then "
+                    "confirm them."
+                ),
             )
         )
 

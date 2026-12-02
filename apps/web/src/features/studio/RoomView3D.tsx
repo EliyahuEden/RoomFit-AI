@@ -57,6 +57,7 @@ import {
   WINDOW_COLOR,
 } from "./colors";
 import { GlbLook } from "./GlbLook";
+import { loadSurface, tiled } from "@/lib/three/surface";
 
 type Props = {
   scene: Scene;
@@ -67,6 +68,12 @@ type Props = {
   dispatch?: Dispatch<Action>;
   /** The floor finish: oak boards, or the landing page's straw mats. */
   floor?: FloorFinish;
+  /**
+   * Where a surface texture made from the room's photos can be loaded. Left
+   * out where the viewer can't load them (shared links): the room's chosen
+   * colours are drawn instead.
+   */
+  surfaceUrl?: (textureId: string) => string;
 };
 
 export type FloorFinish = "oak" | "mats";
@@ -89,7 +96,7 @@ type WalkInput = {
   nudge: { forward: number; turn: number };
 };
 
-export default function RoomView3D({ scene, selectedId, conflictIds, onSelect, dispatch, floor = "oak" }: Props) {
+export default function RoomView3D({ scene, selectedId, conflictIds, onSelect, dispatch, floor = "oak", surfaceUrl }: Props) {
   // Changing the key remounts the camera and controls at the chosen pose.
   const [camera, setCamera] = useState<{ preset: CameraPreset; n: number }>({
     preset: "overview",
@@ -170,7 +177,7 @@ export default function RoomView3D({ scene, selectedId, conflictIds, onSelect, d
             box={box}
           />
           )}
-          <RoomShell room={scene.room} floor={floor} />
+          <RoomShell room={scene.room} floor={floor} surfaceUrl={surfaceUrl} />
           <WallOpenings room={scene.room} conflictIds={conflictIds} />
           {scene.obstacles.map((obstacle) => (
             <FixedObstacle key={obstacle.id} obstacle={obstacle}
@@ -519,7 +526,11 @@ const SKIRTING_M = 0.07;
  * Floor, walls and skirting. Walls face inward only, so the near ones vanish
  * and you can see in; the skirting is a single inward face for the same reason.
  */
-function RoomShell({ room, floor: finish }: { room: Room; floor: FloorFinish }) {
+function RoomShell({ room, floor: finish, surfaceUrl }: {
+  room: Room;
+  floor: FloorFinish;
+  surfaceUrl?: (textureId: string) => string;
+}) {
   const floor = useMemo(() => {
     const shape = new Shape();
     room.vertices.forEach((p, i) =>
@@ -528,31 +539,40 @@ function RoomShell({ room, floor: finish }: { room: Room; floor: FloorFinish }) 
     return shape;
   }, [room.vertices]);
   const box = roomBounds(room);
+  const look = room.look;
+  const floorTexture = useSurface(look?.floor ?? null, surfaceUrl, box);
+  const wallTexture = useSurface(look?.walls ?? null, surfaceUrl, null);
+  // A plain chosen colour replaces the built-in boards; a texture replaces both.
+  const plainFloor = Boolean(look?.floor?.color) || Boolean(floorTexture);
   // Made for this view and released with it.
   const textures = useMemo(() => {
     const mats = finish === "mats";
-    const map = mats ? strawMats() : oakFloor();
-    const bump = mats ? strawMatsBump() : null;
+    const map = plainFloor ? null : mats ? strawMats() : oakFloor();
+    const bump = plainFloor ? null : mats ? strawMatsBump() : null;
     // Shape UVs are plan metres: start the mat lattice at the room's corner.
     for (const texture of [map, bump]) {
       texture?.offset.set(-box.minX * MM * texture.repeat.x, -box.minY * MM * texture.repeat.y);
     }
     return { map, bump, plaster: plasterBump() };
-  }, [finish, box.minX, box.minY]);
+  }, [finish, plainFloor, box.minX, box.minY]);
   useEffect(() => () => Object.values(textures).forEach((texture) => texture?.dispose()), [textures]);
   const { map, bump, plaster } = textures;
   const height = room.ceiling_height_mm * MM;
+  const floorMap = floorTexture ?? map;
+  const floorColor = floorTexture ? "#ffffff" : look?.floor?.color ?? (map ? "#ffffff" : "#d9cdb6");
 
   return (
     <group>
       {/* Rotating +90° about X maps the shape's (x, y) onto the world's (x, z). */}
       <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, -0.001, 0]} receiveShadow>
         <shapeGeometry args={[floor]} />
-        <meshStandardMaterial color={map ? "#ffffff" : "#d9cdb6"} map={map} bumpMap={bump}
-          bumpScale={0.6} roughness={finish === "mats" ? 0.88 : 0.55} side={DoubleSide} />
+        <meshStandardMaterial key={floorMap?.uuid ?? "plain"} color={floorColor} map={floorMap}
+          bumpMap={bump} bumpScale={0.6} roughness={finish === "mats" ? 0.88 : floorTexture ? 0.7 : 0.55}
+          side={DoubleSide} />
       </mesh>
       {walls(room).map((wall, index) => (
         <Wall key={index} lengthM={wall.lengthMm * MM} heightM={height} plaster={plaster}
+          color={wallTexture ? "#ffffff" : look?.walls?.color ?? "#f3eee5"} map={wallTexture}
           position={[((wall.a.x_mm + wall.b.x_mm) / 2) * MM, height / 2, ((wall.a.y_mm + wall.b.y_mm) / 2) * MM]}
           yaw={Math.atan2(wall.inward[0], wall.inward[1])} />
       ))}
@@ -561,10 +581,59 @@ function RoomShell({ room, floor: finish }: { room: Room; floor: FloorFinish }) 
   );
 }
 
-function Wall({ lengthM, heightM, plaster, position, yaw }: {
+type SurfaceLook = NonNullable<NonNullable<Room["look"]>["floor"]>;
+
+/**
+ * The photo texture of a floor or walls, once loaded; null until then, when
+ * there is none, or when it can't be loaded (the chosen colour shows instead).
+ */
+function useSurface(
+  surface: SurfaceLook | null,
+  surfaceUrl: ((textureId: string) => string) | undefined,
+  box: { minX: number; minY: number } | null,
+): Texture | null {
+  const invalidate = useThree((state) => state.invalidate);
+  const id = surface?.texture_id ?? null;
+  const w = surface?.tile_width_mm ?? 0;
+  const h = surface?.tile_height_mm ?? 0;
+  const url = id && surfaceUrl ? surfaceUrl(id) : null;
+  const [loaded, setLoaded] = useState<{ url: string; texture: Texture } | null>(null);
+  useEffect(() => {
+    if (!url) return;
+    let active = true;
+    loadSurface(url).then(
+      (texture) => {
+        if (active) setLoaded((now) => (now?.url === url && now.texture === texture ? now : { url, texture }));
+      },
+      () => {
+        if (active) setLoaded(null);
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [url]);
+  const minX = box?.minX ?? 0;
+  const minY = box?.minY ?? 0;
+  const texture = useMemo(() => {
+    if (!url || !loaded || loaded.url !== url || w <= 0 || h <= 0) return null;
+    const made = tiled(loaded.texture, w, h);
+    made.offset.set(-minX * MM * made.repeat.x, -minY * MM * made.repeat.y);
+    return made;
+  }, [url, loaded, w, h, minX, minY]);
+  useEffect(() => {
+    invalidate();
+    return () => texture?.dispose();
+  }, [texture, invalidate]);
+  return texture;
+}
+
+function Wall({ lengthM, heightM, plaster, color, map, position, yaw }: {
   lengthM: number;
   heightM: number;
   plaster: Texture | null;
+  color: string;
+  map: Texture | null;
   position: [number, number, number];
   yaw: number;
 }) {
@@ -572,7 +641,8 @@ function Wall({ lengthM, heightM, plaster, position, yaw }: {
   useEffect(() => () => geometry.dispose(), [geometry]);
   return (
     <mesh geometry={geometry} position={position} rotation={[0, yaw, 0]} raycast={() => null} receiveShadow>
-      <meshStandardMaterial color="#f3eee5" roughness={0.92} bumpMap={plaster} bumpScale={0.35} />
+      <meshStandardMaterial key={map?.uuid ?? "plain"} color={color} map={map} roughness={0.92}
+        bumpMap={map ? null : plaster} bumpScale={0.35} />
     </mesh>
   );
 }

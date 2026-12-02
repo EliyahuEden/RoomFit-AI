@@ -9,10 +9,10 @@ import logging
 import uuid
 from collections.abc import Callable
 from datetime import datetime
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Request, Response
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
@@ -75,9 +75,11 @@ class PhotoSummary(BaseModel):
     status: Literal["processing", "ready", "failed"]
     width: int | None
     height: int | None
-    # low_resolution, too_dark or too_bright: hints for a better reference photo.
+    # low_resolution, too_dark, too_bright or blurry: hints for a better reference photo.
     notes: list[str]
     colours: list[PhotoColour]
+    # Which walls of the room the photo shows (wall indexes), for coverage.
+    walls: list[int]
     # Why processing failed, in words for the user.
     failure: str | None
     created_at: datetime
@@ -184,6 +186,21 @@ def photo_image(
 ) -> Response:
     photo = photos.get_photo(db, user_id, project_id, photo_id)
     return image_response(store_of(request), photo, size)
+
+
+class PhotoWalls(BaseModel):
+    walls: list[Annotated[int, Field(ge=0, le=63)]] = Field(max_length=64)
+
+
+@router.put("/{photo_id}/walls", operation_id="setPhotoWalls", responses=UNAUTHORIZED | NOT_FOUND)
+def set_photo_walls(
+    project_id: uuid.UUID,
+    photo_id: uuid.UUID,
+    body: PhotoWalls,
+    user_id: uuid.UUID = Depends(current_user_id),
+    db: Session = Depends(get_session),
+) -> PhotoSummary:
+    return summary(photos.set_walls(db, user_id, project_id, photo_id, body.walls))
 
 
 @router.delete(

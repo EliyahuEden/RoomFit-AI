@@ -10,7 +10,7 @@ import io
 import warnings
 from dataclasses import dataclass
 
-from PIL import Image, ImageOps, ImageStat
+from PIL import Image, ImageFilter, ImageOps, ImageStat
 
 # The formats a phone or browser produces. Anything else is refused even if it decodes.
 ACCEPTED_FORMATS = {"JPEG", "PNG", "WEBP"}
@@ -22,6 +22,15 @@ LOW_RESOLUTION_SHORT_SIDE = 1000
 TOO_DARK = 45
 TOO_BRIGHT = 235
 COLOUR_COUNT = 5
+# Blur: how strong the crispest edges are (the Laplacian at its top 0.1% of
+# pixels), at a fixed size. A sharp photo has some crisp edge somewhere, even
+# a plain room; a blurred one has none. Only a picture with real contrast can
+# be called blurry, since a blank wall has no edges without being out of focus.
+BLUR_SIDE = 800
+EDGE_SHARE = 0.001
+BLURRY_BELOW = 20
+CONTRAST_ABOVE = 20.0
+_LAPLACIAN = ImageFilter.Kernel((3, 3), [0, 1, 0, 1, -4, 1, 0, 1, 0], scale=1, offset=128)
 
 
 class UnusablePhoto(Exception):
@@ -99,7 +108,30 @@ def _notes(image: Image.Image, original: tuple[int, int]) -> list[str]:
         notes.append("too_dark")
     elif brightness > TOO_BRIGHT:
         notes.append("too_bright")
+    if is_blurry(image):
+        notes.append("blurry")
     return notes
+
+
+def is_blurry(image: Image.Image) -> bool:
+    grey = image.convert("L")
+    grey.thumbnail((BLUR_SIDE, BLUR_SIDE), Image.Resampling.BILINEAR)
+    if grey.width < 8 or grey.height < 8:
+        return False
+    if ImageStat.Stat(grey).stddev[0] <= CONTRAST_ABOVE:
+        return False
+    edges = grey.filter(_LAPLACIAN).crop((2, 2, grey.width - 2, grey.height - 2))
+    histogram = edges.histogram()
+    by_strength = [0] * 129
+    for value, count in enumerate(histogram):
+        by_strength[min(128, abs(value - 128))] += count
+    needed = sum(histogram) * EDGE_SHARE
+    seen = 0
+    for strength in range(128, -1, -1):
+        seen += by_strength[strength]
+        if seen >= needed:
+            return strength < BLURRY_BELOW
+    return False
 
 
 def _colours(image: Image.Image) -> list[dict[str, object]]:

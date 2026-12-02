@@ -827,6 +827,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{project_id}/photos/{photo_id}/walls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Photo Walls */
+        put: operations["setPhotoWalls"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{project_id}/proposals": {
         parameters: {
             query?: never;
@@ -964,6 +981,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{project_id}/room-suggestion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Suggest Room */
+        post: operations["suggestRoom"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{project_id}/scene": {
         parameters: {
             query?: never;
@@ -1016,6 +1050,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{project_id}/surfaces": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Surfaces */
+        get: operations["listSurfaces"];
+        put?: never;
+        /** Create Surface */
+        post: operations["createSurface"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/surfaces/{surface_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Surface */
+        delete: operations["deleteSurface"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/surfaces/{surface_id}/image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Surface Image */
+        get: operations["getSurfaceImage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{project_id}/unarchive": {
         parameters: {
             query?: never;
@@ -1027,6 +1113,23 @@ export interface paths {
         put?: never;
         /** Unarchive Project */
         post: operations["unarchiveProject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/room-suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Availability */
+        get: operations["roomSuggestionAvailability"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1871,6 +1974,13 @@ export interface components {
             /** Open Floor Width Mm */
             open_floor_width_mm: number;
         };
+        /** LeftOutOpening */
+        LeftOutOpening: {
+            /** Name */
+            name: string;
+            /** Reason */
+            reason: string;
+        };
         /** LibraryItemFields */
         LibraryItemFields: {
             /** Accent Color */
@@ -2051,6 +2161,23 @@ export interface components {
             /** Y Mm */
             y_mm: number;
         };
+        /** NewSurface */
+        NewSurface: {
+            /** Corners */
+            corners: [
+                number,
+                number
+            ][];
+            /**
+             * Photo Id
+             * Format: uuid
+             */
+            photo_id: string;
+            /** Tile Height Mm */
+            tile_height_mm: number;
+            /** Tile Width Mm */
+            tile_width_mm: number;
+        };
         /**
          * Obstacle
          * @description Something fixed that cannot be moved: radiator, column, built-in unit.
@@ -2126,8 +2253,15 @@ export interface components {
              * @enum {string}
              */
             status: "processing" | "ready" | "failed";
+            /** Walls */
+            walls: number[];
             /** Width */
             width: number | null;
+        };
+        /** PhotoWalls */
+        PhotoWalls: {
+            /** Walls */
+            walls: number[];
         };
         /** Point */
         Point: {
@@ -2160,6 +2294,11 @@ export interface components {
         ProjectCard: {
             /** Archived */
             archived: boolean;
+            /**
+             * Geometry Status
+             * @enum {string}
+             */
+            geometry_status: "estimated" | "calibrated" | "measured";
             /** Home */
             home: string | null;
             /**
@@ -2389,6 +2528,9 @@ export interface components {
             ceiling_height_mm: number;
             /** Features Confirmed */
             features_confirmed: boolean;
+            /** Geometry Status */
+            geometry_status?: ("estimated" | "calibrated" | "measured") | null;
+            look?: components["schemas"]["RoomLook-Input"] | null;
             /** Openings */
             openings: (components["schemas"]["Door"] | components["schemas"]["Window"])[];
             /**
@@ -2405,6 +2547,9 @@ export interface components {
             ceiling_height_mm: number;
             /** Features Confirmed */
             features_confirmed: boolean;
+            /** Geometry Status */
+            geometry_status: ("estimated" | "calibrated" | "measured") | null;
+            look: components["schemas"]["RoomLook-Output"] | null;
             /** Openings */
             openings: (components["schemas"]["Door"] | components["schemas"]["Window"])[];
             /**
@@ -2414,6 +2559,28 @@ export interface components {
             size_estimated: boolean;
             /** Vertices */
             vertices: components["schemas"]["Point"][];
+        };
+        /** RoomLook */
+        "RoomLook-Input": {
+            floor?: components["schemas"]["SurfaceLook-Input"] | null;
+            walls?: components["schemas"]["SurfaceLook-Input"] | null;
+        };
+        /** RoomLook */
+        "RoomLook-Output": {
+            floor: components["schemas"]["SurfaceLook-Output"] | null;
+            walls: components["schemas"]["SurfaceLook-Output"] | null;
+        };
+        /** RoomSuggestion */
+        RoomSuggestion: {
+            /** Cost Cents */
+            cost_cents: number;
+            /** Left Out */
+            left_out: components["schemas"]["LeftOutOpening"][];
+            /** Notes */
+            notes: string[];
+            room: components["schemas"]["Room-Output"];
+            /** Test Service */
+            test_service: boolean;
         };
         /** RuleScore */
         RuleScore: {
@@ -2632,6 +2799,88 @@ export interface components {
          * @enum {string}
          */
         Style: "minimal" | "warm" | "classic";
+        /** SuggestionAvailability */
+        SuggestionAvailability: {
+            /** Allowed Per Month */
+            allowed_per_month: number;
+            /** Available */
+            available: boolean;
+            /** Max Photos */
+            max_photos: number;
+            /** Reason */
+            reason: string | null;
+            /** Test Service */
+            test_service: boolean;
+            /** Used This Month */
+            used_this_month: number;
+        };
+        /** SuggestionRequest */
+        SuggestionRequest: {
+            /** Photo Ids */
+            photo_ids: string[];
+        };
+        /**
+         * SurfaceLook
+         * @description How walls or the floor look. The engine never reads it.
+         *
+         *     A texture is a straightened patch of one of the room's photos, repeated at
+         *     its real size. Viewers who can't load it see `color`, its average colour.
+         */
+        "SurfaceLook-Input": {
+            /** Color */
+            color?: string | null;
+            /** Texture Id */
+            texture_id?: string | null;
+            /** Tile Height Mm */
+            tile_height_mm?: number | null;
+            /** Tile Width Mm */
+            tile_width_mm?: number | null;
+        };
+        /**
+         * SurfaceLook
+         * @description How walls or the floor look. The engine never reads it.
+         *
+         *     A texture is a straightened patch of one of the room's photos, repeated at
+         *     its real size. Viewers who can't load it see `color`, its average colour.
+         */
+        "SurfaceLook-Output": {
+            /** Color */
+            color: string | null;
+            /** Texture Id */
+            texture_id: string | null;
+            /** Tile Height Mm */
+            tile_height_mm: number | null;
+            /** Tile Width Mm */
+            tile_width_mm: number | null;
+        };
+        /** SurfaceOut */
+        SurfaceOut: {
+            /** Color */
+            color: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Height */
+            height: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Photo Id
+             * Format: uuid
+             */
+            photo_id: string;
+            /** Tile Height Mm */
+            tile_height_mm: number;
+            /** Tile Width Mm */
+            tile_width_mm: number;
+            /** Width */
+            width: number;
+        };
         /**
          * SwingDirection
          * @enum {string}
@@ -6013,6 +6262,60 @@ export interface operations {
             };
         };
     };
+    setPhotoWalls: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                photo_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhotoWalls"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhotoSummary"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     listProposals: {
         parameters: {
             query?: never;
@@ -6539,6 +6842,86 @@ export interface operations {
             };
         };
     };
+    suggestRoom: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SuggestionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomSuggestion"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     saveScene: {
         parameters: {
             query?: never;
@@ -6760,6 +7143,278 @@ export interface operations {
             };
         };
     };
+    listSurfaces: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SurfaceOut"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    createSurface: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewSurface"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SurfaceOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request Entity Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unsupported Media Type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    deleteSurface: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                surface_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getSurfaceImage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                surface_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": unknown;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request Entity Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unsupported Media Type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     unarchiveProject: {
         parameters: {
             query?: never;
@@ -6805,6 +7460,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    roomSuggestionAvailability: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuggestionAvailability"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };

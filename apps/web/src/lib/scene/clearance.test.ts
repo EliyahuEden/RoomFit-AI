@@ -4,7 +4,7 @@ import { band, clearanceGrid, floorSolids } from "./clearance";
 import { rectangle } from "./room";
 import type { Scene } from "./types";
 
-const room = { vertices: rectangle(4000, 3000), ceiling_height_mm: 2600, openings: [], features_confirmed: false, size_estimated: false };
+const room = { vertices: rectangle(4000, 3000), ceiling_height_mm: 2600, openings: [], features_confirmed: false, size_estimated: false, geometry_status: null, look: null };
 const piece = (id: string, x: number, y: number, extra = {}) => ({
   id, name: id, kind: "desk" as const, width_mm: 1000, depth_mm: 1000, height_mm: 750,
   elevation_mm: 0, x_mm: x, y_mm: y, rotation_deg: 0, dimension_source: "user_confirmed" as const,

@@ -11,7 +11,7 @@ const door: Door = {
 };
 const room = (openings: Room["openings"] = []): Room => ({
   vertices: rectangle(4000, 3000), ceiling_height_mm: 2600, openings,
-  features_confirmed: false, size_estimated: false,
+  features_confirmed: false, size_estimated: false, geometry_status: null, look: null,
 });
 const piece = (patch: Partial<Item>): Item => ({
   id: "p", name: "Wardrobe", kind: "wardrobe", x_mm: 2000, y_mm: 1500, width_mm: 1000, depth_mm: 600,

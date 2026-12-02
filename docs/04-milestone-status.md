@@ -1,5 +1,86 @@
 # Milestone status
 
+## Transformation M6: rooms from photos (2026-12-03)
+
+**Result: photos now help build the room for free. They are checked for
+blur and for which walls they cover, shown beside the room builder, and used
+for wall and floor colours and for straightened floor and wall textures in 3D.
+Every room says how its size was obtained: estimated, scaled from one wall, or
+measured. A paid AI suggestion of the whole room is built but switched off.
+Nothing has been bought or called.** Method comparison and design:
+[docs/10-photo-to-room.md](10-photo-to-room.md).
+
+### Built
+
+| Area | What works |
+| --- | --- |
+| Room status | `room.geometry_status` (optional, within schema 3): `estimated`, `calibrated` or `measured`. It must agree with `size_estimated`, so older rooms keep working. The engine warns on every check until the room is measured; a calibrated room gets its own warning. Shown on the room panel, as a badge in the studio toolbar and on the projects list |
+| Scale from one wall | Measure any one wall with a tape and the whole room scales with it: corners, doors and windows, and where furniture and obstacles stand (their sizes stay). Refused beyond four times larger or smaller. One undo step. Only the user can mark a room measured |
+| Photo checks | Blur is measured from edge strength, and plain, featureless photos are not flagged. Each photo can be tagged with the walls it shows; the panel names walls that no photo covers yet |
+| Tracing | The room builder shows the room's photos beside it while you edit walls |
+| Colours | Walls and floor take a colour from the photo palette, from a point picked in a photo (9 × 9 average), or from a colour picker |
+| Textures | Mark a patch of floor or wall in a photo with four corners and give its real size. The server straightens it (perspective transform), blends the edges so it repeats without a seam, and stores it privately (migration 0016, `room_surfaces`, at most 12 per room). 3D tiles it at its real size; the average colour is kept as a fallback. Pillow only, all local |
+| Suggest the room (Stage B) | `POST /api/v1/projects/{id}/room-suggestion` sends up to six photos to a vision model and returns a draft: an estimated room, doors, windows and colours. The draft opens in the room builder and changes nothing until Done. Doors or windows that don't fit are listed, not dropped. Providers: `disabled` (default), `fixture` (a labelled fixed room, refused on a public site) and `anthropic` (tested against recorded responses only). Costs: a worst case (about 14 cents for six photos) is reserved before the call and settled to the real cost; its own monthly cap and per-user limit, apart from 3D models |
+| Accuracy tool | `roomfit/geometry/compare.py` and `scripts/compare_rooms.py` score an estimated room against a measured one: area error, outline overlap (IoU), wall lengths, ceiling, door and window positions, and wall and floor colour difference (ΔE) |
+
+### Verified
+
+- Backend: 1048 tests passed. New tests cover the room status rules and messages,
+  textures, the routes and who may use them, the suggestion providers against
+  recorded responses, spend reservation and settling, and the comparison tool.
+  ruff, ruff format and mypy are clean.
+- `tests/api/conftest.py`'s canonical scene now includes
+  `"geometry_status": None, "look": None`. Tests that compare whole scenes are
+  just as strict as before.
+- **The route safeguard list in `tests/api/test_auth.py` was extended** with
+  the five new routes: photo walls, room suggestion, surfaces, one surface,
+  and a surface's image. Each new route is checked for sign-in, Origin and
+  access by another account. Nothing was removed from the list.
+- Web: 424 unit tests passed (new: scaling and status, texture tiling).
+  tsc and eslint are clean.
+- End-to-end, production build in Edge: 78 passed, 2 skipped (the two
+  RF_PERF measurements). New in `photoroom.spec.ts`:
+  - scale from one wall, then confirm as measured
+  - wall colour and floor texture from a photo, saved and reloaded
+  - the test suggestion opened in the builder, accepted and undone
+  - `photos.spec.ts` and `workspace.spec.ts` now read the status card's
+    `data-status`, with the same strictness as before.
+- Browser, on a test room with the test services, nothing saved:
+  - scaled the room from one wall to 400 cm; the toolbar badge changed to
+    "Scaled from one wall" and the fit check gave the calibrated message
+  - made a floor texture from a photo patch and saw it tiled in 3D
+  - asked for a test suggestion and opened it in the builder with the photo
+    beside it, then cancelled
+
+### Defects found and fixed
+
+- **Flat photos were called blurry.** The first measure (variance of the
+  edges) flagged plain walls. It now looks at the strongest edges and skips
+  photos with almost no contrast.
+- **The end-to-end suite outgrew the rate limit.** The whole suite comes from
+  one address, and with the new tests it went over the per-address limit
+  meant for one visitor: two tests failed with "Too many requests". **The e2e
+  API now runs with `ROOMFIT_RATE_LIMITS=false`** (`playwright.config.ts`).
+  The limits are still tested in `tests/api/test_rate_limits.py`, and
+  `config.py` still refuses to serve the public with them off. Nothing changed
+  for real visitors.
+- **New photos didn't reach the colour tools** until the page was reloaded.
+  The photo list is now shared by the photos and colours panels.
+
+### Limits
+
+- **No accuracy is claimed.** Measuring it needs one or two real rooms,
+  photographed and then measured with a tape. The comparison tool is ready.
+- **No real suggestion has been run.** It needs the owner's approval, an
+  Anthropic key (ideally with its own spend limit), and the caps set.
+- Photos never set sizes on their own. Scaling uses a length the user
+  measured, and the other walls follow the tracing.
+- A texture is a straightened patch. Lighting changes and anything standing on
+  the marked area end up in it.
+- Share links and duplicated rooms show a surface's average colour, not its
+  texture.
+- LiDAR scans and panoramas aren't supported.
+
 ## Transformation M5: 3D furniture models (2026-12-02)
 
 **Result: a saved piece can have its own 3D model: a GLB you upload, or one

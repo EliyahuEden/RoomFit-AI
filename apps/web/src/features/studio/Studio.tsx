@@ -35,6 +35,7 @@ import {
   isSignedOut,
   messageOf,
   signInUrl,
+  surfaceUrl,
   type LayoutOption,
   type LayoutResponse,
   type ProposalDetail,
@@ -44,7 +45,7 @@ import {
 import { findSpot } from "@/lib/scene/placement";
 import { quickFit } from "@/lib/scene/quickfit";
 import { initialState, isDirty, reducer } from "@/lib/scene/store";
-import { LIMITS, type Issue, type Item, type ProjectDetail } from "@/lib/scene/types";
+import { LIMITS, type Issue, type Item, type ProjectDetail, type Scene } from "@/lib/scene/types";
 
 import type { OpeningTemplate } from "@/lib/scene/manipulate";
 
@@ -58,7 +59,9 @@ import { Library, type NewItem } from "./Library";
 import { PlanView } from "./PlanView";
 import { ClearanceLegend, DEFAULT_WALKWAY_MM } from "./ClearanceLayer";
 import { RoomPanel } from "./RoomPanel";
+import { PhotoReference } from "../photos/PhotoReference";
 import { RoomBuilder } from "../roombuilder/RoomBuilder";
+import { RoomStatusBadge } from "./RoomStatus";
 import type { RoomEditResult } from "@/lib/scene/roomEdit";
 import { ShoppingPanel } from "./ShoppingPanel";
 import { headline } from "./status";
@@ -155,6 +158,8 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
   // "Edit walls": the room builder replaces the plan; 3D previews its draft.
   const [wallEditing, setWallEditing] = useState(false);
   const [wallDraft, setWallDraft] = useState<RoomEditResult | null>(null);
+  /** A room suggested from the photos, opened in the builder for checking. */
+  const [suggested, setSuggested] = useState<{ scene: Scene; notes: string[] } | null>(null);
   const [chosenView, setView] = useState<ViewMode | null>(null);
   const wide = useIsWide();
   const view = chosenView ?? (wide ? "split" : "plan");
@@ -482,13 +487,16 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
   const closeWalls = () => {
     setWallEditing(false);
     setWallDraft(null);
+    setSuggested(null);
   };
   const plan = wallEditing ? (
     <div className="absolute inset-0">
-      <RoomBuilder scene={editorScene} unit={editorScene.display_unit} onDraft={setWallDraft}
+      <RoomBuilder key={suggested ? "suggested" : "own"} scene={suggested?.scene ?? editorScene}
+        unit={editorScene.display_unit} onDraft={setWallDraft}
         onCancel={closeWalls}
         onDone={(edited) => {
-          dispatch({ type: "editWalls", room: edited.room, items: edited.items, obstacles: edited.obstacles });
+          if (suggested) dispatch({ type: "replaceRoom", scene: edited });
+          else dispatch({ type: "editWalls", room: edited.room, items: edited.items, obstacles: edited.obstacles });
           closeWalls();
         }} />
     </div>
@@ -516,7 +524,8 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
     <div className="absolute inset-0">
       <RoomView3D scene={wallEditing && wallDraft ? wallDraft.scene : scene} selectedId={selectedId}
         conflictIds={liveConflictIds} onSelect={selectItem}
-        dispatch={previewing || wallEditing ? undefined : dispatch} />
+        dispatch={previewing || wallEditing ? undefined : dispatch}
+        surfaceUrl={(id) => surfaceUrl(project.id, id)} />
     </div>
   );
 
@@ -648,10 +657,28 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
             <p className="text-sm text-muted">Close the preview to edit furniture or the room.</p>
           )}
           {wallEditing && !previewing && (
-            <p className="text-sm text-muted">
-              Editing walls. Doors and windows move with their walls. Press Done to keep the new
-              shape as one change you can undo, or Cancel.
-            </p>
+            <div className="space-y-4">
+              {suggested ? (
+                <div className="space-y-1.5 rounded-sm bg-caution-wash p-3 text-sm" data-testid="suggested-room">
+                  <p className="font-semibold text-caution">A suggested room, estimated from your photos</p>
+                  <p className="text-xs text-ink">
+                    Check every wall, door and window against the room. Nothing changes until you
+                    press Done; then it stays marked estimated until you measure it.
+                  </p>
+                  {suggested.notes.length > 0 && (
+                    <ul className="list-disc ps-4 text-xs text-muted">
+                      {suggested.notes.map((note) => <li key={note}>{note}</li>)}
+                    </ul>
+                  )}
+                </div>
+              ) : (
+                <p className="text-sm text-muted">
+                  Editing walls. Doors and windows move with their walls. Press Done to keep the new
+                  shape as one change you can undo, or Cancel.
+                </p>
+              )}
+              <PhotoReference projectId={project.id} />
+            </div>
           )}
           {/* Hidden, not removed, so half-filled forms survive a preview. */}
           <div hidden={previewing || wallEditing}>
@@ -679,8 +706,16 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
                 onEditWalls={() => {
                   setSelectedId(null);
                   setPlacing(null);
+                  setSuggested(null);
                   setWallEditing(true);
                   // The builder needs the plan on screen.
+                  if (view === "3d") setView("split");
+                }}
+                onSuggestedRoom={(room, notes) => {
+                  setSelectedId(null);
+                  setPlacing(null);
+                  setSuggested({ scene: { ...editorScene, room }, notes });
+                  setWallEditing(true);
                   if (view === "3d") setView("split");
                 }} />
             </div>
@@ -697,6 +732,7 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
                 </button>
               ))}
             </div>
+            <RoomStatusBadge scene={editorScene} onOpen={() => setLeftTab("room")} />
             <div className="inline-flex rounded-xs bg-wash p-0.5" role="group" aria-label="Units">
               {(["cm", "m", "mm"] as const).map((unit) => (
                 <button key={unit} type="button" className="segment"

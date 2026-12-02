@@ -21,7 +21,7 @@ const item = (patch: Partial<Item> = {}): Item => ({
 });
 const scene = (items: Item[] = [], vertices = ANGLED): Scene => ({
   schema_version: 3, display_unit: "cm",
-  room: { vertices, ceiling_height_mm: 2600, openings: [], features_confirmed: false, size_estimated: false },
+  room: { vertices, ceiling_height_mm: 2600, openings: [], features_confirmed: false, size_estimated: false, geometry_status: null, look: null },
   items, obstacles: [], rules: { ...DEFAULT_RULES }, budget: null,
 });
 

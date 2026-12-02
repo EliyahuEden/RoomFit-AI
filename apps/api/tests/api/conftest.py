@@ -100,6 +100,8 @@ def scene(*items: dict, unit: str = "cm") -> dict:
             "openings": [],
             "features_confirmed": False,
             "size_estimated": False,
+            "geometry_status": None,
+            "look": None,
         },
         "items": list(items),
         "obstacles": [],
