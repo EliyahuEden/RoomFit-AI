@@ -27,6 +27,13 @@ type Props = {
   onReview: (proposalId: string) => void;
 };
 
+/** A run that cost a fraction of a tenth of a cent says so, rather than "$0.000". */
+export function formatRunCost(microusd: number): string {
+  if (microusd <= 0) return "$0";
+  if (microusd < 1_000) return "under $0.001";
+  return `$${(microusd / 1_000_000).toFixed(3)}`;
+}
+
 /**
  * Renders nothing unless the server says an assistant is configured. The app
  * never shows an AI control that has nothing behind it.
@@ -184,8 +191,8 @@ export function AssistantPanel({ projectId, revision, blocked, onSuggestion, onR
           )}
           {!WORKING.has(run.status) && (
             <p className="mt-2 text-xs text-muted">
-              {run.model_calls} model {run.model_calls === 1 ? "call" : "calls"} · estimated cost $
-              {(run.cost_microusd / 1_000_000).toFixed(3)}
+              {run.model_calls} model {run.model_calls === 1 ? "call" : "calls"} · estimated cost{" "}
+              {formatRunCost(run.cost_microusd)}
             </p>
           )}
         </div>

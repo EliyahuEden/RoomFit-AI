@@ -46,9 +46,10 @@ export function Inspector({ item, room, unit, full, onChange, onDuplicate, onRem
         <input type="checkbox" className="mt-1 accent-(--color-accent)" checked={item.locked}
           onChange={(event) => onChange({ locked: event.target.checked })} />
         <span>
-          <span className="inline-flex items-center gap-1"><LockIcon size={14} /> Keep as is in suggestions</span>
+          <span className="inline-flex items-center gap-1"><LockIcon size={14} /> Lock in place</span>
           <span className="block text-xs text-muted">
-            Suggested changes can’t move, turn, resize or remove it. You still can.
+            It can’t be dragged by accident, and suggestions can’t move, turn, resize or remove
+            it. You can still change it here. Shortcut: L.
           </span>
         </span>
       </label>

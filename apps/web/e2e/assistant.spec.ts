@@ -36,7 +36,7 @@ test("ask, review with reasons, and apply only on approval", async ({ page }) =>
   // The script tried to delete furniture. There is no such tool.
   await panel(page).getByText(/^Steps \(4\)/).click();
   await expect(panel(page)).toContainText("Tried an unavailable action (refused)");
-  await expect(panel(page)).toContainText("4 model calls · estimated cost $");
+  await expect(panel(page)).toContainText(/4 model calls · estimated cost (under )?\$\d/);
 
   await panel(page).getByRole("button", { name: "Review it" }).click();
   const review = page.getByTestId("proposal-review");
@@ -92,7 +92,7 @@ test("a request can be cancelled while it is working", async ({ page }) => {
 test("unsaved changes block a request, and a locked item is saved", async ({ page }) => {
   await savedRoom(page, "E2E assistant locked");
   await planItem(page, "Shelf").focus();
-  await page.getByLabel("Keep as is in suggestions").check();
+  await page.getByLabel("Lock in place").check();
   await openTab(page, "Suggestions");
 
   await panel(page).getByLabel("What would you like to change?").fill("Move the shelf");

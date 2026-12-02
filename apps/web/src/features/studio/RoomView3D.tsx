@@ -1,7 +1,7 @@
 "use client";
 
-import { Canvas, useThree } from "@react-three/fiber";
-import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { Component, useEffect, useMemo, useRef, useState, type Dispatch, type MutableRefObject, type ReactNode } from "react";
 import {
   BoxGeometry,
   CanvasTexture,
@@ -10,6 +10,7 @@ import {
   EdgesGeometry,
   LineBasicMaterial,
   MeshStandardMaterial,
+  Object3D,
   PerspectiveCamera,
   RepeatWrapping,
   Shape,
@@ -18,10 +19,12 @@ import {
   type DirectionalLight,
 } from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { TransformControls } from "three/examples/jsm/controls/TransformControls.js";
 
 import { finishOf, type Catalog } from "@/lib/catalog";
 import { roomBounds, walls } from "@/lib/scene/footprint";
 import { onWall, wallInfos } from "@/lib/scene/openings";
+import type { Action } from "@/lib/scene/store";
 import type { Item, Obstacle, Room, Scene } from "@/lib/scene/types";
 import { surfaceOf, type Surface } from "@/lib/three/materials";
 import { framingDistance, furnitureParts, itemTransform, MM, type Part } from "@/lib/three/model";
@@ -42,7 +45,11 @@ type Props = {
   selectedId: string | null;
   conflictIds: Set<string>;
   onSelect: (id: string | null) => void;
+  /** When given, the selected piece can be moved and turned with a gizmo. */
+  dispatch?: Dispatch<Action>;
 };
+
+type GizmoMode = "translate" | "rotate";
 
 export type CameraPreset = "overview" | "above" | "eye";
 
@@ -52,7 +59,7 @@ const PRESETS: { value: CameraPreset; label: string }[] = [
   { value: "eye", label: "Eye level" },
 ];
 
-export default function RoomView3D({ scene, selectedId, conflictIds, onSelect }: Props) {
+export default function RoomView3D({ scene, selectedId, conflictIds, onSelect, dispatch }: Props) {
   // Changing the key remounts the camera and controls at the chosen pose.
   const [camera, setCamera] = useState<{ preset: CameraPreset; n: number }>({
     preset: "overview",
@@ -65,6 +72,11 @@ export default function RoomView3D({ scene, selectedId, conflictIds, onSelect }:
   const height = scene.room.ceiling_height_mm * MM;
   const middle = { x: ((box.minX + box.maxX) / 2) * MM, z: ((box.minY + box.maxY) / 2) * MM };
   const reach = Math.max(width, depth, 3);
+  const [mode, setMode] = useState<GizmoMode>("translate");
+  /** True while the gizmo has the pointer, so that press doesn't count as a click on empty space. */
+  const gizmoBusy = useRef(false);
+  const selected = scene.items.find((item) => item.id === selectedId) ?? null;
+  const movable = dispatch && selected && !selected.locked ? selected : null;
 
   return (
     <WebGLBoundary>
@@ -75,8 +87,10 @@ export default function RoomView3D({ scene, selectedId, conflictIds, onSelect }:
           dpr={[1, 2]}
           shadows
           camera={{ fov: camera.preset === "eye" ? EYE_FOV : FOV, near: 0.05, far: 1000 }}
-          onPointerMissed={() => onSelect(null)}
-          aria-label="3D view of the room. Drag to orbit, scroll to zoom."
+          onPointerMissed={() => {
+            if (!gizmoBusy.current) onSelect(null);
+          }}
+          aria-label="3D view of the room. Drag to orbit, scroll to zoom. Select a piece to move or turn it with the handles."
           role="img"
         >
           <color attach="background" args={["#ebe6db"]} />
@@ -106,7 +120,26 @@ export default function RoomView3D({ scene, selectedId, conflictIds, onSelect }:
               onSelect={onSelect}
             />
           ))}
+          {movable && dispatch && (
+            <ItemGizmo key={`${movable.id}-${mode}`} item={movable} mode={mode} dispatch={dispatch}
+              busy={gizmoBusy} />
+          )}
         </Canvas>
+        {dispatch && selected && (
+          <div className="absolute start-3 top-3 inline-flex items-center gap-1 rounded-md bg-wash/95 p-0.5 shadow-sm"
+            role="group" aria-label="3D handles">
+            {selected.locked ? (
+              <span className="px-2 py-1 text-xs text-muted">{selected.name} is locked in place</span>
+            ) : (
+              ([["translate", "Move"], ["rotate", "Turn"]] as const).map(([value, label]) => (
+                <button key={value} type="button" className="segment" aria-pressed={mode === value}
+                  onClick={() => setMode(value)}>
+                  {label}
+                </button>
+              ))
+            )}
+          </div>
+        )}
         <div className="absolute end-3 bottom-3 inline-flex rounded-md bg-wash/95 p-0.5 shadow-sm"
           role="group" aria-label="Camera">
           {PRESETS.map(({ value, label }) => (
@@ -184,6 +217,7 @@ function Controls({
   const canvas = useThree((state) => state.gl.domElement);
   const invalidate = useThree((state) => state.invalidate);
   const get = useThree((state) => state.get);
+  const set = useThree((state) => state.set);
 
   useEffect(() => {
     // Read the size once: resizing later must not undo the user's own orbit.
@@ -215,12 +249,15 @@ function Controls({
     const redraw = () => invalidate();
     controls.addEventListener("change", redraw);
     controls.update();
+    // Shared through the store so the gizmo can pause orbiting while it drags.
+    set({ controls });
     invalidate();
     return () => {
       controls.removeEventListener("change", redraw);
       controls.dispose();
+      set({ controls: null });
     };
-  }, [camera, canvas, invalidate, get, preset, middle.x, middle.z, width, depth, height, box.minX, box.maxY]);
+  }, [camera, canvas, invalidate, get, set, preset, middle.x, middle.z, width, depth, height, box.minX, box.maxY]);
 
   return null;
 }
@@ -406,11 +443,24 @@ function Furniture({
   const base = finish?.color ?? ITEM_FILLS[item.kind];
   const material = finish?.material ?? null;
   const conflict = conflicted ? CONFLICT_COLOR : null;
+  const [hovered, setHovered] = useState(false);
+  useEffect(() => () => {
+    if (hovered) document.body.style.cursor = "";
+  }, [hovered]);
 
   return (
     <group
       position={position}
       rotation={[0, rotationY, 0]}
+      onPointerOver={(event) => {
+        event.stopPropagation();
+        setHovered(true);
+        document.body.style.cursor = "pointer";
+      }}
+      onPointerOut={() => {
+        setHovered(false);
+        document.body.style.cursor = "";
+      }}
       onClick={(event) => {
         event.stopPropagation();
         // A drag that ends on an item was an orbit, not a selection.
@@ -424,6 +474,7 @@ function Furniture({
           surface={surfaceOf(part.tone, base, material, conflict, item.appearance?.accent_color ?? null)}
           edge={selected ? ACCENT_COLOR : EDGE_COLOR}
           highlighted={selected}
+          hovered={hovered && !selected}
           shadows={item.kind !== "rug"}
         />
       ))}
@@ -438,16 +489,16 @@ const UNIT_CYLINDER = new CylinderGeometry(0.5, 0.5, 1, 28);
 
 // Materials are shared by look, so a room of identical chairs uses one.
 const materials = new Map<string, MeshStandardMaterial>();
-function materialFor(surface: Surface, highlighted: boolean): MeshStandardMaterial {
-  const key = `${surface.color}|${surface.roughness}|${surface.metalness}|${highlighted}`;
+function materialFor(surface: Surface, highlighted: boolean, hovered = false): MeshStandardMaterial {
+  const key = `${surface.color}|${surface.roughness}|${surface.metalness}|${highlighted}|${hovered}`;
   let material = materials.get(key);
   if (!material) {
     material = new MeshStandardMaterial({
       color: surface.color,
       roughness: surface.roughness,
       metalness: surface.metalness,
-      emissive: highlighted ? ACCENT_COLOR : "#000000",
-      emissiveIntensity: highlighted ? 0.25 : 0,
+      emissive: highlighted || hovered ? ACCENT_COLOR : "#000000",
+      emissiveIntensity: highlighted ? 0.25 : hovered ? 0.1 : 0,
     });
     materials.set(key, material);
   }
@@ -476,15 +527,17 @@ function Solid({
   surface,
   edge,
   highlighted,
+  hovered = false,
   shadows,
 }: {
   part: Part;
   surface: Surface;
   edge: string;
   highlighted: boolean;
+  hovered?: boolean;
   shadows: boolean;
 }) {
-  const material = materialFor(surface, highlighted);
+  const material = materialFor(surface, highlighted, hovered);
   if (part.form === "cylinder") {
     const axis = part.axis ?? "y";
     const [sx, sy, sz] = part.size;
@@ -506,6 +559,141 @@ function Solid({
       )}
     </group>
   );
+}
+
+const ROTATION_SNAP = (15 * Math.PI) / 180;
+const GIZMO_SIZE = 1.15;
+const MOVE_SNAP_M = 0.05;
+const X_AXIS = new Vector3(1, 0, 0);
+
+/**
+ * Move and turn handles on the selected piece. The handles move a stand-in
+ * object; every change goes through the same store actions as the plan, so the
+ * scene stays the only source of positions and a whole drag is one undo step.
+ */
+function ItemGizmo({
+  item,
+  mode,
+  dispatch,
+  busy,
+}: {
+  item: Item;
+  mode: GizmoMode;
+  dispatch: Dispatch<Action>;
+  busy: MutableRefObject<boolean>;
+}) {
+  const camera = useThree((state) => state.camera);
+  const canvas = useThree((state) => state.gl.domElement);
+  const threeScene = useThree((state) => state.scene);
+  const invalidate = useThree((state) => state.invalidate);
+  const get = useThree((state) => state.get);
+  const proxy = useMemo(() => new Object3D(), []);
+  const dragging = useRef(false);
+  const itemId = item.id;
+
+  // Where the move arrow and the turn ring are on screen, published on the canvas
+  // so automated tests can drag them like a person would. Uses the gizmo's own
+  // sizing rule (distance times field of view, times its size, over four).
+  useFrame((state) => {
+    const view = state.camera as PerspectiveCamera;
+    const factor = proxy.position.distanceTo(view.position) *
+      Math.min((1.9 * Math.tan((Math.PI * view.fov) / 360)) / view.zoom, 7) * GIZMO_SIZE / 4;
+    const toScreen = (point: Vector3) => {
+      const p = point.clone().project(view);
+      return `${Math.round(((p.x + 1) / 2) * state.size.width)},${Math.round(((1 - p.y) / 2) * state.size.height)}`;
+    };
+    const arrow = proxy.position.clone().add(new Vector3(factor * 0.35, 0, 0));
+    const ring = proxy.position.clone().add(new Vector3(0, 0, factor * 0.5).applyQuaternion(proxy.quaternion));
+    state.gl.domElement.setAttribute("data-move-handle", toScreen(arrow));
+    state.gl.domElement.setAttribute("data-turn-handle", toScreen(ring));
+  });
+
+  // Follow the item whenever it changes from elsewhere (plan, inspector, undo).
+  useEffect(() => {
+    if (dragging.current) return;
+    const { position, rotationY } = itemTransform(item);
+    // On top of the piece, so the handles aren't buried inside it.
+    proxy.position.set(position[0], position[1] + item.height_mm * MM, position[2]);
+    proxy.rotation.set(0, rotationY, 0);
+    proxy.updateMatrixWorld();
+    invalidate();
+  }, [proxy, item, invalidate]);
+
+  useEffect(() => {
+    const controls = new TransformControls(camera, canvas);
+    const helper = controls.getHelper();
+    threeScene.add(proxy);
+    threeScene.add(helper);
+    controls.attach(proxy);
+    controls.setMode(mode);
+    controls.setSpace(mode === "rotate" ? "local" : "world");
+    controls.setTranslationSnap(MOVE_SNAP_M);
+    controls.setRotationSnap(ROTATION_SNAP);
+    controls.setSize(GIZMO_SIZE);
+    if (mode === "translate") controls.showY = false;
+    else {
+      controls.showX = false;
+      controls.showZ = false;
+    }
+    const redraw = () => invalidate();
+    const onDragging = (event: { value: unknown }) => {
+      const active = Boolean(event.value);
+      const orbit = get().controls as OrbitControls | null;
+      if (orbit) orbit.enabled = !active;
+      dragging.current = active;
+      if (active) {
+        busy.current = true;
+        dispatch({ type: "gestureBegin" });
+      } else {
+        dispatch({ type: "gestureEnd" });
+        // The click that ends a drag arrives after this; let it pass first.
+        setTimeout(() => {
+          busy.current = false;
+        }, 0);
+      }
+    };
+    const onDown = () => {
+      busy.current = true;
+    };
+    const onChange = () => {
+      if (!dragging.current) return;
+      if (mode === "translate") {
+        dispatch({
+          type: "gestureMove",
+          id: itemId,
+          x_mm: Math.round((proxy.position.x / MM) * 2) / 2,
+          y_mm: Math.round((proxy.position.z / MM) * 2) / 2,
+        });
+      } else {
+        // Read the turn from the stand-in's own x axis: Euler angles flip past 90°.
+        const axis = X_AXIS.clone().applyQuaternion(proxy.quaternion);
+        const yaw = Math.atan2(-axis.z, axis.x);
+        const degrees = Math.round((-yaw * 180) / Math.PI);
+        dispatch({ type: "gestureMove", id: itemId, patch: { rotation_deg: ((degrees % 360) + 360) % 360 } });
+      }
+    };
+    controls.addEventListener("change", redraw);
+    controls.addEventListener("dragging-changed", onDragging);
+    controls.addEventListener("mouseDown", onDown);
+    controls.addEventListener("objectChange", onChange);
+    invalidate();
+    return () => {
+      controls.removeEventListener("change", redraw);
+      controls.removeEventListener("dragging-changed", onDragging);
+      controls.removeEventListener("mouseDown", onDown);
+      controls.removeEventListener("objectChange", onChange);
+      if (dragging.current) dispatch({ type: "gestureCancel" });
+      const orbit = get().controls as OrbitControls | null;
+      if (orbit) orbit.enabled = true;
+      controls.detach();
+      controls.dispose();
+      threeScene.remove(helper);
+      threeScene.remove(proxy);
+      invalidate();
+    };
+  }, [camera, canvas, threeScene, proxy, mode, dispatch, invalidate, get, busy, itemId]);
+
+  return null;
 }
 
 class WebGLBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {

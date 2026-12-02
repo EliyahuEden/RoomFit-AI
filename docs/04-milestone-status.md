@@ -1,5 +1,45 @@
 # Milestone status
 
+## Transformation M1: direct editing (2026-12-02)
+
+**Result: furniture, doors and windows can be moved, turned and resized with
+the pointer on the plan and in 3D.** Every drag is one undo step, saves like
+any other edit, and is still decided by the fit engine on release. No new
+dependencies: the 3D handles use three's own `TransformControls`.
+
+### Built
+
+| Area | What works |
+| --- | --- |
+| Plan: turning | A round handle in front of the selected piece. Snaps to 15°; Shift 45°, Ctrl 90°, Alt free. An angle readout follows the pointer |
+| Plan: resizing | Squares on each edge. The opposite edge stays put; sizes round to the grid; a drawn size is marked *not measured* (dashed) until confirmed |
+| Plan: guides and live check | Dashed guide lines show the wall or piece a drag snapped to. While dragging, a local check (`quickfit.ts`) names overlaps and "Outside the room" at once; the engine's full check runs on release, and is paused during the drag instead of being called every frame |
+| Locking | `L` or "Lock in place" in the inspector. A locked piece can't be dragged and says so; its lock badge unlocks with one click |
+| Doors and windows | Click one on the plan to select it: drag it along its wall or onto another wall, drag its round ends to change width, flip hinge or swing, type exact sizes, remove. A spot that overlaps another opening or leaves the wall is refused and put back, with the reason |
+| Palette | Door, sliding door, open passage and window tiles above the room panel. Drag one onto a wall (a preview shows where it lands and whether it fits) or click a tile then a wall. Typical sizes are labelled as typical until changed |
+| 3D | Move and Turn handles on the selected piece: moving stays on the floor, turning about the vertical axis, snapped to 5 cm and 15°. Orbiting pauses while a handle is held; pieces highlight on hover |
+| Shortcuts | `?` shortcut sheet, `L` lock, `[` `]` turn 15°, Ctrl+D duplicate, Esc cancels placing. Also in the Ctrl+K command palette |
+| Assistant cost | A run costing less than a tenth of a cent says "under $0.001" instead of "$0.000" |
+
+### Verified
+
+- Web unit tests: 368 passed (17 new for turning, resizing, snapping guides,
+  walls, palette templates, the quick check and drag history; 1 for the cost).
+- End-to-end, production build in Edge: 69 passed, 2 skipped (skips are
+  conditional, as before). Four new tests cover plan handles with undo,
+  locking, dragging doors and windows from the palette including refused
+  spots and save/reload, and the 3D move and turn handles.
+- Backend: 909 passed (no backend change in M1).
+- In the browser on a sample room: turned a bed with the handle, placed and
+  slid a window, moved and turned the bed in 3D with conflicts shown live.
+
+### Limits
+
+- The quick check during a drag covers overlaps and the room outline only.
+  Door swings, access zones and walkways are checked on release.
+- Resizing works on the footprint (width and depth). Height is still typed.
+- On touch screens, plan drags work; the 3D handles are mouse-first.
+
 ## Completing the PRD before deployment (2026-12-02)
 
 **Result: every P0 requirement and the P1 items that need no paid service are

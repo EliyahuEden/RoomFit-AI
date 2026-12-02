@@ -33,7 +33,10 @@ export type Action =
   /** New room measurements. Openings and furniture keep their positions. */
   | { type: "setRoom"; vertices: Point[]; ceiling_height_mm: number }
   | { type: "gestureBegin" }
-  | { type: "gestureMove"; id: string; x_mm: number; y_mm: number }
+  /** Moving, turning or resizing one item while dragging. */
+  | { type: "gestureMove"; id: string; x_mm?: number; y_mm?: number; patch?: ItemPatch }
+  /** Moving or resizing a door or window while dragging. */
+  | { type: "gestureOpenings"; openings: Opening[] }
   | { type: "gestureEnd" }
   | { type: "gestureCancel" }
   | { type: "undo" }
@@ -46,6 +49,7 @@ export type Action =
 const ALLOWED_DURING_GESTURE = new Set<Action["type"]>([
   "gestureBegin",
   "gestureMove",
+  "gestureOpenings",
   "gestureEnd",
   "gestureCancel",
   "saved",
@@ -153,11 +157,18 @@ export function reducer(state: EditorState, action: Action): EditorState {
       return state.gestureStart ? state : { ...state, gestureStart: state.present };
     case "gestureMove": {
       if (!state.gestureStart) return state;
-      const present = patchItem(state.present, action.id, {
-        x_mm: action.x_mm,
-        y_mm: action.y_mm,
-      });
+      const patch: ItemPatch = { ...action.patch };
+      if (action.x_mm !== undefined) patch.x_mm = action.x_mm;
+      if (action.y_mm !== undefined) patch.y_mm = action.y_mm;
+      const present = patchItem(state.present, action.id, patch);
       return present === state.present ? state : { ...state, present };
+    }
+    case "gestureOpenings": {
+      if (!state.gestureStart) return state;
+      const room = { ...state.present.room, openings: action.openings };
+      return sameValue(room, state.present.room)
+        ? state
+        : { ...state, present: { ...state.present, room } };
     }
     case "gestureEnd": {
       const start = state.gestureStart;

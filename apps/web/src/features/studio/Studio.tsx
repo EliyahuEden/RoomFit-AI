@@ -42,10 +42,15 @@ import {
   type RevisionDetail,
 } from "@/lib/api";
 import { findSpot } from "@/lib/scene/placement";
+import { quickFit } from "@/lib/scene/quickfit";
 import { initialState, isDirty, reducer } from "@/lib/scene/store";
 import { LIMITS, type Issue, type Item, type ProjectDetail } from "@/lib/scene/types";
 
+import type { OpeningTemplate } from "@/lib/scene/manipulate";
+
 import { FitPanel } from "./FitPanel";
+import { OpeningPalette } from "./OpeningPalette";
+import { ShortcutSheet } from "./ShortcutSheet";
 import { SharePanel } from "../sharing/SharePanel";
 import { Inspector } from "./Inspector";
 import { Inventory } from "./Inventory";
@@ -102,7 +107,7 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
   );
   const editorScene = state.present;
   const dirty = isDirty(state);
-  const live = useLiveValidation(editorScene, project.report);
+  const live = useLiveValidation(editorScene, project.report, state.gestureStart !== null);
 
   const [viewing, setViewing] = useState<Viewing | null>(null);
   const [deciding, setDeciding] = useState(false);
@@ -148,6 +153,9 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
   );
   const [rightTab, setRightTab] = useState<RightTab>("fit");
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  /** A door or window waiting for a click on a wall. */
+  const [placing, setPlacing] = useState<OpeningTemplate | null>(null);
   const router = useRouter();
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<{
@@ -172,6 +180,14 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
       ),
     [errors],
   );
+
+  // While a piece is dragged, the 3D view tints what the quick local check finds.
+  const liveConflictIds = useMemo(() => {
+    if (!state.gestureStart || !selectedId) return conflictIds;
+    const quick = quickFit(editorScene, selectedId);
+    if (!quick.outside && quick.overlaps.length === 0) return conflictIds;
+    return new Set([...conflictIds, selectedId, ...quick.overlaps]);
+  }, [state.gestureStart, selectedId, editorScene, conflictIds]);
 
   /** Choosing an item on the plan, in 3D or in the list opens its details. */
   const selectItem = (id: string | null) => {
@@ -348,6 +364,15 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
     previewRef.current = previewing;
   }, [previewing]);
 
+  // The latest selection and editing actions, for the window-wide shortcuts below.
+  const shortcutRef = useRef<{ selected: Item | null; duplicate: (item: Item) => void }>({
+    selected: null,
+    duplicate: () => {},
+  });
+  useEffect(() => {
+    shortcutRef.current = { selected, duplicate };
+  });
+
   // The latest `save`, for callers that must wait for a pending edit to apply first.
   const saveRef = useRef(save);
   useEffect(() => {
@@ -356,8 +381,44 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (!(event.ctrlKey || event.metaKey)) return;
+      const target = event.target as HTMLElement | null;
+      const typing =
+        target instanceof HTMLInputElement ||
+        target instanceof HTMLTextAreaElement ||
+        target instanceof HTMLSelectElement ||
+        target?.isContentEditable === true;
+      if (!(event.ctrlKey || event.metaKey)) {
+        if (typing || event.altKey) return;
+        if (event.key === "?") {
+          event.preventDefault();
+          setShortcutsOpen(true);
+          return;
+        }
+        if (event.key === "Escape") {
+          setPlacing(null);
+          return;
+        }
+        if (previewRef.current) return;
+        const item = shortcutRef.current.selected;
+        if (!item) return;
+        if (event.key.toLowerCase() === "l") {
+          event.preventDefault();
+          dispatch({ type: "update", id: item.id, patch: { locked: !item.locked } });
+        } else if (event.key === "[" || event.key === "]") {
+          event.preventDefault();
+          const turn = event.key === "]" ? 15 : -15;
+          dispatch({ type: "update", id: item.id,
+            patch: { rotation_deg: (((Math.round(item.rotation_deg / 15) * 15 + turn) % 360) + 360) % 360 } });
+        }
+        return;
+      }
       const key = event.key.toLowerCase();
+      if (key === "d" && !typing && !previewRef.current) {
+        event.preventDefault();
+        const item = shortcutRef.current.selected;
+        if (item) shortcutRef.current.duplicate(item);
+        return;
+      }
       if (key === "k") {
         event.preventDefault();
         setPaletteOpen(true);
@@ -414,13 +475,15 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
         dispatch={dispatch}
         onSelect={selectItem}
         onShowRoom={() => setLeftTab("room")}
+        placing={previewing ? null : placing}
+        onPlaced={() => setPlacing(null)}
       />
     </div>
   );
   const threeD = (
     <div className="absolute inset-0">
-      <RoomView3D scene={scene} selectedId={selectedId} conflictIds={conflictIds}
-        onSelect={selectItem} />
+      <RoomView3D scene={scene} selectedId={selectedId} conflictIds={liveConflictIds}
+        onSelect={selectItem} dispatch={previewing ? undefined : dispatch} />
     </div>
   );
 
@@ -446,13 +509,24 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
     { id: "suggestions", group: "Panels", label: "Suggestions and layout options", run: () => setRightTab("suggestions") },
     { id: "history", group: "Panels", label: "History and comments", run: () => setRightTab("history") },
     { id: "shopping", group: "Panels", label: "Shopping list and budget", run: () => setRightTab("shopping") },
+    ...(editing ? (["door", "window"] as const).map((template) => ({
+      id: `place-${template}`, group: "Room", label: `Add a ${template} on a wall`,
+      run: () => {
+        setLeftTab("room");
+        setPlacing(template);
+        if (view === "3d") setView("split");
+      },
+    })) : []),
+    { id: "shortcuts", group: "Help", label: "Keyboard shortcuts", hint: "?", run: () => setShortcutsOpen(true) },
     { id: "print", group: "Share", label: "Printable plan of the saved version",
       run: () => leave(`/studio/${project.id}/print`) },
     ...(selected && editing ? [
       { id: "rotate", group: selected.name, label: "Rotate 90° right",
         run: () => dispatch({ type: "update", id: selected.id,
           patch: { rotation_deg: (selected.rotation_deg + 90) % 360 } }) },
-      { id: "duplicate", group: selected.name, label: "Duplicate", run: () => duplicate(selected) },
+      { id: "duplicate", group: selected.name, label: "Duplicate", hint: "Ctrl D", run: () => duplicate(selected) },
+      { id: "lock", group: selected.name, label: selected.locked ? "Unlock" : "Lock in place", hint: "L",
+        run: () => dispatch({ type: "update", id: selected.id, patch: { locked: !selected.locked } }) },
       ...(["left", "right", "top", "bottom"] as const).flatMap((side) => {
         const spot = pushToWall(selected, scene.room, side);
         return spot ? [{ id: `push-${side}`, group: selected.name, label: `Push against the ${side} wall`,
@@ -492,6 +566,7 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
         onCommands={() => setPaletteOpen(true)}
       />
       <CommandPalette open={paletteOpen} commands={commands} onClose={() => setPaletteOpen(false)} />
+      <ShortcutSheet open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
 
       {viewing && (
         <p role="note" className="bg-accent-wash px-4 py-2 text-sm font-medium text-accent">
@@ -553,7 +628,14 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
             <div hidden={leftTab !== "furniture"}>
               <Library unit={scene.display_unit} full={full} onAdd={add} />
             </div>
-            <div hidden={leftTab !== "room"}>
+            <div hidden={leftTab !== "room"} className="space-y-6">
+              <OpeningPalette placing={placing}
+                disabled={editorScene.room.openings.length >= LIMITS.openings}
+                onPlace={(template) => {
+                  setPlacing(template);
+                  // Placing needs the plan on screen.
+                  if (template && view === "3d") setView("split");
+                }} />
               <RoomPanel projectId={project.id} scene={editorScene} dispatch={dispatch} />
             </div>
           </div>

@@ -55,8 +55,8 @@ function snapAxis(
   crossSpan: Span,
   candidates: Line[],
   { gridMm, thresholdMm }: SnapOptions,
-): number {
-  let best: { value: number; distance: number } | null = null;
+): { value: number; line: Line | null } {
+  let best: { value: number; distance: number; line: Line } | null = null;
   for (const line of candidates) {
     if (!overlaps(crossSpan, line.span, thresholdMm)) continue;
     const options: { exact: number; value: number }[] = [];
@@ -69,15 +69,18 @@ function snapAxis(
     for (const option of options) {
       const distance = Math.abs(option.exact - center);
       if (distance <= thresholdMm && (!best || distance < best.distance)) {
-        best = { value: option.value, distance };
+        best = { value: option.value, distance, line };
       }
     }
   }
-  if (best) return best.value;
-  if (gridMm <= 1) return Math.round(center);
+  if (best) return { value: best.value, line: best.line };
+  if (gridMm <= 1) return { value: Math.round(center), line: null };
   // Align the low edge to the grid, so reported gaps are round numbers.
-  return halfUp(Math.round((center - half) / gridMm) * gridMm + half);
+  return { value: halfUp(Math.round((center - half) / gridMm) * gridMm + half), line: null };
 }
+
+/** A line something snapped to, drawn while dragging: `x` lines are vertical. */
+export type Guide = { axis: Axis; at: number; from: number; to: number };
 
 export function snapPosition(
   scene: Scene,
@@ -86,18 +89,41 @@ export function snapPosition(
   y: number,
   options: SnapOptions,
 ): { x_mm: number; y_mm: number } {
+  const { x_mm, y_mm } = snapWithGuides(scene, item, x, y, options);
+  return { x_mm, y_mm };
+}
+
+/** Like snapPosition, also saying which lines it snapped to. */
+export function snapWithGuides(
+  scene: Scene,
+  item: Item,
+  x: number,
+  y: number,
+  options: SnapOptions,
+): { x_mm: number; y_mm: number; guides: Guide[] } {
   // A rug goes under furniture, so furniture edges do not attract it.
   const around = item.kind === "rug" ? { ...scene, items: [], obstacles: [] } : scene;
   const box = itemBounds({ ...item, x_mm: 0, y_mm: 0 });
   const halfX = box.maxX;
   const halfY = box.maxY;
-  const x_mm = snapAxis(x, halfX, [y - halfY, y + halfY], lines(around, item.id, "x"), options);
-  const y_mm = snapAxis(
+  const sx = snapAxis(x, halfX, [y - halfY, y + halfY], lines(around, item.id, "x"), options);
+  const x_mm = sx.value;
+  const sy = snapAxis(
     y,
     halfY,
     [x_mm - halfX, x_mm + halfX],
     lines(around, item.id, "y"),
     options,
   );
-  return { x_mm, y_mm };
+  const y_mm = sy.value;
+  const guides: Guide[] = [];
+  if (sx.line) {
+    guides.push({ axis: "x", at: sx.line.at,
+      from: Math.min(sx.line.span[0], y_mm - halfY), to: Math.max(sx.line.span[1], y_mm + halfY) });
+  }
+  if (sy.line) {
+    guides.push({ axis: "y", at: sy.line.at,
+      from: Math.min(sy.line.span[0], x_mm - halfX), to: Math.max(sy.line.span[1], x_mm + halfX) });
+  }
+  return { x_mm, y_mm, guides };
 }

@@ -13,14 +13,16 @@ export type Freshness = "current" | "checking" | "unavailable";
  * Ask the engine about the scene on screen. A report is only "current" while it
  * belongs to exactly that scene; anything older is never presented as the result.
  */
-export function useLiveValidation(scene: Scene, initial: Report) {
+export function useLiveValidation(scene: Scene, initial: Report, paused = false) {
   const [result, setResult] = useState({ scene, report: initial });
   const [failed, setFailed] = useState<Scene | null>(null);
   const [attempt, setAttempt] = useState(0);
   const upToDate = result.scene === scene;
 
   useEffect(() => {
-    if (upToDate) return;
+    // While something is being dragged the plan shows a quick local check; the
+    // engine is asked once the drag ends, not on every pointer move.
+    if (upToDate || paused) return;
     const controller = new AbortController();
     const timer = setTimeout(() => {
       api.validate(scene, controller.signal).then(
@@ -40,7 +42,7 @@ export function useLiveValidation(scene: Scene, initial: Report) {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [scene, upToDate, attempt]);
+  }, [scene, upToDate, attempt, paused]);
 
   const freshness: Freshness = upToDate
     ? "current"
