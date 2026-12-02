@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 
 from roomfit.geometry import SceneDocument
 from roomfit.geometry.footprint import footprint
+from roomfit.proposals.compare import is_disruptive
 
 Check = Callable[[SceneDocument, SceneDocument], str | None]  # (before, after) -> problem
 
@@ -107,6 +108,31 @@ def spare_room() -> SceneDocument:
     )
 
 
+def roomy_bedroom(depth: int = 3600) -> SceneDocument:
+    """f1 bed against the top wall, f2 nightstand, f3 a locked floor lamp."""
+    return _scene(
+        3800,
+        depth,
+        2850,
+        [
+            _item(
+                "bed",
+                "Double bed",
+                "bed",
+                1400,
+                2000,
+                500,
+                1900,
+                1000,
+                0,
+                [(("left", "right"), 500)],
+            ),
+            _item("night", "Nightstand", "storage", 450, 400, 550, 975, 200),
+            _item("lamp", "Floor lamp", "other", 300, 300, 1600, 3600, 200, locked=True),
+        ],
+    )
+
+
 # ---------------------------------------------------------------- reusable checks
 
 
@@ -142,6 +168,16 @@ def added_one(width: int, depth: int) -> Check:
         if sizes != {width, depth}:
             return f"new item is {new[0].width_mm} x {new[0].depth_mm}, not {width} x {depth}"
         return None
+
+    return check
+
+
+def disruptive_is(expected: bool) -> Check:
+    """Moving three or more existing pieces must be flagged for confirmation."""
+
+    def check(before: SceneDocument, after: SceneDocument) -> str | None:
+        actual = is_disruptive(before, after)
+        return None if actual == expected else f"disruptive is {actual}, expected {expected}"
 
     return check
 
@@ -184,6 +220,25 @@ def add(name: str, kind: str, width: int, depth: int, x: float, y: float) -> tup
     }
 
 
+def place(relation: str, target: str, *, rearrange: bool = False) -> tuple[str, dict]:
+    """The brief's wardrobe: 160 x 65 x 240 cm."""
+    return "place_new_furniture", {
+        "name": "Wardrobe",
+        "kind": "wardrobe",
+        "width_mm": 1600,
+        "depth_mm": 650,
+        "height_mm": 2400,
+        "relation": relation,
+        "target": target,
+        "wall": -1,
+        "allow_rearrange": rearrange,
+    }
+
+
+def arrange(profile: str, reason: str) -> tuple[str, dict]:
+    return "arrange_furniture", {"keep_in_place": [], "profile": profile, "reason": reason}
+
+
 def send(*items: str) -> tuple[str, dict]:
     return "submit_proposal", {
         "title": "Reference solution",
@@ -195,6 +250,37 @@ def send(*items: str) -> tuple[str, dict]:
 _CLEAR_DOOR = [move("f1", 1000, 2000), turn("f2", 0), move("f2", 600, 300), send("f1", "f2")]
 
 SCENARIOS: list[Scenario] = [
+    Scenario(
+        "wardrobe-in-front-of-bed",
+        "Add a 160 x 65 x 240 cm wardrobe in front of the bed.",
+        roomy_bedroom,
+        "proposal",
+        reference=[place("in_front_of", "f1"), send("n1")],
+        # The brief: no move, or at most one. Here nothing needs to move.
+        may_change=frozenset(),
+        max_added=1,
+        checks=(added_one(1600, 650), disruptive_is(False)),
+    ),
+    Scenario(
+        "wardrobe-does-not-fit",
+        "Add a 160 x 65 x 240 cm wardrobe in front of the bed, without moving anything.",
+        lambda: roomy_bedroom(depth=2900),
+        "no_proposal",
+        reference=[place("in_front_of", "f1")],
+        reference_reply="It doesn't fit: the space in front of the bed is 90 cm deep, and "
+        "the wardrobe needs 65 cm plus 60 cm to open (125 cm).",
+    ),
+    Scenario(
+        "rearrange-for-space",
+        "Rearrange my whole bedroom to give me the most floor space.",
+        tight_bedroom,
+        "proposal",
+        reference=[
+            arrange("space", "The person asked for a whole new arrangement"),
+            send("f1", "f2", "f3", "f4"),
+        ],
+        checks=(disruptive_is(True),),
+    ),
     Scenario(
         "unblock-wardrobe",
         "I can't get into the wardrobe because of the nightstand. Move just the nightstand.",

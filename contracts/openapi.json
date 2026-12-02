@@ -163,6 +163,11 @@
             "title": "Accept Conflicts",
             "type": "boolean"
           },
+          "accept_disruptive": {
+            "default": false,
+            "title": "Accept Disruptive",
+            "type": "boolean"
+          },
           "expected_revision": {
             "maximum": 2000000000.0,
             "minimum": 1.0,
@@ -817,6 +822,37 @@
           "confirm"
         ],
         "title": "DeleteAccountRequest",
+        "type": "object"
+      },
+      "DesignScore": {
+        "properties": {
+          "moved": {
+            "title": "Moved",
+            "type": "integer"
+          },
+          "profile": {
+            "title": "Profile",
+            "type": "string"
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/RuleScore"
+            },
+            "title": "Rules",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "number"
+          }
+        },
+        "required": [
+          "profile",
+          "total",
+          "rules",
+          "moved"
+        ],
+        "title": "DesignScore",
         "type": "object"
       },
       "DimensionSource": {
@@ -1623,6 +1659,9 @@
       },
       "LayoutOption": {
         "properties": {
+          "design": {
+            "$ref": "#/components/schemas/DesignScore"
+          },
           "label": {
             "title": "Label",
             "type": "string"
@@ -1633,6 +1672,18 @@
             },
             "title": "Operations",
             "type": "array"
+          },
+          "profile": {
+            "title": "Profile",
+            "type": "string"
+          },
+          "profile_label": {
+            "title": "Profile Label",
+            "type": "string"
+          },
+          "profile_summary": {
+            "title": "Profile Summary",
+            "type": "string"
           },
           "report": {
             "$ref": "#/components/schemas/ValidationReport"
@@ -1646,10 +1697,14 @@
         },
         "required": [
           "label",
+          "profile",
+          "profile_label",
+          "profile_summary",
           "operations",
           "scene",
           "report",
-          "scores"
+          "scores",
+          "design"
         ],
         "title": "LayoutOption",
         "type": "object"
@@ -2772,6 +2827,16 @@
             ],
             "title": "Decided At"
           },
+          "design_after": {
+            "$ref": "#/components/schemas/DesignScore"
+          },
+          "design_before": {
+            "$ref": "#/components/schemas/DesignScore"
+          },
+          "disruptive": {
+            "title": "Disruptive",
+            "type": "boolean"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -2832,7 +2897,10 @@
           "candidate_report",
           "base_report",
           "introduced",
-          "resolved"
+          "resolved",
+          "disruptive",
+          "design_before",
+          "design_after"
         ],
         "title": "ProposalDetail",
         "type": "object"
@@ -3164,6 +3232,39 @@
           "size_estimated"
         ],
         "title": "Room",
+        "type": "object"
+      },
+      "RuleScore": {
+        "properties": {
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "rule": {
+            "title": "Rule",
+            "type": "string"
+          },
+          "score": {
+            "title": "Score",
+            "type": "number"
+          },
+          "weight": {
+            "title": "Weight",
+            "type": "number"
+          }
+        },
+        "required": [
+          "rule",
+          "label",
+          "score",
+          "weight",
+          "detail"
+        ],
+        "title": "RuleScore",
         "type": "object"
       },
       "Rules": {

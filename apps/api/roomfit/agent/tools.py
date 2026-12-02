@@ -13,7 +13,7 @@ Furniture is referred to by short aliases (f1, f2, ...), never database ids.
 import json
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError
 
@@ -29,7 +29,15 @@ from roomfit.geometry.models import (
 )
 from roomfit.geometry.report import Severity, ValidationReport
 from roomfit.layout import LayoutOutcome, generate_layouts
-from roomfit.proposals.compare import issue_differences, scene_changes
+from roomfit.layout.design_rules import design_score
+from roomfit.layout.minimal_change import Relation, Tier, place_new_item
+from roomfit.proposals.compare import (
+    DISRUPTIVE_MOVES,
+    is_disruptive,
+    issue_differences,
+    moved_existing,
+    scene_changes,
+)
 from roomfit.proposals.operations import (
     AddItem,
     InvalidOperation,
@@ -39,7 +47,7 @@ from roomfit.proposals.operations import (
     apply_operations,
 )
 
-TOOLS_VERSION = "2"
+TOOLS_VERSION = "3"
 MAX_ADDED_ITEMS = 5
 MAX_REPORTED_ISSUES = 25
 # Within a run's deadline: the search stops here and returns what it has.
@@ -80,9 +88,29 @@ class AddArgs(_Args):
     rotation_deg: Rotation
 
 
+Profile = Literal["functional", "space", "balanced"]
+
+
 class ArrangeArgs(_Args):
     keep_in_place: list[Alias] = Field(max_length=200)
-    option: Annotated[int, Field(strict=True, ge=1, le=3)]
+    profile: Profile
+    # Why a whole rearrangement is called for, rather than a smaller change.
+    reason: ShortText
+
+
+class PlaceArgs(_Args):
+    name: Name
+    kind: ItemKind
+    width_mm: FootprintLength
+    depth_mm: FootprintLength
+    height_mm: HeightLength
+    relation: Relation
+    # The piece the relation refers to; "" for against_wall and anywhere.
+    target: Alias | Literal[""]
+    # The wall for against_wall, as in get_room_scene; -1 otherwise.
+    wall: Annotated[int, Field(strict=True, ge=-1, le=63)]
+    # May every unlocked piece move if nothing smaller works? Marked disruptive.
+    allow_rearrange: Annotated[bool, Field(strict=True)]
 
 
 class Explanation(_Args):
@@ -189,20 +217,50 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
         },
     ),
     _tool(
+        "place_new_furniture",
+        "Add one new piece where the user wants it, moving as little as possible. RoomFit "
+        "tries a spot where nothing else moves, then one where one piece makes way, then "
+        "two, and only if allow_rearrange is true a whole new arrangement (marked "
+        "disruptive). Every result passes the fit engine. If nothing works the reply "
+        "says why, with measurements, and where else it would fit. Prefer this to "
+        "add_furniture whenever the user says where the piece should go.",
+        {
+            "name": _STRING,
+            "kind": {"type": "string", "enum": [k.value for k in ItemKind]},
+            "width_mm": _INT,
+            "depth_mm": _INT,
+            "height_mm": _INT,
+            "relation": {
+                "type": "string",
+                "enum": [r.value for r in Relation],
+                "description": "in_front_of, beside or opposite the target piece; "
+                "against_wall for a wall; anywhere.",
+            },
+            "target": {**_STRING, "description": 'The piece it relates to, or "".'},
+            "wall": {**_INT, "description": "Wall index for against_wall, otherwise -1."},
+            "allow_rearrange": {
+                "type": "boolean",
+                "description": "Only true when the user accepts the room being rearranged.",
+            },
+        },
+    ),
+    _tool(
         "arrange_furniture",
-        "Let RoomFit's layout search rearrange your draft. It tries many positions and "
-        "returns only arrangements the fit engine passes with no conflicts, so prefer it "
-        "over moving pieces one by one when several pieces or a door are involved. It "
-        "may move every piece except locked ones, rugs, and the ones you list in "
-        "keep_in_place. Option 1 is its best; 2 and 3 are different alternatives. "
-        "Your draft becomes that option, and the reply says what moved.",
+        "Let RoomFit's layout search rearrange your draft. This moves many pieces, so use "
+        "it only when the user asks for a new arrangement or smaller changes cannot work, "
+        "and say why in reason. It returns only arrangements the fit engine passes with "
+        "no conflicts. It may move every piece except locked ones, rugs, and the ones "
+        "you list in keep_in_place. profile picks the aim: functional (pieces where they "
+        "are used best), space (most clear floor) or balanced. Your draft becomes that "
+        "option, and the reply says what moved and how the design preferences scored.",
         {
             "keep_in_place": {
                 "type": "array",
                 "items": _ITEM,
                 "description": "Pieces that must stay exactly where they are in your draft.",
             },
-            "option": {**_INT, "description": "1, 2 or 3."},
+            "profile": {"type": "string", "enum": ["functional", "space", "balanced"]},
+            "reason": {**_STRING, "description": "Why a rearrangement is needed."},
         },
     ),
     _tool("start_over", "Discard your draft and return to the room as it is.", {}),
@@ -267,6 +325,7 @@ class CandidateSession:
             "rotate_furniture": (RotateArgs, self._rotate),
             "add_furniture": (AddArgs, self._add),
             "arrange_furniture": (ArrangeArgs, self._arrange),
+            "place_new_furniture": (PlaceArgs, self._place_new),
             "start_over": (NoArgs, self._start_over),
             "submit_proposal": (SubmitArgs, self._submit),
         }
@@ -405,11 +464,13 @@ class CandidateSession:
         result = generate_layouts(search_scene, seed=0, time_limit_s=ARRANGE_TIME_LIMIT_S)
         if result.outcome is not LayoutOutcome.FOUND:
             return {"arranged": False, "why": result.reasons, "note": "Your draft is unchanged."}
-        if args.option > len(result.options):
+        chosen = next((o for o in result.options if o.profile == args.profile), None)
+        if chosen is None:
             raise ToolError(
-                "no_such_option", f"Only {len(result.options)} option(s) were found this time."
+                "no_such_option",
+                f"No {args.profile} option was found this time; found: "
+                + ", ".join(o.profile for o in result.options),
             )
-        chosen = result.options[args.option - 1]
         moved = []
         for move in chosen.operations:
             alias = self._alias_of(move.item_id)
@@ -424,10 +485,134 @@ class CandidateSession:
             )
         return {
             "arranged": True,
-            "options_found": len(result.options),
+            "profile": chosen.profile_label,
             "moved": moved,
             "clear_floor_m2": round(chosen.scores.open_floor_area_mm2 / 1e6, 2),
+            **self._disruption(),
             **self._summary(validate_scene(self.candidate())),
+        }
+
+    def _place_new(self, args: PlaceArgs) -> dict[str, Any]:
+        if len(self._added) >= MAX_ADDED_ITEMS:
+            raise ToolError("limit", f"At most {MAX_ADDED_ITEMS} new items per suggestion.")
+        needs_target = args.relation in (Relation.IN_FRONT_OF, Relation.BESIDE, Relation.OPPOSITE)
+        if needs_target and not args.target:
+            raise ToolError("invalid_arguments", f"{args.relation.value} needs a target piece.")
+        target = self._item(args.target) if needs_target else None
+        draft = self.candidate()
+        if args.relation is Relation.AGAINST_WALL and not 0 <= args.wall < len(draft.room.vertices):
+            raise ToolError("invalid_arguments", "against_wall needs a wall of this room.")
+        new = FurnitureItem.model_validate(
+            {
+                "id": self.new_id(),
+                "name": args.name,
+                "kind": args.kind,
+                "width_mm": args.width_mm,
+                "depth_mm": args.depth_mm,
+                "height_mm": args.height_mm,
+                "elevation_mm": 0,
+                "x_mm": 0,
+                "y_mm": 0,
+                "rotation_deg": 0,
+                "dimension_source": "unconfirmed",
+                "access": [],
+                "locked": False,
+            }
+        )
+        plan = place_new_item(
+            draft,
+            new,
+            args.relation,
+            target_id=target.id if target else None,
+            wall=args.wall if args.relation is Relation.AGAINST_WALL else None,
+            allow_rearrange=args.allow_rearrange,
+        )
+        if not plan.found or plan.scene is None:
+            return {
+                "placed": False,
+                "why": plan.reason,
+                "fits_elsewhere": plan.alternatives,
+                "note": "Your draft is unchanged. Tell the user it does not fit there, and why.",
+            }
+        before = {i.id: i for i in draft.items}
+        moved = []
+        for item in plan.scene.items:
+            old = before.get(item.id)
+            if old is None or (old.x_mm, old.y_mm, old.rotation_deg) == (
+                item.x_mm,
+                item.y_mm,
+                item.rotation_deg,
+            ):
+                continue
+            alias = self._alias_of(item.id)
+            self._place(alias, item.x_mm, item.y_mm, item.rotation_deg)
+            moved.append({"item": alias, "name": item.name})
+        placed = next(i for i in plan.scene.items if i.id == new.id)
+        operation = AddItem(
+            op="add_item",
+            item=NewItem(
+                **placed.model_dump(
+                    include={
+                        "id",
+                        "name",
+                        "kind",
+                        "width_mm",
+                        "depth_mm",
+                        "height_mm",
+                        "elevation_mm",
+                        "x_mm",
+                        "y_mm",
+                        "rotation_deg",
+                        "access",
+                    }
+                )
+            ),
+        )
+        apply_operations(self.base, [*self.operations, operation])
+        self._added[new.id] = operation
+        alias = f"n{len(self._added)}"
+        self._real[alias] = new.id
+        return {
+            "placed": True,
+            "item": alias,
+            "x_mm": placed.x_mm,
+            "y_mm": placed.y_mm,
+            "rotation_deg": placed.rotation_deg,
+            "room_to_use_it": [r.model_dump(mode="json") for r in placed.access],
+            "how": {
+                Tier.NO_MOVES: "nothing else moved",
+                Tier.ONE_MOVE: "one piece moved to make way",
+                Tier.TWO_MOVES: "two pieces moved to make way",
+                Tier.REARRANGED: "the room was rearranged",
+            }[plan.tier or Tier.NO_MOVES],
+            "moved_to_make_way": moved,
+            "fits_elsewhere": plan.alternatives,
+            **self._disruption(),
+            **self._summary(validate_scene(self.candidate())),
+        }
+
+    def _disruption(self) -> dict[str, Any]:
+        """How much of the room the draft moves, and how the design scores changed."""
+        draft = self.candidate()
+        before = design_score(self.base, "balanced", report=self._base_report)
+        after = design_score(draft, "balanced", before=self.base)
+        old = {r.rule: r.score for r in before.rules}
+        return {
+            "disruptive": is_disruptive(self.base, draft),
+            "disruptive_note": f"Moving {DISRUPTIVE_MOVES} or more existing pieces is a "
+            "rearrangement: the user must confirm it, so say so plainly.",
+            "pieces_moved": len(moved_existing(self.base, draft)),
+            "design_score": {"before": round(before.total, 2), "after": round(after.total, 2)},
+            "design_changes": [
+                {
+                    "rule": r.rule,
+                    "before": round(old.get(r.rule, r.score), 2),
+                    "after": round(r.score, 2),
+                    "detail": r.detail,
+                }
+                for r in after.rules
+                if abs(old.get(r.rule, r.score) - r.score) > 0.01
+            ],
         }
 
     def _start_over(self, _: NoArgs) -> dict[str, Any]:

@@ -1,0 +1,36 @@
+{
+  "version": "1",
+  "note": "Weights per layout profile. A rule that does not apply to a room (no desk, no window, no TV) is left out of the total, not scored as zero. These are design preferences, not building or safety rules.",
+  "profiles": {
+    "space": {
+      "label": "Space optimised",
+      "summary": "The most clear floor, with furniture kept to the walls.",
+      "weights": {
+        "open_floor": 5, "walkway": 2, "door_clear": 2, "tall_storage_wall": 1.5,
+        "headboard_wall": 1, "bedside_tables": 0.5, "wardrobe_open": 1, "desk_chair": 0.5,
+        "desk_light": 0.5, "sofa_faces_tv": 0.5, "coffee_table_gap": 0.5, "dining_chairs": 0.5,
+        "movement": 1
+      }
+    },
+    "functional": {
+      "label": "Functional",
+      "summary": "Each piece where it works best: headboard on a wall, bedside tables at the bed, the chair at the desk, the sofa facing the TV.",
+      "weights": {
+        "open_floor": 1, "walkway": 2, "door_clear": 2, "tall_storage_wall": 1.5,
+        "headboard_wall": 3, "bedside_tables": 3, "wardrobe_open": 2, "desk_chair": 3,
+        "desk_light": 2, "sofa_faces_tv": 3, "coffee_table_gap": 2, "dining_chairs": 2,
+        "movement": 1
+      }
+    },
+    "balanced": {
+      "label": "Balanced",
+      "summary": "Good use of each piece and a fair amount of clear floor, moving as little as it can.",
+      "weights": {
+        "open_floor": 2.5, "walkway": 2, "door_clear": 2, "tall_storage_wall": 1.5,
+        "headboard_wall": 2, "bedside_tables": 2, "wardrobe_open": 1.5, "desk_chair": 2,
+        "desk_light": 1.5, "sofa_faces_tv": 2, "coffee_table_gap": 1.5, "dining_chairs": 1.5,
+        "movement": 2.5
+      }
+    }
+  }
+}

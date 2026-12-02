@@ -223,6 +223,15 @@ def _add_error_handlers(app: FastAPI) -> None:
             f"The result would still have {exc.count} {noun}. Accept that to apply it.",
         )
 
+    @app.exception_handler(proposals.IsDisruptive)
+    async def disruptive(_: Request, exc: proposals.IsDisruptive) -> JSONResponse:
+        return _error(
+            409,
+            "is_disruptive",
+            f"This rearranges the room: {exc.count} pieces you placed would move. "
+            "Confirm that to apply it.",
+        )
+
     @app.exception_handler(proposals.UndoUnavailable)
     async def no_undo(_: Request, __: proposals.UndoUnavailable) -> JSONResponse:
         return _error(

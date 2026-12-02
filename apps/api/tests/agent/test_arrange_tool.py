@@ -14,8 +14,13 @@ def session(**changes: object) -> CandidateSession:
     return CandidateSession(tight_bedroom(**changes), new_id=lambda: f"added-{next(counter)}")
 
 
-def arrange(run: CandidateSession, keep: list[str] | None = None, option: int = 1) -> dict:
-    outcome = run.execute("arrange_furniture", {"keep_in_place": keep or [], "option": option})
+def arrange(
+    run: CandidateSession, keep: list[str] | None = None, profile: str = "functional"
+) -> dict:
+    outcome = run.execute(
+        "arrange_furniture",
+        {"keep_in_place": keep or [], "profile": profile, "reason": "The door is blocked"},
+    )
     return {"ok": outcome.ok, **json.loads(outcome.content)}
 
 
@@ -32,7 +37,7 @@ def position(run: CandidateSession, item_id: str) -> tuple[float, float, int]:
 def test_it_is_offered_with_a_strict_schema() -> None:
     tool = next(t for t in TOOL_DEFINITIONS if t["name"] == "arrange_furniture")
     assert tool["strict"] is True
-    assert tool["input_schema"]["required"] == ["keep_in_place", "option"]
+    assert tool["input_schema"]["required"] == ["keep_in_place", "profile", "reason"]
 
 
 def test_it_clears_the_tight_bedroom_with_no_conflicts_left() -> None:
@@ -84,14 +89,22 @@ def test_a_piece_placed_by_hand_can_be_kept_while_the_rest_is_arranged() -> None
     assert errors(run) == 0
 
 
-def test_the_options_differ_and_a_missing_option_is_explained() -> None:
+def test_the_profiles_differ_and_an_unknown_profile_is_refused() -> None:
     first, second = session(), session()
-    arrange(first, option=1)
-    found = arrange(second, option=2)
+    arrange(first, profile="functional")
+    found = arrange(second, profile="space")
 
     assert found["ok"] is True
     assert first.operations != second.operations
-    assert session().execute("arrange_furniture", {"keep_in_place": [], "option": 4}).ok is False
+    refused = session().execute(
+        "arrange_furniture", {"keep_in_place": [], "profile": "fancy", "reason": "x"}
+    )
+    assert refused.ok is False
+    # A rearrangement must say why.
+    unexplained = session().execute(
+        "arrange_furniture", {"keep_in_place": [], "profile": "space", "reason": " "}
+    )
+    assert unexplained.ok is False
 
 
 def test_when_nothing_is_found_the_draft_is_unchanged() -> None:
@@ -105,7 +118,9 @@ def test_when_nothing_is_found_the_draft_is_unchanged() -> None:
 
 
 def test_unknown_pieces_are_refused() -> None:
-    outcome = session().execute("arrange_furniture", {"keep_in_place": ["f99"], "option": 1})
+    outcome = session().execute(
+        "arrange_furniture", {"keep_in_place": ["f99"], "profile": "space", "reason": "x"}
+    )
     assert outcome.ok is False and outcome.error_code == "unknown_item"
 
 

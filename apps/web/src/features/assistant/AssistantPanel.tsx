@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { api, messageOf, type AssistantInfo, type AssistantRun } from "@/lib/api";
 
@@ -25,6 +25,8 @@ type Props = {
   /** A run finished with a suggestion waiting for review. */
   onSuggestion: () => void;
   onReview: (proposalId: string) => void;
+  /** Text to start the next request with, e.g. from "Refine" on a suggestion. */
+  draft?: { text: string; nonce: number } | null;
 };
 
 /** A run that cost a fraction of a tenth of a cent says so, rather than "$0.000". */
@@ -38,7 +40,9 @@ export function formatRunCost(microusd: number): string {
  * Renders nothing unless the server says an assistant is configured. The app
  * never shows an AI control that has nothing behind it.
  */
-export function AssistantPanel({ projectId, revision, blocked, onSuggestion, onReview }: Props) {
+export function AssistantPanel(props: Props) {
+  const { projectId, revision, blocked, onSuggestion, onReview, draft } = props;
+  const box = useRef<HTMLTextAreaElement>(null);
   const [info, setInfo] = useState<AssistantInfo | null>(null);
   const [text, setText] = useState("");
   const [run, setRun] = useState<AssistantRun | null>(null);
@@ -46,6 +50,17 @@ export function AssistantPanel({ projectId, revision, blocked, onSuggestion, onR
   const [failure, setFailure] = useState<string | null>(null);
   const working = sending || (run !== null && WORKING.has(run.status));
   const runStatus = run?.status;
+
+  // A new draft replaces the box's text once (adjusting state while rendering,
+  // so the box never shows the old text first).
+  const [seenDraft, setSeenDraft] = useState<number | null>(null);
+  if (draft && draft.nonce !== seenDraft) {
+    setSeenDraft(draft.nonce);
+    setText(draft.text);
+  }
+  useEffect(() => {
+    if (draft) box.current?.focus();
+  }, [draft]);
 
   useEffect(() => {
     let active = true;
@@ -129,6 +144,7 @@ export function AssistantPanel({ projectId, revision, blocked, onSuggestion, onR
         <label className="block">
           <span className="label">What would you like to change?</span>
           <textarea
+            ref={box}
             className="field min-h-20 py-2"
             maxLength={info.max_request_chars}
             value={text}

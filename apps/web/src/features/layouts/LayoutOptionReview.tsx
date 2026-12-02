@@ -7,6 +7,7 @@ import { headline } from "@/features/studio/status";
 import type { LayoutOption } from "@/lib/api";
 import type { DisplayUnit } from "@/lib/scene/types";
 
+import { DesignRules } from "./DesignRules";
 import { scoreLines } from "./scores";
 
 type Props = {
@@ -31,6 +32,7 @@ export function LayoutOptionReview({ option, unit, busy, failure, blocked, onCho
         <h2 id="option-title" ref={heading} tabIndex={-1} className="text-lg font-semibold">
           Option {option.label}
         </h2>
+        <p className="text-sm font-medium">{option.profile_label}</p>
         <p className="mt-0.5 text-xs text-muted">
           Layout option · preview only. Dashed outlines show where things are now.
         </p>
@@ -44,6 +46,7 @@ export function LayoutOptionReview({ option, unit, busy, failure, blocked, onCho
           </div>
         ))}
       </dl>
+      <DesignRules design={option.design} open />
       {failure && (
         <p role="alert" className="rounded-lg bg-conflict-wash p-3 text-sm text-conflict">
           {failure}

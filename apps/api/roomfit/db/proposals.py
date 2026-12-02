@@ -20,6 +20,7 @@ from roomfit.db.models import Project, Proposal, SceneRevision
 from roomfit.geometry import ENGINE_VERSION, SceneDocument, validate_scene
 from roomfit.geometry.report import Severity
 from roomfit.geometry.upgrade import upgrade_document
+from roomfit.proposals.compare import DISRUPTIVE_MOVES, moved_existing
 from roomfit.proposals.operations import Operation, apply_operations
 
 MAX_PENDING_PER_PROJECT = 20
@@ -44,6 +45,12 @@ class ProposalClosed(Exception):
 
 
 class HasConflicts(Exception):
+    def __init__(self, count: int) -> None:
+        super().__init__(count)
+        self.count = count
+
+
+class IsDisruptive(Exception):
     def __init__(self, count: int) -> None:
         super().__init__(count)
         self.count = count
@@ -143,6 +150,7 @@ def apply(
     proposal_id: uuid.UUID,
     expected_revision: int,
     accept_conflicts: bool,
+    accept_disruptive: bool = False,
 ) -> Proposal:
     project = repository.lock_project(db, owner_id, project_id, "edit")
     proposal = _lock_proposal(db, project_id, proposal_id)
@@ -162,6 +170,9 @@ def apply(
     errors = sum(i.severity is Severity.ERROR for i in validate_scene(candidate).issues)
     if errors and not accept_conflicts:
         raise HasConflicts(errors)
+    moved = moved_existing(base, candidate)
+    if len(moved) >= DISRUPTIVE_MOVES and not accept_disruptive:
+        raise IsDisruptive(len(moved))
 
     repository.add_revision(db, project, candidate, owner_id, "suggestion")
     proposal.state = "applied"

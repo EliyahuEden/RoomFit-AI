@@ -57,7 +57,19 @@ test("compare layouts, preview one, then apply it only on approval", async ({ pa
   await review.getByRole("button", { name: "Review and apply option A" }).click();
   const proposal = page.getByTestId("proposal-review");
   await expect(proposal.getByRole("heading", { name: "Layout option A" })).toBeVisible();
-  await page.getByRole("button", { name: "Apply to my room", exact: true }).click();
+  await expect(proposal.getByTestId("design-changes")).toContainText("out of 100");
+  // Before shows the room as it is; After the suggestion.
+  await proposal.getByRole("button", { name: "Before", exact: true }).click();
+  expect(await outline(page, "Bed")).toBe(before.bed);
+  await proposal.getByRole("button", { name: "After", exact: true }).click();
+  expect(await outline(page, "Bed")).toBe(previewed);
+  const apply = page.getByRole("button", { name: "Apply to my room", exact: true });
+  if (await proposal.getByTestId("disruptive").isVisible()) {
+    // Three or more of the user's pieces move: applying needs a deliberate yes.
+    await expect(apply).toBeDisabled();
+    await proposal.getByTestId("accept-disruptive").check();
+  }
+  await apply.click();
 
   await expect(page.getByTestId("save-state")).toHaveText("Saved · version 3");
   expect(await outline(page, "Bed")).toBe(previewed);

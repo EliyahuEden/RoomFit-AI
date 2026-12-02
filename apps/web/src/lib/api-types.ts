@@ -1007,6 +1007,11 @@ export interface components {
              * @default false
              */
             accept_conflicts: boolean;
+            /**
+             * Accept Disruptive
+             * @default false
+             */
+            accept_disruptive: boolean;
             /** Expected Revision */
             expected_revision: number;
         };
@@ -1240,6 +1245,17 @@ export interface components {
              * @constant
              */
             confirm: "delete my account";
+        };
+        /** DesignScore */
+        DesignScore: {
+            /** Moved */
+            moved: number;
+            /** Profile */
+            profile: string;
+            /** Rules */
+            rules: components["schemas"]["RuleScore"][];
+            /** Total */
+            total: number;
         };
         /**
          * DimensionSource
@@ -1518,10 +1534,17 @@ export interface components {
         ItemKind: "bed" | "wardrobe" | "desk" | "chair" | "sofa" | "table" | "storage" | "rug" | "other";
         /** LayoutOption */
         LayoutOption: {
+            design: components["schemas"]["DesignScore"];
             /** Label */
             label: string;
             /** Operations */
             operations: components["schemas"]["MoveItem"][];
+            /** Profile */
+            profile: string;
+            /** Profile Label */
+            profile_label: string;
+            /** Profile Summary */
+            profile_summary: string;
             report: components["schemas"]["ValidationReport"];
             scene: components["schemas"]["SceneDocument-Output"];
             scores: components["schemas"]["LayoutScores"];
@@ -1935,6 +1958,10 @@ export interface components {
             created_at: string;
             /** Decided At */
             decided_at: string | null;
+            design_after: components["schemas"]["DesignScore"];
+            design_before: components["schemas"]["DesignScore"];
+            /** Disruptive */
+            disruptive: boolean;
             /**
              * Id
              * Format: uuid
@@ -2070,6 +2097,19 @@ export interface components {
             size_estimated: boolean;
             /** Vertices */
             vertices: components["schemas"]["Point"][];
+        };
+        /** RuleScore */
+        RuleScore: {
+            /** Detail */
+            detail: string;
+            /** Label */
+            label: string;
+            /** Rule */
+            rule: string;
+            /** Score */
+            score: number;
+            /** Weight */
+            weight: number;
         };
         /**
          * Rules

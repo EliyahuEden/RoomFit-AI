@@ -266,6 +266,53 @@ def test_remaining_conflicts_must_be_accepted_explicitly(client: TestClient) -> 
     assert accepted["project"]["report"]["status"] == "invalid"
 
 
+# Three desks apart; the rearrangement moves all three of the user's pieces.
+SPREAD = scene(desk("a"), desk("b", x_mm=2101), desk("c", x_mm=701, y_mm=2000))
+REARRANGE = [move("a", 3201, 351), move("b", 2101, 2000), move("c", 701, 1200)]
+
+
+def test_a_rearrangement_must_be_confirmed_explicitly(client: TestClient) -> None:
+    project = room(client, SPREAD)
+    proposal = proposed(client, project, REARRANGE)
+    assert proposal["disruptive"] is True
+    # Design preferences are scored before and after, with the rule details.
+    assert all(r["detail"] for r in proposal["design_after"]["rules"])
+
+    refused = apply(client, project, proposal)
+    assert refused.status_code == 409
+    assert error_code(refused) == "is_disruptive"
+    assert "3 pieces" in refused.json()["error"]["message"]
+    assert revisions(client, project) == [1]
+
+    confirmed = client.post(
+        f"{base_url(project)}/{proposal['id']}/apply",
+        json={"expected_revision": 1, "accept_disruptive": True},
+    )
+    assert confirmed.status_code == 200, confirmed.text
+    assert revisions(client, project) == [1, 2]
+
+
+def test_a_small_change_needs_no_confirmation(client: TestClient) -> None:
+    project = room(client, SPREAD)
+    proposal = proposed(client, project, REARRANGE[:2])
+    assert proposal["disruptive"] is False
+    assert apply(client, project, proposal).status_code == 200
+
+
+@pytest.mark.parametrize("value", ["true", 1, None])
+def test_confirming_a_rearrangement_must_be_a_real_boolean(
+    client: TestClient, value: object
+) -> None:
+    project = room(client, SPREAD)
+    proposal = proposed(client, project, REARRANGE)
+    response = client.post(
+        f"{base_url(project)}/{proposal['id']}/apply",
+        json={"expected_revision": 1, "accept_disruptive": value},
+    )
+    assert response.status_code == 422
+    assert revisions(client, project) == [1]
+
+
 @pytest.mark.parametrize("value", ["true", 1, None])
 def test_accepting_conflicts_must_be_a_real_boolean(client: TestClient, value: object) -> None:
     project = room(client)

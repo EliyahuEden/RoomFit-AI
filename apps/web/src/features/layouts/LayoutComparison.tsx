@@ -8,6 +8,8 @@ import { headline } from "@/features/studio/status";
 import type { LayoutOption, LayoutResponse } from "@/lib/api";
 import type { DisplayUnit } from "@/lib/scene/types";
 
+import { DesignRules } from "./DesignRules";
+
 import {
   ordered,
   outcomeText,
@@ -92,6 +94,10 @@ export function LayoutComparison({ result, unit, busy, onPreview, onMore, onClos
                     <h3 className="text-base font-semibold">Option {option.label}</h3>
                     <StatusBadge tone={status.tone}>{status.text}</StatusBadge>
                   </div>
+                  <div data-testid="layout-profile">
+                    <p className="text-sm font-medium">{option.profile_label}</p>
+                    <p className="text-xs text-muted">{option.profile_summary}</p>
+                  </div>
                   <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 text-sm">
                     {scoreLines(option.scores, unit).map((line) => (
                       <div key={line.key} className="contents">
@@ -100,6 +106,7 @@ export function LayoutComparison({ result, unit, busy, onPreview, onMore, onClos
                       </div>
                     ))}
                   </dl>
+                  <DesignRules design={option.design} />
                   <p className="text-xs text-muted">
                     Moves {option.operations.length}{" "}
                     {option.operations.length === 1 ? "piece" : "pieces"}.
@@ -116,7 +123,8 @@ export function LayoutComparison({ result, unit, busy, onPreview, onMore, onClos
       )}
       <p className="mt-4 text-xs text-muted">
         Measurements come from the plan: clear floor is measured on a 10 cm grid. Every option was
-        checked by the same fit engine as your room. Positions are tried in steps, so a layout
+        checked by the same fit engine as your room. Each option is the best found for its
+        aim; design preferences are scored with that aim’s weights. Positions are tried in steps, so a layout
         that isn’t shown may still exist.
       </p>
     </section>

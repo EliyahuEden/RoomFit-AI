@@ -115,11 +115,19 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
   const [deciding, setDeciding] = useState(false);
   const [decisionError, setDecisionError] = useState<string | null>(null);
   const [suggestionsVersion, setSuggestionsVersion] = useState(0);
+  // In a suggestion's review: the suggestion whose "before" is shown instead of after.
+  const [beforeOf, setBeforeOf] = useState<string | null>(null);
+  const showingBefore = viewing?.kind === "proposal" && beforeOf === viewing.detail.id;
+  // Text put in the assistant's box by "Refine", with a counter so the same text twice still lands.
+  const [assistantDraft, setAssistantDraft] = useState<{ text: string; nonce: number } | null>(null);
   const previewing = viewing !== null;
 
   /** What is drawn instead of the editor's scene. The layout list draws none. */
   const viewed = useMemo(() => {
     if (!viewing || viewing.kind === "layouts") return null;
+    if (viewing.kind === "proposal" && showingBefore) {
+      return { scene: editorScene, report: viewing.detail.base_report, ghosts: [] };
+    }
     if (viewing.kind === "proposal") {
       return {
         scene: viewing.detail.candidate_scene,
@@ -133,7 +141,7 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
       report: shown.report,
       ghosts: ghostsBetween(editorScene.items, shown.scene.items),
     };
-  }, [viewing, editorScene.items]);
+  }, [viewing, editorScene, showingBefore]);
   const scene = useMemo(
     () =>
       viewed ? { ...viewed.scene, display_unit: editorScene.display_unit } : editorScene,
@@ -298,11 +306,17 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
   const adopt = (detail: ProjectDetail) =>
     dispatch({ type: "applied", scene: detail.scene, revision: detail.revision });
 
-  const applyPreview = (acceptConflicts: boolean) => {
+  const applyPreview = (acceptConflicts: boolean, acceptDisruptive: boolean) => {
     if (viewing?.kind !== "proposal" || dirty) return;
     const { id } = viewing.detail;
     void decide(async () => {
-      const result = await api.applyProposal(project.id, id, state.revision, acceptConflicts);
+      const result = await api.applyProposal(
+        project.id,
+        id,
+        state.revision,
+        acceptConflicts,
+        acceptDisruptive,
+      );
       // The scene and revision come from one server read, so they belong together.
       adopt(result.project);
       closeViewing();
@@ -348,7 +362,7 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
       const detail = await api.createProposal(
         project.id,
         state.revision,
-        `Layout option ${option.label}`,
+        `Layout option ${option.label}: ${option.profile_label}`,
         option.operations,
       );
       setViewing({ kind: "proposal", detail });
@@ -750,6 +764,20 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
                   onApply={applyPreview}
                   onReject={rejectPreview}
                   onClose={closeViewing}
+                  showingBefore={showingBefore}
+                  onShowBefore={(before) => setBeforeOf(before ? viewing.detail.id : null)}
+                  onRefine={
+                    viewing.detail.source === "assistant"
+                      ? () => {
+                          setAssistantDraft({
+                            text: `About “${viewing.detail.title}”: `,
+                            nonce: Date.now(),
+                          });
+                          closeViewing();
+                          setRightTab("suggestions");
+                        }
+                      : undefined
+                  }
                 />
               ) : viewing.kind === "layouts" ? (
                 <div className="space-y-2 text-sm">
@@ -866,6 +894,7 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
                       projectId={project.id}
                       revision={state.revision}
                       blocked={dirty ? "Save or undo your changes first." : null}
+                      draft={assistantDraft}
                       onSuggestion={() => setSuggestionsVersion((n) => n + 1)}
                       onReview={(id) => review({ id })}
                     />

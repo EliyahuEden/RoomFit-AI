@@ -1,5 +1,67 @@
 # Milestone status
 
+## Transformation M3: smarter design (2026-12-02)
+
+**Result: the layout generator and the assistant now judge arrangements the way
+a designer would, and change as little as they can.** Details, weights and
+trade-offs: [08-design-scoring.md](08-design-scoring.md). The fit engine is
+unchanged and still alone decides what fits.
+
+### Built
+
+| Area | What works |
+| --- | --- |
+| What a piece is for | Bed, bedside table, wardrobe, dresser, desk, desk chair, sofa, armchair, coffee table, TV unit, dining table and chairs, bookcase, rug, from the name, kind and size |
+| Design rules | 12 measured preferences (headboard on a wall, bedside tables at the head of the bed, room to open storage, chair at the desk, daylight at the desk, sofa facing the TV, coffee table 35–50 cm away, chairs at the table, clear space inside doors, walking routes, tall pieces on walls, clear floor) plus a cost for moving things. Each score says what was measured. Weights live in a versioned JSON file |
+| Three layouts | Functional, Space optimised and Balanced. The search tries suitable spots first (bed head to a wall, bedside tables at the bed, chair at the desk, coffee table before the sofa, TV opposite it), then each profile picks the best remaining arrangement by its own weights. Every option passes the engine. Cards and the option review show the aim and every rule's score |
+| Smallest change first | Adding one piece "in front of the bed", "beside", "opposite", "against wall B" or anywhere tries no moves, then one, then two, then (only if allowed) a full rearrangement. Locked pieces and the piece it is placed against never move. If nothing works: a measured no ("the clear space in front of the bed is 90 cm deep; the wardrobe needs 65 cm plus 60 cm to open it") and where it would fit instead |
+| Disruptive changes | Moving 3 or more of the user's pieces is a rearrangement. The server works this out from the operations and refuses to apply one without `accept_disruptive: true` (409 `is_disruptive`). The review shows a warning and an "I want my room rearranged" box. Generated layouts get the same check |
+| Review | Before / After switch for the plan and 3D; design scores before and after with the rules that changed; "Refine with the assistant" puts the suggestion's title in the assistant's box |
+| Assistant (prompt v3, tools v3) | New `place_new_furniture` tool; `arrange_furniture` takes a profile and a required reason; replies carry the disruptive flag and design score changes; the prompt asks for the smallest change and a measured no |
+
+### Verified
+
+- Backend: 959 passed (new: 7 for the smallest-change search, 6 for the
+  assistant's place tool, 3 scripted assistant scenarios, 5 for disruptive
+  apply in the API, 20 for the seven-room benchmark). ruff, ruff format and
+  mypy clean.
+- The seven benchmark rooms: every option passes the engine; the Functional
+  option meets each room's design expectations; profiles each choose their
+  best in turn; the impossible room offers nothing and says why.
+- Web unit tests: 389 passed. eslint and tsc clean.
+- End-to-end in Edge: 71 passed, 2 skipped (same skips as before), including
+  the layouts test with the new confirmation and Before / After.
+- In the browser on the test sample room: three options labelled with their
+  aims and rule scores; option B's review showed "4 pieces you placed would
+  move", Apply stayed disabled until confirmed, Before showed the room as it
+  is (3 conflicts), design score 57 → 86. The suggestion was then rejected,
+  so the room is unchanged.
+
+### Changed tests (interface changed on purpose)
+
+- `arrange_furniture` takes `profile` and `reason` instead of an option
+  number, so `test_arrange_tool.py` asks for profiles; it also now checks an
+  unknown profile and an empty reason are refused.
+- `test_tools.py` lists the new `place_new_furniture` tool among the allowed
+  tools (it adds and moves only; no remove or resize).
+- Prompt and tools versions are now 3 in `test_assistant.py`.
+- The layouts end-to-end test ticks the new confirmation when the option is
+  disruptive, and checks Before / After and the design scores.
+
+### Limits
+
+- There is no stored "function" field: a piece named oddly or in another
+  language isn't scored by the relation rules. Adding one needs a schema
+  change.
+- An access zone covers a whole side, so bedside tables on both sides block a
+  bed's side access; the benchmark bed may also be reached from its foot.
+- "In front of" is measured from the target's front; the target never moves
+  in the small-change tiers, but may in an allowed full rearrangement.
+- The search is bounded (400 engine checks, 6 s): "not found" never claims
+  "impossible".
+- The assistant scenarios are scripted. No live model run was made for this
+  milestone (none needed; the approved $2 cap is untouched by tests).
+
 ## Transformation M2: rooms of any shape (2026-12-02)
 
 **Result: a room can be any simple polygon (niches, alcoves, chimney breasts,

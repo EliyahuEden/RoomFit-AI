@@ -17,6 +17,7 @@ export type AssistantInfo = components["schemas"]["AssistantInfo"];
 export type LayoutResponse = components["schemas"]["LayoutResponse"];
 export type LayoutOption = components["schemas"]["LayoutOption"];
 export type LayoutScores = components["schemas"]["LayoutScores"];
+export type DesignScore = components["schemas"]["DesignScore"];
 export type MoveOperation = LayoutOption["operations"][number];
 export type AssistantRun = components["schemas"]["AssistantRun"];
 export type Preferences = components["schemas"]["Preferences"];
@@ -215,10 +216,20 @@ export const api = {
     ),
   proposal: (projectId: string, id: string) =>
     request<ProposalDetail>(proposalPath(projectId, id)),
-  applyProposal: (projectId: string, id: string, expectedRevision: number, accept: boolean) =>
+  applyProposal: (
+    projectId: string,
+    id: string,
+    expectedRevision: number,
+    accept: boolean,
+    acceptDisruptive = false,
+  ) =>
     request<DecisionResult>(
       `${proposalPath(projectId, id)}/apply`,
-      json("POST", { expected_revision: expectedRevision, accept_conflicts: accept }),
+      json("POST", {
+        expected_revision: expectedRevision,
+        accept_conflicts: accept,
+        accept_disruptive: acceptDisruptive,
+      }),
     ),
   rejectProposal: (projectId: string, id: string) =>
     request<DecisionResult>(`${proposalPath(projectId, id)}/reject`, { method: "POST" }),

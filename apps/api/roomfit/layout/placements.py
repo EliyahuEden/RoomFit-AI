@@ -4,11 +4,12 @@ import math
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 
-from shapely.geometry import Polygon
+from shapely.geometry import LineString, Polygon
 
 from roomfit.geometry.footprint import cos_sin
 from roomfit.geometry.models import Face, FurnitureItem, ItemKind, SceneDocument
 from roomfit.geometry.shapes import Solid, face_rectangle, make_solid, wall_frame
+from roomfit.layout.semantics import Function, item_function
 
 # Distance between positions tried along a wall. Ends of walls and the edges of
 # doors and windows are always tried as well.
@@ -135,9 +136,20 @@ def free_placements(item: FurnitureItem, scene: SceneDocument) -> Iterator[Place
 
 
 def desk_placements(chair: FurnitureItem, placed: list[Placement]) -> Iterator[Placement]:
-    """A chair pulled up to the front of a desk or table that is already placed."""
+    """A chair pulled up to the front of a desk or table that is already placed.
+
+    A desk chair goes to a desk and a dining chair to a dining table; never to a
+    coffee table or a TV unit.
+    """
+    seat = item_function(chair)
+    wanted = {
+        Function.DESK_CHAIR: {Function.DESK},
+        Function.DINING_CHAIR: {Function.DINING_TABLE},
+    }.get(seat, {Function.DESK, Function.DINING_TABLE})
     for host in placed:
         if host.item.kind not in (ItemKind.DESK, ItemKind.TABLE):
+            continue
+        if item_function(host.item) not in wanted:
             continue
         _, centre, outward = face_rectangle(host.item, Face.FRONT, 1)
         x = centre[0] + outward[0] * chair.depth_mm / 2
@@ -154,3 +166,75 @@ def candidate_placements(item: FurnitureItem, scene: SceneDocument) -> list[Plac
             seen.add(placement.key)
             found.append(placement)
     return found
+
+
+# How far a coffee table stands from the front of a sofa: the middle of the
+# 35-50 cm that is comfortable to reach and still walk past.
+COFFEE_TABLE_GAP_MM = 425
+# A small gap so a bedside table never touches the bed's side.
+BEDSIDE_GAP_MM = 20
+
+
+def _at(host: FurnitureItem, local_x: float, local_y: float) -> tuple[float, float]:
+    cos, sin = cos_sin(host.rotation_deg)
+    return (host.x_mm + local_x * cos - local_y * sin, host.y_mm + local_x * sin + local_y * cos)
+
+
+def companion_placements(
+    item: FurnitureItem, hosts: list[FurnitureItem], room: Polygon | None = None
+) -> Iterator[Placement]:
+    """Positions that go with a piece already in the room: bedside tables at the
+    head of a bed, a coffee table in front of a sofa, a TV on the wall the sofa
+    faces, chairs around a table."""
+    role = item_function(item)
+    for host in hosts:
+        kind = item_function(host)
+        turn = host.rotation_deg
+        spots: list[tuple[float, float, int]] = []
+        if role is Function.BEDSIDE_TABLE and kind is Function.BED:
+            across = host.width_mm / 2 + item.width_mm / 2 + BEDSIDE_GAP_MM
+            down = -host.depth_mm / 2 + item.depth_mm / 2
+            spots = [(-across, down, turn), (across, down, turn)]
+        elif role is Function.COFFEE_TABLE and kind is Function.SOFA:
+            spots = [(0, host.depth_mm / 2 + COFFEE_TABLE_GAP_MM + item.depth_mm / 2, turn)]
+        elif role is Function.TV_UNIT and kind is Function.SOFA and room is not None:
+            # Straight ahead of the sofa, back against the first wall it meets.
+            reach = _distance_ahead(host, room)
+            if reach is not None:
+                spots = [(0, reach - item.depth_mm / 2 - 1, (turn + 180) % 360)]
+        elif role is Function.DINING_CHAIR and kind is Function.DINING_TABLE:
+            half_w, half_d = host.width_mm / 2, host.depth_mm / 2
+            # Seats stand just clear of the table edge, facing it. (Tucked under,
+            # the engine would count them as overlapping the table.)
+            reach = item.depth_mm / 2 + 10
+            for offset in (
+                (-host.width_mm / 4, host.width_mm / 4) if host.width_mm >= 1200 else (0,)
+            ):
+                spots.append((offset, half_d + reach, (turn + 180) % 360))
+                spots.append((offset, -half_d - reach, turn))
+            # At the ends, turned to face the table across its width.
+            spots.append((-half_w - reach, 0, (turn + 270) % 360))
+            spots.append((half_w + reach, 0, (turn + 90) % 360))
+        for local_x, local_y, rotation in spots:
+            x, y = _at(host, local_x, local_y)
+            yield Placement(
+                item=moved(item, x, y, rotation), wall=None, face="companion", corner=False
+            )
+
+
+def _distance_ahead(item: FurnitureItem, room: Polygon) -> float | None:
+    """How far ahead of the item's centre, straight out of its front, a wall is."""
+    cos, sin = cos_sin(item.rotation_deg)
+    front = (-sin, cos)
+    far = 100_000
+    ray = LineString(
+        [(item.x_mm, item.y_mm), (item.x_mm + front[0] * far, item.y_mm + front[1] * far)]
+    )
+    hit = ray.intersection(room.exterior)
+    if hit.is_empty:
+        return None
+    points = [hit] if hit.geom_type == "Point" else list(getattr(hit, "geoms", []))
+    distances = [
+        math.hypot(p.x - item.x_mm, p.y - item.y_mm) for p in points if p.geom_type == "Point"
+    ]
+    return min(distances) if distances else None

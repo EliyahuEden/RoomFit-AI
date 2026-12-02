@@ -9,6 +9,12 @@
    After each large item, the real engine checks the partial room: every
    check is monotonic, so an error now cannot be fixed by adding furniture.
 4. A complete arrangement is kept only if the real engine finds no error.
+5. Positions that suit each piece are tried first: backs against walls, bedside
+   tables at the head of the bed, chairs at tables, a coffee table in front of
+   the sofa. Pieces that go with another are placed after it.
+6. Up to POOL_SIZE distinct arrangements are collected, then each profile
+   (Space optimised, Functional, Balanced) takes the one its design rules score
+   highest. The rules rank arrangements; they never decide what fits.
 
 The search is deterministic for a given seed and node budget. A time limit is a
 safety net; if it ends a search, the result says so, because a timed-out search
@@ -35,13 +41,32 @@ from roomfit.geometry.shapes import (
     shares_area,
     wall_frame,
 )
+from roomfit.layout.design_rules import DesignScore, design_score, profiles
 from roomfit.layout.feasibility import impossibility_reasons
-from roomfit.layout.placements import Placement, candidate_placements, desk_placements
+from roomfit.layout.placements import (
+    Placement,
+    candidate_placements,
+    companion_placements,
+    desk_placements,
+)
 from roomfit.layout.scores import LayoutScores, score
+from roomfit.layout.semantics import Function, item_function
 from roomfit.proposals.operations import MoveItem
 
 MAX_ARRANGED_ITEMS = 20
 MAX_OPTIONS = 3
+# Distinct valid arrangements collected before the profiles choose among them.
+POOL_SIZE = 8
+# The order options are offered in, and which profile each option is for.
+PROFILE_ORDER = ("functional", "space", "balanced")
+# Pieces placed after the piece they go with, so they can be placed beside it.
+_COMPANIONS = {
+    Function.BEDSIDE_TABLE: Function.BED,
+    Function.COFFEE_TABLE: Function.SOFA,
+    Function.DESK_CHAIR: Function.DESK,
+    Function.DINING_CHAIR: Function.DINING_TABLE,
+    Function.TV_UNIT: Function.SOFA,
+}
 DEFAULT_NODE_BUDGET = 40_000
 DEFAULT_TIME_LIMIT_S = 10.0
 # Footprints at least this large count as major items for telling options apart.
@@ -70,10 +95,17 @@ class LayoutOption(BaseModel):
     model_config = ConfigDict(json_schema_serialization_defaults_required=True)
 
     label: str
+    # The profile this option is best for, e.g. "functional", with its name and
+    # what it aims for.
+    profile: str
+    profile_label: str
+    profile_summary: str
     operations: list[MoveItem]
     scene: SceneDocument
     report: ValidationReport
     scores: LayoutScores
+    # The design rules for this option's profile, with the measurement behind each.
+    design: DesignScore
 
 
 class LayoutResult(BaseModel):
@@ -129,9 +161,21 @@ class _Search:
         # engine checks are only worth their cost when it is on.
         self.route_check = scene.rules.walkway_width_mm is not None and bool(self.doors)
         self.candidates = {item.id: self._usable(item) for item in movable}
+        present = {item_function(i) for i in scene.items}
+        # Pieces that others stand beside (a bed with bedside tables) need room
+        # around them, so they try spots away from corners first.
+        self.hosts = {host for companion, host in _COMPANIONS.items() if companion in present}
+        self.companions: dict[Function, list[FurnitureItem]] = {}
+        for item in movable:
+            host_role = _COMPANIONS.get(item_function(item))
+            if host_role is not None:
+                self.companions.setdefault(host_role, []).append(item)
+        self._companion_room: dict[tuple[float, float, int], int] = {}
         self.order = sorted(
             movable,
             key=lambda i: (
+                # Companions after their host, so they can stand beside it.
+                _COMPANIONS.get(item_function(i)) in present,
                 i.kind is ItemKind.CHAIR,  # chairs last: they can pull up to a desk
                 len(self.candidates[i.id]),
                 -i.width_mm * i.depth_mm,
@@ -168,6 +212,19 @@ class _Search:
             ):
                 return False
         return all(self._access_ok(kept, [p.solid]) for kept in self.kept_access)
+
+    def _room_for_companions(self, p: Placement) -> int:
+        """For a host such as a bed: how many of its companions' spots are free here."""
+        if item_function(p.item) not in self.hosts:
+            return 0
+        if p.key not in self._companion_room:
+            free = 0
+            for companion in self.companions.get(item_function(p.item), []):
+                for spot in companion_placements(companion, [p.item], self.room):
+                    if self._fits_alone(spot) and self._fits_with(spot, [p]):
+                        free += 1
+            self._companion_room[p.key] = free
+        return self._companion_room[p.key]
 
     # ------------------------------------------------------------ partial checks
 
@@ -235,6 +292,10 @@ class _Search:
 
         def ordered(item: FurnitureItem, placed: list[Placement]) -> list[Placement]:
             options = list(self.candidates[item.id])
+            hosts = [*self.kept_items, *(q.item for q in placed)]
+            options = [
+                p for p in companion_placements(item, hosts, self.room) if self._fits_alone(p)
+            ] + options
             if item.kind is ItemKind.CHAIR:
                 options = [
                     p for p in desk_placements(item, placed) if self._fits_alone(p)
@@ -244,16 +305,19 @@ class _Search:
                     # Try positions other options already used last, for variety.
                     (p.item.id, p.wall, p.item.rotation_deg) in used_before
                     and item.id in self.major,
-                    p.face != "desk",
+                    p.face not in ("desk", "companion"),
                     p.wall is None,
-                    not p.corner,
+                    # A piece's back against the wall is how most furniture stands.
+                    p.face != "back",
+                    -self._room_for_companions(p),
+                    p.corner if item_function(item) in self.hosts else not p.corner,
                     rng.random(),
                     p,
                 )
                 for p in options
             ]
-            keyed.sort(key=lambda k: k[:5])
-            return [k[5] for k in keyed]
+            keyed.sort(key=lambda k: k[:-1])
+            return [k[-1] for k in keyed]
 
         def descend(
             depth: int, placed: list[Placement]
@@ -288,6 +352,43 @@ class _Search:
             return None
 
         return descend(0, [])
+
+
+def _choose(
+    before: SceneDocument,
+    candidates: list[tuple[SceneDocument, list[MoveItem], ValidationReport]],
+    count: int,
+) -> list[LayoutOption]:
+    """Profiles choose in turn: Functional takes the arrangement its rules score
+    highest, then Space the best of the rest, then Balanced. So each option is
+    the best by its own profile of itself and every option after it."""
+    chosen: list[LayoutOption] = []
+    left = list(candidates)
+    for label, name in zip("ABC", PROFILE_ORDER[:count], strict=False):
+        if not left:
+            break
+        scored = [
+            (design_score(c[0], name, report=c[2], before=before), index)
+            for index, c in enumerate(left)
+        ]
+        # Ties go to the earlier find, so results replay exactly.
+        best, index = max(scored, key=lambda s: (s[0].total, -s[1]))
+        candidate, operations, report = left.pop(index)
+        profile = profiles()[name]
+        chosen.append(
+            LayoutOption(
+                label=label,
+                profile=name,
+                profile_label=profile.label,
+                profile_summary=profile.summary,
+                operations=operations,
+                scene=candidate,
+                report=report,
+                scores=score(candidate),
+                design=best,
+            )
+        )
+    return chosen
 
 
 def _differs(a: Placement, b: Placement) -> bool:
@@ -390,43 +491,25 @@ def generate_layouts(
     # search cannot use it all.
     restarts = count * 4
     restart_budget = max(1, node_budget // restarts)
+    pool = max(count, POOL_SIZE)
     try:
         for restart in range(restarts):
-            if len(found) == count:
-                stopped = StopReason.ENOUGH
+            if len(found) == pool:
                 break
             rng = random.Random(f"{seed}:{restart}")
             got = search.run_once(rng, [f[0] for f in found], restart_budget)
             if got:
                 found.append(got)
-        else:
-            stopped = StopReason.ENOUGH if len(found) == count else StopReason.NODE_BUDGET
+        stopped = StopReason.ENOUGH if len(found) >= count else StopReason.NODE_BUDGET
     except _OutOfBudget as stop:
-        stopped = stop.reason
+        stopped = StopReason.ENOUGH if len(found) >= count else stop.reason
 
-    options = []
+    candidates = []
     for placed, report in found:
-        candidate = search._scene_with(placed)
         operations = _operations(scene, placed)
-        if not operations:
-            continue  # the current arrangement; nothing to suggest
-        options.append(
-            LayoutOption(
-                label="",
-                operations=operations,
-                scene=candidate,
-                report=report,
-                scores=score(candidate),
-            )
-        )
-    options.sort(
-        key=lambda o: (
-            -o.scores.open_floor_area_mm2,
-            -(o.scores.least_spare_access_mm if o.scores.least_spare_access_mm is not None else -1),
-        )
-    )
-    for index, option in enumerate(options):
-        option.label = "ABC"[index]
+        if operations:  # the current arrangement is not a suggestion
+            candidates.append((search._scene_with(placed), operations, report))
+    options = _choose(scene, candidates, count)
 
     if options:
         return result(LayoutOutcome.FOUND, [], stopped, options, search.nodes)

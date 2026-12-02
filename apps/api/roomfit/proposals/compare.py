@@ -73,6 +73,20 @@ def scene_changes(base: SceneDocument, candidate: SceneDocument) -> list[Change]
     return changes
 
 
+# A suggestion that moves this many of the pieces already in the room is a
+# rearrangement, not a small change: the person must confirm it knowingly.
+DISRUPTIVE_MOVES = 3
+
+
+def moved_existing(base: SceneDocument, candidate: SceneDocument) -> list[str]:
+    """Ids of pieces already in the room that the candidate moves or turns."""
+    return [c.item_id for c in scene_changes(base, candidate) if c.kind is ChangeKind.MOVED]
+
+
+def is_disruptive(base: SceneDocument, candidate: SceneDocument) -> bool:
+    return len(moved_existing(base, candidate)) >= DISRUPTIVE_MOVES
+
+
 # For these, the first item is the subject; the rest merely stand in its way and
 # may differ while it is still the same problem.
 _SUBJECT_ONLY = {IssueCode.ACCESS_BLOCKED, IssueCode.WALKWAY_UNREACHABLE}

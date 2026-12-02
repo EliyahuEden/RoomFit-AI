@@ -16,7 +16,8 @@ from roomfit.db.models import Project, Proposal
 from roomfit.db.session import get_session
 from roomfit.geometry import SceneDocument, validate_scene
 from roomfit.geometry.report import ValidationIssue, ValidationReport
-from roomfit.proposals.compare import Change, issue_differences, scene_changes
+from roomfit.layout.design_rules import DesignScore, design_score
+from roomfit.proposals.compare import Change, is_disruptive, issue_differences, scene_changes
 from roomfit.proposals.operations import MAX_OPERATIONS, Operation, apply_operations
 
 router = APIRouter(prefix="/api/v1/projects/{project_id}/proposals")
@@ -27,6 +28,7 @@ ERRORS: dict[int | str, dict[str, Any]] = UNAUTHORIZED | {
     422: {"model": ErrorResponse},
 }
 
+DESIGN_PROFILE = "balanced"
 Revision = Annotated[int, Field(strict=True, ge=1, le=2_000_000_000)]
 Title = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
 
@@ -47,6 +49,8 @@ class ApplyRequest(_Request):
     expected_revision: Revision
     # Must be true to apply a suggestion that still has conflicts.
     accept_conflicts: Annotated[bool, Field(strict=True)] = False
+    # Must be true to apply a suggestion that moves several pieces already placed.
+    accept_disruptive: Annotated[bool, Field(strict=True)] = False
 
 
 class UndoRequest(_Request):
@@ -76,6 +80,11 @@ class ProposalDetail(ProposalSummary):
     base_report: ValidationReport
     introduced: list[ValidationIssue]
     resolved: list[ValidationIssue]
+    # Moves DISRUPTIVE_MOVES or more pieces already in the room: needs confirming.
+    disruptive: bool
+    # Design preferences (docs/08), scored before and after with the Balanced weights.
+    design_before: DesignScore
+    design_after: DesignScore
 
 
 class DecisionResult(BaseModel):
@@ -114,6 +123,9 @@ def _full(db: Session, proposal: Proposal, project: Project) -> ProposalDetail:
         base_report=base_report,
         introduced=introduced,
         resolved=resolved,
+        disruptive=is_disruptive(base, candidate),
+        design_before=design_score(base, DESIGN_PROFILE, report=base_report),
+        design_after=design_score(candidate, DESIGN_PROFILE, report=candidate_report, before=base),
     )
 
 
@@ -169,7 +181,13 @@ def apply_proposal(
     user: uuid.UUID = Depends(current_user_id),
 ) -> DecisionResult:
     proposal = proposals.apply(
-        db, user, project_id, proposal_id, body.expected_revision, body.accept_conflicts
+        db,
+        user,
+        project_id,
+        proposal_id,
+        body.expected_revision,
+        body.accept_conflicts,
+        body.accept_disruptive,
     )
     return _decision(db, user, proposal)
 
