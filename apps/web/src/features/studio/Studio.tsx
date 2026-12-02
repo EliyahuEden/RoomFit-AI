@@ -58,6 +58,8 @@ import { Library, type NewItem } from "./Library";
 import { PlanView } from "./PlanView";
 import { ClearanceLegend, DEFAULT_WALKWAY_MM } from "./ClearanceLayer";
 import { RoomPanel } from "./RoomPanel";
+import { RoomBuilder } from "../roombuilder/RoomBuilder";
+import type { RoomEditResult } from "@/lib/scene/roomEdit";
 import { ShoppingPanel } from "./ShoppingPanel";
 import { headline } from "./status";
 import { StudioHeader } from "./StudioHeader";
@@ -142,6 +144,9 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
   const ghosts = viewed?.ghosts;
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  // "Edit walls": the room builder replaces the plan; 3D previews its draft.
+  const [wallEditing, setWallEditing] = useState(false);
+  const [wallDraft, setWallDraft] = useState<RoomEditResult | null>(null);
   const [chosenView, setView] = useState<ViewMode | null>(null);
   const wide = useIsWide();
   const view = chosenView ?? (wide ? "split" : "plan");
@@ -460,7 +465,20 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
         ? "Unsaved changes"
         : `Saved · version ${state.revision}`;
 
-  const plan = (
+  const closeWalls = () => {
+    setWallEditing(false);
+    setWallDraft(null);
+  };
+  const plan = wallEditing ? (
+    <div className="absolute inset-0">
+      <RoomBuilder scene={editorScene} unit={editorScene.display_unit} onDraft={setWallDraft}
+        onCancel={closeWalls}
+        onDone={(edited) => {
+          dispatch({ type: "editWalls", room: edited.room, items: edited.items, obstacles: edited.obstacles });
+          closeWalls();
+        }} />
+    </div>
+  ) : (
     <div className="absolute inset-0">
       <PlanView
         scene={scene}
@@ -482,8 +500,9 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
   );
   const threeD = (
     <div className="absolute inset-0">
-      <RoomView3D scene={scene} selectedId={selectedId} conflictIds={liveConflictIds}
-        onSelect={selectItem} dispatch={previewing ? undefined : dispatch} />
+      <RoomView3D scene={wallEditing && wallDraft ? wallDraft.scene : scene} selectedId={selectedId}
+        conflictIds={liveConflictIds} onSelect={selectItem}
+        dispatch={previewing || wallEditing ? undefined : dispatch} />
     </div>
   );
 
@@ -614,8 +633,14 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
           {previewing && (
             <p className="text-sm text-muted">Close the preview to edit furniture or the room.</p>
           )}
+          {wallEditing && !previewing && (
+            <p className="text-sm text-muted">
+              Editing walls. Doors and windows move with their walls. Press Done to keep the new
+              shape as one change you can undo, or Cancel.
+            </p>
+          )}
           {/* Hidden, not removed, so half-filled forms survive a preview. */}
-          <div hidden={previewing}>
+          <div hidden={previewing || wallEditing}>
             <div className="mb-4 grid grid-cols-2 rounded-md bg-wash p-0.5" role="group" aria-label="Edit">
               {(["furniture", "room"] as const).map((value) => (
                 <button key={value} type="button" className="segment justify-center"
@@ -636,7 +661,14 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
                   // Placing needs the plan on screen.
                   if (template && view === "3d") setView("split");
                 }} />
-              <RoomPanel projectId={project.id} scene={editorScene} dispatch={dispatch} />
+              <RoomPanel projectId={project.id} scene={editorScene} dispatch={dispatch}
+                onEditWalls={() => {
+                  setSelectedId(null);
+                  setPlacing(null);
+                  setWallEditing(true);
+                  // The builder needs the plan on screen.
+                  if (view === "3d") setView("split");
+                }} />
             </div>
           </div>
         </aside>

@@ -1,5 +1,6 @@
 """Where an item could go: against a wall, on a coarse free grid, or at a desk."""
 
+import math
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 
@@ -66,22 +67,26 @@ def moved(item: FurnitureItem, x: float, y: float, rotation: int) -> FurnitureIt
 
 
 def rotation_facing(normal: tuple[int, int], target: tuple[float, float]) -> int:
-    """The right-angle rotation that turns a local face normal to `target`."""
-    for rotation in (0, 90, 180, 270):
-        cos, sin = cos_sin(rotation)
-        nx, ny = normal
-        if (
-            abs(nx * cos - ny * sin - target[0]) < 1e-9
-            and abs(nx * sin + ny * cos - target[1]) < 1e-9
-        ):
-            return rotation
-    raise ValueError("walls are axis-aligned, so a right-angle rotation always exists")
+    """The whole-degree rotation that turns a local face normal closest to `target`."""
+    turn = math.degrees(math.atan2(target[1], target[0]) - math.atan2(normal[1], normal[0]))
+    return round(turn) % 360
+
+
+def facing_error(rotation: int, normal: tuple[int, int], target: tuple[float, float]) -> float:
+    """How far, in radians, a face turned by `rotation` misses `target`."""
+    cos, sin = cos_sin(rotation)
+    nx, ny = normal
+    turned = (nx * cos - ny * sin, nx * sin + ny * cos)
+    cross = turned[0] * target[1] - turned[1] * target[0]
+    dot = turned[0] * target[0] + turned[1] * target[1]
+    return abs(math.atan2(cross, dot))
 
 
 def wall_placements(item: FurnitureItem, scene: SceneDocument) -> Iterator[Placement]:
     for wall in range(len(scene.room.vertices)):
         frame = wall_frame(scene, wall)
         outward = (-frame.inward[0], -frame.inward[1])
+        slanted = abs(frame.along[0]) > 1e-9 and abs(frame.along[1]) > 1e-9
         edges = [
             edge
             for opening in scene.room.openings
@@ -96,6 +101,12 @@ def wall_placements(item: FurnitureItem, scene: SceneDocument) -> Iterator[Place
             span = frame.length - along
             if span < 0:
                 continue
+            if slanted:
+                # Rotations are whole degrees and centres half millimetres, so
+                # against a slanted wall the piece is a little off it. Step it in
+                # just far enough that its back corners stay on the room side.
+                tilt = facing_error(rotation, normal, outward)
+                across += 2 * (math.ceil(math.sin(tilt) * along / 2) + 1)
             offsets = {0.0, span, *range(WALL_STEP_MM, int(span), WALL_STEP_MM)}
             # Right beside a door or window, on either side of it.
             offsets |= {o for e in edges for o in (e, e - along) if 0 <= o <= span}

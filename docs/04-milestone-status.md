@@ -1,5 +1,54 @@
 # Milestone status
 
+## Transformation M2: rooms of any shape (2026-12-02)
+
+**Result: a room can be any simple polygon (niches, alcoves, chimney breasts,
+angled walls, triangles), drawn and reshaped with the pointer.** Schema 3 was
+widened, not replaced: every saved room loads unchanged. Engine 0.4.0.
+
+### Built
+
+| Area | What works |
+| --- | --- |
+| Room rules (API) | 3 to 64 corners at any angle. Walls at least 10 cm (short enough for a niche's returns); the room at least 30 cm across in every direction; corners must turn by at least 1°; walls must not cross. Doors and windows are measured along a wall's true length |
+| Engine | All checks already worked on polygons. Furniture placed against a slanted wall by the layout generator is turned to face the room and stepped in just enough that rounding never pushes it through. The tight-fit warning says nothing (rather than something wrong) where a slanted wall is in the way |
+| Room builder | Drag a wall (its neighbours keep their direction, so square corners stay square) or a corner; double-click a wall to add a corner, Delete removes it; a Niche tool (width, depth, into or out of the room); click a length to type it; draw a new outline corner by corner. Snaps to 1 cm and lines corners up with their neighbours (Alt for free). Its own undo and redo; arrow keys push the selected wall |
+| Nothing dropped silently | Doors and windows move with their wall, or with the part of a wall that was split. An edit that would leave one without wall, put a niche over one, or make a room the API refuses is not kept, and says why. Furniture left outside the new walls is named; it is never moved, and the fit check flags it |
+| New room | A third shape, "Custom shape", starts the builder from your measured width and depth |
+| Studio | "Edit walls" in the Room tab puts the builder where the plan was, with the 3D view previewing the draft. Done keeps the whole edit as one undo step |
+| Rest of the app | Walls past Z are AA, AB; slanted walls are named like "bottom-right". Labels run along each wall and shorten on short walls (plan, builder and printed sheet). Snapping pulls a piece turned to match a slanted wall flush against it; "Back to wall E" in the inspector turns and places a piece against any angled wall. Gap figures are hidden where a slanted wall makes them inexact. New pieces start inside any shape |
+
+### Verified
+
+- Backend: 917 passed, including 8 new engine tests (the niche with a
+  wardrobe in it and beside it, a door on a 45° wall with its swing blocked,
+  opening length on a diagonal, placements against a diagonal, the layout
+  generator in the niche room, a triangle and a gable). ruff and mypy clean.
+- Web unit tests: 389 passed (15 for wall editing and the outline rules, 6
+  for angled walls in snapping, gaps, placement and labels).
+- End-to-end in Edge: the brief's example (400 × 350 room, 80 × 60 niche cut
+  with the Niche tool, wardrobe fits in it and conflicts beside it, 3D,
+  saved and reloaded) and studio wall editing (drag, typed length, corner
+  added, bent and removed, one undo step). Full suite: 71 passed, 2 skipped.
+- In the browser on the sample room: niche cut beside the window; the window
+  moved to its new wall; fit check and 3D followed.
+
+### Changed tests (rules changed on purpose)
+
+- `test_models.py` and `test_projects.py` used a slanted wall as the example
+  of a bad room. Slanted walls are now allowed, so the examples are a room
+  with crossing walls, too few or too many corners, a too-short wall and a
+  barely-bent wall. The same refusals are still checked.
+- Two tests pin the engine version; they now expect 0.4.0.
+
+### Limits
+
+- Walls are straight. A curved wall has to be drawn as several short ones.
+- Drawing a new outline is offered only while the room has no doors or
+  windows, since they would have no wall to go on.
+- Rotations stay whole degrees, so a piece against a wall at an odd angle
+  can stand up to about a millimetre off it.
+
 ## Transformation M1: direct editing (2026-12-02)
 
 **Result: furniture, doors and windows can be moved, turned and resized with

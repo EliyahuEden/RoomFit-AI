@@ -32,6 +32,11 @@ export type Action =
   | { type: "setSizeEstimated"; estimated: boolean }
   /** New room measurements. Openings and furniture keep their positions. */
   | { type: "setRoom"; vertices: Point[]; ceiling_height_mm: number }
+  /**
+   * Walls edited in the room builder: the outline, the openings carried along
+   * and, if the room had to shift on the sheet, furniture and obstacles too.
+   */
+  | { type: "editWalls"; room: Pick<Scene["room"], "vertices" | "openings">; items: Item[]; obstacles: Obstacle[] }
   | { type: "gestureBegin" }
   /** Moving, turning or resizing one item while dragging. */
   | { type: "gestureMove"; id: string; x_mm?: number; y_mm?: number; patch?: ItemPatch }
@@ -128,6 +133,17 @@ export function reducer(state: EditorState, action: Action): EditorState {
           // New measurements need a fresh look at what is in the room.
           features_confirmed: false,
         },
+      });
+    case "editWalls":
+      return replace(state, {
+        room: {
+          ...state.present.room,
+          vertices: action.room.vertices,
+          openings: action.room.openings,
+          features_confirmed: false,
+        },
+        items: action.items,
+        obstacles: action.obstacles,
       });
     case "setSizeEstimated":
       return replace(state, {

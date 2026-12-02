@@ -5,13 +5,26 @@ import { useState } from "react";
 
 import { api, messageOf } from "@/lib/api";
 import { lShape, rectangle, type NotchCorner } from "@/lib/scene/room";
-import { DEFAULT_RULES, LIMITS, type DisplayUnit, type Point } from "@/lib/scene/types";
-import { parseLengthInRange, type ParsedLength } from "@/lib/scene/units";
+import type { RoomEditResult } from "@/lib/scene/roomEdit";
+import { DEFAULT_RULES, LIMITS, type DisplayUnit, type Point, type Scene } from "@/lib/scene/types";
+import { parseLengthInRange, withUnit, type ParsedLength } from "@/lib/scene/units";
 
 import { usePreferences } from "../account/usePreferences";
+import { RoomBuilder } from "../roombuilder/RoomBuilder";
 import { RoomOutline } from "./RoomOutline";
 
-type Shape = "rectangle" | "l";
+type Shape = "rectangle" | "l" | "custom";
+
+/** An empty room to draw in, started from the measured width and depth. */
+const blankScene = (vertices: Point[], unit: DisplayUnit): Scene => ({
+  schema_version: 3,
+  display_unit: unit,
+  room: { vertices, ceiling_height_mm: 2500, openings: [], features_confirmed: false, size_estimated: false },
+  items: [],
+  obstacles: [],
+  rules: { ...DEFAULT_RULES },
+  budget: null,
+});
 type Measure = "width" | "depth" | "ceiling" | "notchWidth" | "notchDepth";
 
 const EMPTY: Record<Measure, string> = {
@@ -72,6 +85,8 @@ export function RoomForm({ estimated = false }: { estimated?: boolean }) {
   const [saving, setSaving] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const [template, setTemplate] = useState<string | null>(null);
+  // The latest drawing, for "Custom shape".
+  const [drawn, setDrawn] = useState<RoomEditResult | null>(null);
 
   const side = LIMITS.roomSide;
   const parsed: Record<Measure, ParsedLength> = {
@@ -110,8 +125,12 @@ export function RoomForm({ estimated = false }: { estimated?: boolean }) {
   }
 
   let outline: Point[] | null = null;
+  let drawProblem: string | null = null;
   if (width !== null && depth !== null) {
-    if (shape === "rectangle") outline = rectangle(width, depth);
+    if (shape === "custom") {
+      drawProblem = drawn?.problems[0] ?? null;
+      outline = drawn && !drawProblem ? drawn.scene.room.vertices : null;
+    } else if (shape === "rectangle") outline = rectangle(width, depth);
     else if (notchWidth !== null && notchDepth !== null && !errors.notchWidth && !errors.notchDepth) {
       outline = lShape(width, depth, notchWidth, notchDepth, corner);
     }
@@ -179,7 +198,7 @@ export function RoomForm({ estimated = false }: { estimated?: boolean }) {
   };
 
   return (
-    <form onSubmit={submit} noValidate className="grid gap-6 md:grid-cols-[1fr_15rem]">
+    <form onSubmit={submit} noValidate className={`grid gap-6 ${shape === "custom" ? "" : "md:grid-cols-[1fr_15rem]"}`}>
       <div className="space-y-4">
         <div>
           <label className="label" htmlFor="room-name">
@@ -228,7 +247,7 @@ export function RoomForm({ estimated = false }: { estimated?: boolean }) {
           <fieldset>
             <legend className="label">Shape</legend>
             <div className="inline-flex rounded-md bg-wash p-0.5">
-              {(["rectangle", "l"] as const).map((value) => (
+              {(["rectangle", "l", "custom"] as const).map((value) => (
                 <button
                   key={value}
                   type="button"
@@ -236,7 +255,7 @@ export function RoomForm({ estimated = false }: { estimated?: boolean }) {
                   aria-pressed={shape === value}
                   onClick={() => setShape(value)}
                 >
-                  {value === "l" ? "L-shaped" : "Rectangle"}
+                  {value === "l" ? "L-shaped" : value === "custom" ? "Custom shape" : "Rectangle"}
                 </button>
               ))}
             </div>
@@ -285,6 +304,27 @@ export function RoomForm({ estimated = false }: { estimated?: boolean }) {
           </div>
         )}
 
+        {shape === "custom" && (
+          width !== null && depth !== null ? (
+            <div className="space-y-1.5">
+              <p className="text-xs text-muted">
+                Starts as your {withUnit(width, unit)} × {withUnit(depth, unit)} rectangle. Drag
+                walls and corners, double-click a wall to add a corner, add a niche, or click a
+                length to type it. Changing the width or depth above starts the drawing again.
+              </p>
+              <div className="h-[26rem] overflow-hidden rounded-lg border border-line bg-sheet">
+                <RoomBuilder key={`${width}x${depth}:${unit}`} scene={blankScene(rectangle(width, depth), unit)}
+                  unit={unit} onDraft={setDrawn} />
+              </div>
+              {attempted && drawProblem && (
+                <p className="text-xs text-conflict">{drawProblem}</p>
+              )}
+            </div>
+          ) : (
+            <p className="text-xs text-muted">Enter the room’s width and depth to start drawing from them.</p>
+          )
+        )}
+
         {failure && (
           <p role="alert" className="rounded-md bg-conflict-wash p-3 text-sm text-conflict">
             {failure}
@@ -296,7 +336,7 @@ export function RoomForm({ estimated = false }: { estimated?: boolean }) {
         </button>
       </div>
 
-      <RoomOutline outline={outline} unit={unit} />
+      {shape !== "custom" && <RoomOutline outline={outline} unit={unit} />}
     </form>
   );
 }

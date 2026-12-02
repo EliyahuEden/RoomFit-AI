@@ -33,7 +33,8 @@ export function RoomSizeEditor({ room, unit, onApply }: Props) {
   if (!shape) {
     return (
       <p className="text-xs text-muted">
-        This room’s outline can’t be edited here. Its measurements are shown on the plan.
+        This room has its own shape. Use Edit walls to change it; every wall’s length is shown
+        on the plan.
       </p>
     );
   }

@@ -2,7 +2,9 @@
  * Pushing a piece flush against a wall: drawing-side geometry for an editing
  * shortcut. The engine still checks the result like any other move.
  */
-import { boundsOf, footprint, walls } from "./footprint";
+import { boundsOf, footprint, walls, type Corner } from "./footprint";
+import { alongWall, rotationToward } from "./manipulate";
+import { wallInfos } from "./openings";
 import type { Item, Room } from "./types";
 
 export type WallSide = "left" | "right" | "top" | "bottom";
@@ -51,4 +53,37 @@ export function pushToWall(
     case "bottom":
       return { x_mm: item.x_mm, y_mm: down(item.y_mm + Math.min(...candidates) - box.maxY) };
   }
+}
+
+/**
+ * Stand a piece with its back against any wall, including one at an angle:
+ * turned to face into the room, flush with the wall (half a millimetre off it,
+ * so rounding never pushes it through), as near as possible to where it was.
+ * Null when the wall is narrower than the piece.
+ */
+export function backAgainstWall(
+  item: Placed,
+  room: Pick<Room, "vertices">,
+  index: number,
+): { x_mm: number; y_mm: number; rotation_deg: number } | null {
+  const wall = wallInfos({ vertices: room.vertices } as Room)[index];
+  if (!wall || wall.lengthMm < item.width_mm) return null;
+  const centre: Corner = [wall.near[0] + wall.along[0] * wall.lengthMm / 2, wall.near[1] + wall.along[1] * wall.lengthMm / 2];
+  const rotation_deg = rotationToward(centre, [centre[0] + wall.inward[0], centre[1] + wall.inward[1]]);
+  const { along } = alongWall(wall, [item.x_mm, item.y_mm]);
+  const at = Math.min(wall.lengthMm - item.width_mm / 2, Math.max(item.width_mm / 2, along));
+  const base: Corner = [wall.near[0] + wall.along[0] * at, wall.near[1] + wall.along[1] * at];
+  // Start at the depth a square piece would need, then close the remaining gap exactly.
+  let x = base[0] + wall.inward[0] * item.depth_mm / 2;
+  let y = base[1] + wall.inward[1] * item.depth_mm / 2;
+  const depthOf = (px: number, py: number) => Math.min(
+    ...footprint({ ...item, x_mm: px, y_mm: py, rotation_deg }).map(
+      ([cx, cy]) => (cx - wall.near[0]) * wall.inward[0] + (cy - wall.near[1]) * wall.inward[1],
+    ),
+  );
+  const gap = depthOf(x, y) - 0.5;
+  x -= wall.inward[0] * gap;
+  y -= wall.inward[1] * gap;
+  const away = (v: number, dir: number) => (dir > 0 ? up(v) : dir < 0 ? down(v) : Math.round(v * 2) / 2);
+  return { x_mm: away(x, wall.inward[0]), y_mm: away(y, wall.inward[1]), rotation_deg };
 }

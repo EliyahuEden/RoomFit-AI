@@ -6,7 +6,15 @@
 import { walls, type Corner } from "./footprint";
 import { LIMITS, type Door, type Opening, type Room } from "./types";
 
-export type Side = "top" | "bottom" | "left" | "right";
+export type Side =
+  | "top" | "bottom" | "left" | "right"
+  | "top-left" | "top-right" | "bottom-left" | "bottom-right";
+
+/** A, B, ... Z, then AA, AB ... for rooms with many walls. */
+export function wallLetter(index: number): string {
+  const letter = (i: number) => String.fromCharCode(65 + i);
+  return index < 26 ? letter(index) : letter(Math.floor(index / 26) - 1) + letter(index % 26);
+}
 
 export type WallInfo = {
   index: number;
@@ -29,11 +37,15 @@ export function wallInfos(room: Room): WallInfo[] {
     const near = aIsNear ? a : b;
     const far = aIsNear ? b : a;
     const [ix, iy] = wall.inward;
-    // A wall whose inward side is "down the plan" is a top wall.
-    const side: Side = iy > 0.5 ? "top" : iy < -0.5 ? "bottom" : ix > 0.5 ? "left" : "right";
+    // A wall whose inward side is "down the plan" is a top wall. A wall at an
+    // angle between two directions (more than 22.5° off both) is named by both.
+    const slant = Math.sin(Math.PI / 8);
+    const vertical = iy > slant ? "top" : iy < -slant ? "bottom" : null;
+    const across = ix > slant ? "left" : ix < -slant ? "right" : null;
+    const side: Side = (vertical && across ? `${vertical}-${across}` : vertical ?? across ?? "top") as Side;
     return {
       index,
-      letter: String.fromCharCode(65 + index),
+      letter: wallLetter(index),
       side,
       horizontal: a[1] === b[1],
       lengthMm: wall.lengthMm,
@@ -46,7 +58,9 @@ export function wallInfos(room: Room): WallInfo[] {
 
 /** What the near and far ends of a wall are called on the plan. */
 export const endNames = (wall: WallInfo): { near: string; far: string } =>
-  wall.horizontal ? { near: "left", far: "right" } : { near: "top", far: "bottom" };
+  Math.abs(wall.along[0]) >= Math.abs(wall.along[1])
+    ? { near: "left", far: "right" }
+    : { near: "top", far: "bottom" };
 
 export const onWall = (wall: WallInfo, distance: number, depth = 0): Corner => [
   wall.near[0] + wall.along[0] * distance + wall.inward[0] * depth,

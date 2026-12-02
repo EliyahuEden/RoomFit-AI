@@ -24,7 +24,7 @@ from roomfit.geometry.shapes import AREA_TOLERANCE_MM2, make_solid, room_polygon
 
 __all__ = ["AREA_TOLERANCE_MM2", "ENGINE_VERSION", "validate_scene"]
 
-ENGINE_VERSION = "0.3.0"
+ENGINE_VERSION = "0.4.0"
 
 # Warnings that mean the result cannot yet be relied on. Others are advice.
 UNVERIFYING_WARNINGS = {

@@ -30,7 +30,8 @@ import { snapWithGuides, type Guide } from "@/lib/scene/snap";
 import { ClearanceLayer } from "./ClearanceLayer";
 import type { Action } from "@/lib/scene/store";
 import type { Issue, Item, Opening, Scene } from "@/lib/scene/types";
-import { formatLength, withUnit } from "@/lib/scene/units";
+import { formatLength } from "@/lib/scene/units";
+import { wallLabel } from "@/lib/scene/wallLabel";
 
 import { useCatalog } from "../catalog/useCatalog";
 import { planFill } from "./colors";
@@ -621,7 +622,7 @@ export function PlanView(props: Props) {
             dominantBaseline="central"
             transform={Math.abs(deg) > 0.01 ? `rotate(${deg} ${x} ${y})` : undefined}
           >
-            {letters[index]} · {withUnit(wall.lengthMm, unit)}
+            {wallLabel(letters[index]!, wall.lengthMm, unit, px)}
           </text>
         );
       })}

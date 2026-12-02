@@ -12,6 +12,7 @@ import { familyOf, finishOf } from "@/lib/catalog";
 import { footprint, roomBounds } from "@/lib/scene/footprint";
 import { wallInfos } from "@/lib/scene/openings";
 import type { Report, Scene } from "@/lib/scene/types";
+import { wallLabel } from "@/lib/scene/wallLabel";
 import { withUnit } from "@/lib/scene/units";
 import { formatMoney, summarise } from "@/lib/money";
 
@@ -229,11 +230,15 @@ function SheetPlan({
         const out = pad * 0.45;
         const x = mid[0] - wall.inward[0] * out;
         const y = mid[1] - wall.inward[1] * out;
+        // Along the wall, never upside down; shortened on short walls.
+        let deg = (Math.atan2(wall.along[1], wall.along[0]) * 180) / Math.PI;
+        if (deg > 90) deg -= 180;
+        if (deg <= -90) deg += 180;
         return (
           <text key={wall.index} x={x} y={y} fontSize={text} textAnchor="middle"
             dominantBaseline="central" className="fill-muted"
-            transform={wall.horizontal ? undefined : `rotate(-90 ${x} ${y})`}>
-            {wall.letter} · {withUnit(wall.lengthMm, scene.display_unit)}
+            transform={Math.abs(deg) > 0.01 ? `rotate(${deg} ${x} ${y})` : undefined}>
+            {wallLabel(wall.letter, wall.lengthMm, scene.display_unit, text / 12)}
           </text>
         );
       })}

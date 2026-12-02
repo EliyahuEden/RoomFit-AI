@@ -5,7 +5,8 @@ is the TOTAL spare room along an axis between immovable boundaries (walls and
 fixed obstacles), counting furniture in between as able to slide. That is the
 margin for error in the measurements.
 
-Only right-angle rotations are evaluated.
+Only right-angle rotations are evaluated. A wall at an angle in the way makes the
+spare room unknown rather than guessed, so no warning is given for it.
 """
 
 import math
@@ -51,13 +52,19 @@ def tight_fit_issues(
             return low < box[cross + 2] - CONTACT_MM and box[cross] + CONTACT_MM < high
 
         best = math.inf
-        for a, b in walls:
-            if a[axis] != b[axis] or not in_path(*sorted((a[cross], b[cross]))):
-                continue
-            gap = (a[axis] - edge) * direction
-            if gap >= -CONTACT_MM:
-                best = min(best, max(0.0, gap))
         unknown_at = math.inf
+        for a, b in walls:
+            if not in_path(*sorted((a[cross], b[cross]))):
+                continue
+            if a[axis] == b[axis]:
+                gap = (a[axis] - edge) * direction
+                if gap >= -CONTACT_MM:
+                    best = min(best, max(0.0, gap))
+            elif a[cross] != b[cross]:
+                # Slanted: the nearest point of it inside the path, roughly.
+                gap = min((a[axis] - edge) * direction, (b[axis] - edge) * direction)
+                if max((a[axis] - edge) * direction, (b[axis] - edge) * direction) >= -CONTACT_MM:
+                    unknown_at = min(unknown_at, max(0.0, gap))
         for other in solids:
             if other.id == solid.id or other.is_rug or not solid.occupies(other.bottom, other.top):
                 continue

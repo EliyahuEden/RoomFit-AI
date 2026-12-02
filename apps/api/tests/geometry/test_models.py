@@ -11,6 +11,30 @@ from roomfit.geometry.models import Room, room_shape_problem
         [(0, 0), (4000, 0), (4000, 3000), (0, 3000)],
         [(0, 0), (0, 3000), (4000, 3000), (4000, 0)],  # opposite winding
         [(0, 0), (2500, 0), (2500, 1200), (4000, 1200), (4000, 3000), (0, 3000)],
+        # Drawn rooms: a wall at an angle, a triangle, and a niche in the top wall.
+        [(0, 0), (4000, 0), (3500, 3000), (0, 3000)],
+        [(0, 0), (4000, 0), (0, 3000)],
+        [
+            (0, 0),
+            (1600, 0),
+            (1600, -600),
+            (2400, -600),
+            (2400, 0),
+            (4000, 0),
+            (4000, 3500),
+            (0, 3500),
+        ],
+        # A chimney breast with 100 mm returns.
+        [
+            (0, 0),
+            (1800, 0),
+            (1800, 100),
+            (2200, 100),
+            (2200, 0),
+            (4000, 0),
+            (4000, 3000),
+            (0, 3000),
+        ],
     ],
 )
 def test_supported_outlines(points: list[tuple[int, int]]) -> None:
@@ -20,9 +44,12 @@ def test_supported_outlines(points: list[tuple[int, int]]) -> None:
 @pytest.mark.parametrize(
     ("points", "reason"),
     [
-        ([(0, 0), (4000, 0), (4000, 3000)], "rectangle"),
-        ([(0, 0), (4000, 0), (3500, 3000), (0, 3000)], "horizontal or vertical"),
-        ([(0, 0), (200, 0), (200, 3000), (0, 3000)], "at least"),
+        ([(0, 0), (4000, 0)], "between 3 and 64 corners"),
+        ([(i * 10, (i % 2) * 10) for i in range(65)], "between 3 and 64 corners"),
+        ([(0, 0), (200, 0), (200, 3000), (0, 3000)], "at least 300 mm across"),
+        ([(0, 0), (4000, 0), (4000, 50), (4050, 50), (4050, 3000), (0, 3000)], "at least 100 mm"),
+        # Nearly straight: a kink of a fraction of a degree is a drawing slip.
+        ([(0, 0), (2000, 5), (4000, 0), (4000, 3000), (0, 3000)], "turn at every corner"),
         ([(0, 0), (4000, 0), (4000, 0), (0, 0)], "at least"),
         (
             [(0, 0), (2000, 0), (4000, 0), (4000, 3000), (2000, 3000), (0, 3000)],

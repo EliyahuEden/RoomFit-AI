@@ -8,6 +8,7 @@ Plan coordinates: x points right, y points down. (x_mm, y_mm) is the centre of a
 footprint and rotation is clockwise as seen from above.
 """
 
+import math
 from enum import StrEnum
 from typing import Annotated, Literal, Self
 
@@ -20,6 +21,11 @@ MAX_OPENINGS = 20
 MAX_OBSTACLES = 50
 MAX_ACCESS_REQUIREMENTS = 6
 MIN_ROOM_SIDE_MM = 300
+# The shortest wall: short enough for the returns of a niche or a chimney breast.
+MIN_WALL_MM = 100
+MAX_ROOM_CORNERS = 64
+# Corners that turn by less than this are a straight wall drawn with a kink.
+MIN_TURN_DEG = 1
 MAX_COORD_MM = 100_000
 MAX_RUG_HEIGHT_MM = 50
 
@@ -45,7 +51,7 @@ CeilingHeight = Annotated[int, _int(1_500, 10_000)]
 Rotation = Annotated[int, _int(0, 359)]
 ItemId = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_-]{1,64}$")]
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
-WallIndex = Annotated[int, _int(0, 5)]
+WallIndex = Annotated[int, _int(0, MAX_ROOM_CORNERS - 1)]
 WallOffset = Annotated[int, _int(0, MAX_COORD_MM)]
 OpeningWidth = Annotated[int, _int(100, 10_000)]
 CatalogId = Annotated[str, StringConstraints(pattern=r"^[a-z0-9][a-z0-9-]{0,39}$")]
@@ -147,7 +153,7 @@ Opening = Annotated[Door | Window, Field(discriminator="kind")]
 
 
 class Room(_Model):
-    vertices: list[Point] = Field(min_length=4, max_length=6)
+    vertices: list[Point] = Field(min_length=3, max_length=MAX_ROOM_CORNERS)
     ceiling_height_mm: CeilingHeight
     openings: list[Opening] = Field(max_length=MAX_OPENINGS)
     # The user's statement that every door, window and fixed obstacle is entered.
@@ -168,24 +174,38 @@ class Room(_Model):
         return self
 
 
+def wall_length(a: tuple[int, int], b: tuple[int, int]) -> float:
+    return math.hypot(b[0] - a[0], b[1] - a[1])
+
+
 def room_shape_problem(pts: list[tuple[int, int]]) -> str | None:
-    """Return why the outline is not a supported rectangle or L-shape, else None."""
-    if len(pts) not in (4, 6):
-        return "A room must be a rectangle (4 corners) or an L-shape (6 corners)."
+    """Return why the outline is not a usable room, else None.
+
+    Any simple polygon works: walls at any angle, niches, alcoves and angled
+    corners. Schema-3 rectangles and L-shapes are special cases of it.
+    """
     n = len(pts)
-    axes: list[str] = []
+    if not 3 <= n <= MAX_ROOM_CORNERS:
+        return f"A room needs between 3 and {MAX_ROOM_CORNERS} corners."
     for i in range(n):
-        (ax, ay), (bx, by) = pts[i], pts[(i + 1) % n]
-        if ax != bx and ay != by:
-            return "Every wall must be horizontal or vertical."
-        length = abs(bx - ax) + abs(by - ay)
-        if length < MIN_ROOM_SIDE_MM:
-            return f"Every wall must be at least {MIN_ROOM_SIDE_MM} mm long."
-        axes.append("h" if ay == by else "v")
-    if any(axes[i] == axes[(i + 1) % n] for i in range(n)):
-        return "Walls must turn at every corner."
-    if not Polygon(pts).is_valid:
+        if wall_length(pts[i], pts[(i + 1) % n]) < MIN_WALL_MM:
+            return f"Every wall must be at least {MIN_WALL_MM} mm long."
+    min_sin = math.sin(math.radians(MIN_TURN_DEG))
+    for i in range(n):
+        (ax, ay), (bx, by), (cx, cy) = pts[i - 1], pts[i], pts[(i + 1) % n]
+        ux, uy, vx, vy = bx - ax, by - ay, cx - bx, cy - by
+        cross = ux * vy - uy * vx
+        if ux * vx + uy * vy > 0 and abs(cross) < min_sin * math.hypot(ux, uy) * math.hypot(vx, vy):
+            return "Walls must turn at every corner."
+    polygon = Polygon(pts)
+    if not polygon.is_valid:
         return "Walls must not cross or touch each other."
+    # The narrowest way across, whatever direction the room faces.
+    box = polygon.minimum_rotated_rectangle
+    corners = list(box.exterior.coords)
+    across = min(wall_length(corners[0], corners[1]), wall_length(corners[1], corners[2]))
+    if across < MIN_ROOM_SIDE_MM:
+        return f"The room must be at least {MIN_ROOM_SIDE_MM} mm across."
     return None
 
 
@@ -197,10 +217,10 @@ def openings_problem(
         if opening.wall_index >= len(pts):
             return f"{opening.name} is on a wall that does not exist."
         (ax, ay), (bx, by) = pts[opening.wall_index], pts[(opening.wall_index + 1) % len(pts)]
-        wall_length = abs(bx - ax) + abs(by - ay)
+        length = wall_length((ax, ay), (bx, by))
         start, end = opening.offset_mm, opening.offset_mm + opening.width_mm
-        if end > wall_length:
-            return f"{opening.name} does not fit on its {wall_length} mm wall."
+        if end > length + 1e-6:
+            return f"{opening.name} does not fit on its {math.floor(length)} mm wall."
         sill = opening.sill_height_mm if isinstance(opening, Window) else 0
         if sill + opening.height_mm > ceiling_mm:
             return f"{opening.name} reaches above the ceiling."
@@ -213,7 +233,7 @@ def openings_problem(
             and opening.door_type is DoorType.SLIDING
             and opening.track_depth_mm > 0
         ):
-            room_to_slide = start if opening.hinge is WallEnd.NEAR else wall_length - end
+            room_to_slide = start if opening.hinge is WallEnd.NEAR else length - end
             if room_to_slide < opening.width_mm:
                 return f"{opening.name} has no wall to slide along on that side."
     return None

@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 
-import { pushToWall, type WallSide } from "@/lib/scene/align";
+import { backAgainstWall, pushToWall, type WallSide } from "@/lib/scene/align";
+import { wallInfos } from "@/lib/scene/openings";
 import { LIMITS, type DisplayUnit, type Item, type Room } from "@/lib/scene/types";
 import type { ItemPatch } from "@/lib/scene/store";
 
@@ -108,6 +109,22 @@ export function Inspector({ item, room, unit, full, onChange, onDuplicate, onRem
             );
           })}
         </div>
+        {wallInfos(room).filter((w) => Math.abs(w.along[0]) > 1e-9 && Math.abs(w.along[1]) > 1e-9).length > 0 && (
+          <div className="mt-1 flex flex-wrap gap-1">
+            {wallInfos(room)
+              .filter((w) => Math.abs(w.along[0]) > 1e-9 && Math.abs(w.along[1]) > 1e-9)
+              .map((wall) => {
+                const spot = backAgainstWall(item, room, wall.index);
+                return (
+                  <button key={wall.index} type="button" className="btn min-h-8 px-2 text-xs" disabled={!spot}
+                    title={spot ? "Turns it to face the room and stands it against this angled wall" : "This wall is narrower than the piece"}
+                    onClick={() => spot && onChange(spot)}>
+                    Back to wall {wall.letter}
+                  </button>
+                );
+              })}
+          </div>
+        )}
       </div>
 
       <div className="flex items-end gap-1.5">

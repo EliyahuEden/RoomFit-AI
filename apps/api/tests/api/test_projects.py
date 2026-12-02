@@ -29,7 +29,7 @@ def revisions(client: TestClient, project_id: str) -> list[int]:
 
 
 def test_health_checks_the_database(client: TestClient) -> None:
-    assert client.get("/api/health").json() == {"status": "ok", "engine_version": "0.3.0"}
+    assert client.get("/api/health").json() == {"status": "ok", "engine_version": "0.4.0"}
 
 
 def test_templates_are_listed(client: TestClient) -> None:
@@ -122,12 +122,14 @@ def test_validate_does_not_persist(client: TestClient) -> None:
 
 def test_invalid_room_is_rejected_with_a_readable_reason(client: TestClient) -> None:
     body = scene()
-    body["room"]["vertices"][1]["y_mm"] = 100
+    # Walls that cross each other (a bow tie), which no real room has.
+    vertices = body["room"]["vertices"]
+    vertices[1], vertices[2] = vertices[2], vertices[1]
 
     response = client.post("/api/v1/projects", json={"name": "Bad", "scene": body})
 
     assert response.status_code == 422
-    assert "horizontal or vertical" in response.json()["error"]["message"]
+    assert "cross or touch" in response.json()["error"]["message"]
     assert client.get("/api/v1/projects").json() == []
 
 
@@ -178,4 +180,4 @@ def test_only_the_health_check_answers_any_host(client: TestClient) -> None:
     # Hosting platforms probe it from inside their network with their own Host.
     # It returns a status and the engine version, nothing about any user.
     response = client.get("/api/health", headers={"host": "10.0.0.7:10000"})
-    assert response.json() == {"status": "ok", "engine_version": "0.3.0"}
+    assert response.json() == {"status": "ok", "engine_version": "0.4.0"}

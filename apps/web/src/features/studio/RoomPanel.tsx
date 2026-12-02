@@ -16,10 +16,13 @@ export function RoomPanel({
   projectId,
   scene,
   dispatch,
+  onEditWalls,
 }: {
   projectId: string;
   scene: Scene;
   dispatch: Dispatch<Action>;
+  /** Opens the room builder on the plan. */
+  onEditWalls: () => void;
 }) {
   const unit = scene.display_unit;
   return (
@@ -43,6 +46,14 @@ export function RoomPanel({
           </label>
         </div>
       )}
+      <div className="space-y-1.5">
+        <button type="button" className="btn w-full justify-center" onClick={onEditWalls}>
+          Edit walls
+        </button>
+        <p className="text-xs text-muted">
+          Drag walls and corners, add a niche or an angled wall, or type exact lengths.
+        </p>
+      </div>
       <RoomSizeEditor
         // A new unit or new measurements start a fresh form.
         key={`${unit}:${JSON.stringify(scene.room.vertices)}:${scene.room.ceiling_height_mm}`}
@@ -53,7 +64,7 @@ export function RoomPanel({
         }
       />
       <p className="text-xs text-muted">
-        Walls are lettered on the plan. Measure along a wall from its left or top end.
+        Walls are lettered on the plan. Measure along a wall from its left end (or top end, for an upright wall).
       </p>
       <OpeningsEditor room={scene.room} unit={unit}
         onChange={(openings) => dispatch({ type: "setOpenings", openings })} />

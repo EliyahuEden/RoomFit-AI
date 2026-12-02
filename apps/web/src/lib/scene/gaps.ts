@@ -55,6 +55,21 @@ export function gapsAround(scene: Scene, item: Item): Gap[] {
     const insideSelf = (at: number) => at > Math.min(edge, far) && at < Math.max(edge, far);
 
     for (const wall of walls(scene.room)) {
+      const slanted = wall.a.x_mm !== wall.b.x_mm && wall.a.y_mm !== wall.b.y_mm;
+      if (slanted) {
+        // Clip the slanted wall to the item's span; its nearest point there may
+        // be the closest thing, but no straight dimension line measures it.
+        const [p0, q0] = horizontal ? [wall.a.y_mm, wall.b.y_mm] : [wall.a.x_mm, wall.b.x_mm];
+        const [pa, qa] = horizontal ? [wall.a.x_mm, wall.b.x_mm] : [wall.a.y_mm, wall.b.y_mm];
+        const lo = Math.max(Math.min(p0, q0), span[0]!);
+        const hi = Math.min(Math.max(p0, q0), span[1]!);
+        if (hi <= lo) continue;
+        const atCross = (c: number) => pa + ((c - p0) / (q0 - p0)) * (qa - pa);
+        const ends = [atCross(lo), atCross(hi)];
+        const at = forward ? Math.min(...ends) : Math.max(...ends);
+        consider(insideSelf(at) ? edge : at, lo, hi, false);
+        continue;
+      }
       if ((wall.a.x_mm === wall.b.x_mm) !== horizontal) continue;
       const [p, q] = horizontal ? [wall.a.y_mm, wall.b.y_mm] : [wall.a.x_mm, wall.b.x_mm];
       const at = horizontal ? wall.a.x_mm : wall.a.y_mm;

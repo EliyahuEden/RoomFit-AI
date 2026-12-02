@@ -102,7 +102,7 @@ def wall_frame(scene: SceneDocument, index: int) -> WallFrame:
     vertices = [(v.x_mm, v.y_mm) for v in scene.room.vertices]
     a, b = vertices[index], vertices[(index + 1) % len(vertices)]
     near, far = sorted((a, b))
-    length = abs(b[0] - a[0]) + abs(b[1] - a[1])
+    length = math.hypot(b[0] - a[0], b[1] - a[1])
     along = ((far[0] - near[0]) / length, (far[1] - near[1]) / length)
     twice_area = sum(
         p[0] * q[1] - q[0] * p[1]

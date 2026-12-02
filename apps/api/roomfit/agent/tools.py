@@ -312,7 +312,8 @@ class CandidateSession:
                     o.model_dump(mode="json", exclude={"id"}) for o in scene.room.openings
                 ],
                 "opening_note": "wall_index n runs from outline corner n to the next. "
-                "offset_mm is measured from that wall's left or top end.",
+                "offset_mm is measured from that wall's near end: the end with the smaller x, "
+                "or the smaller y when both ends share x. Walls may be at any angle.",
             },
             "fixed_obstacles": [o.model_dump(mode="json", exclude={"id"}) for o in scene.obstacles],
             "preferences": scene.rules.model_dump(mode="json"),

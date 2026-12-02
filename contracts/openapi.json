@@ -889,7 +889,7 @@
             "type": "integer"
           },
           "wall_index": {
-            "maximum": 5.0,
+            "maximum": 63.0,
             "minimum": 0.0,
             "title": "Wall Index",
             "type": "integer"
@@ -3091,8 +3091,8 @@
             "items": {
               "$ref": "#/components/schemas/Point"
             },
-            "maxItems": 6,
-            "minItems": 4,
+            "maxItems": 64,
+            "minItems": 3,
             "title": "Vertices",
             "type": "array"
           }
@@ -3150,8 +3150,8 @@
             "items": {
               "$ref": "#/components/schemas/Point"
             },
-            "maxItems": 6,
-            "minItems": 4,
+            "maxItems": 64,
+            "minItems": 3,
             "title": "Vertices",
             "type": "array"
           }
@@ -4042,7 +4042,7 @@
             "type": "integer"
           },
           "wall_index": {
-            "maximum": 5.0,
+            "maximum": 63.0,
             "minimum": 0.0,
             "title": "Wall Index",
             "type": "integer"
