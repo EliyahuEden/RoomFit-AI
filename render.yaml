@@ -65,6 +65,12 @@ services:
       # The assistant stays off: turning it on starts paid model usage.
       - key: ROOMFIT_LLM_PROVIDER
         value: disabled
+      # Paid generation stays off too (docs/09, docs/10): 3D models from photos
+      # and rooms suggested from photos. Each also needs a key and a monthly cap.
+      - key: ROOMFIT_ASSET_PROVIDER
+        value: disabled
+      - key: ROOMFIT_ROOM_VISION_PROVIDER
+        value: disabled
 
   - type: web
     name: roomfit-web

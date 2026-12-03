@@ -5,6 +5,7 @@ once without taking the same job. A claim is a lease: a worker that dies
 mid-job stops renewing nothing, its lease runs out, and the job is claimed
 again. Failures are retried with growing delays up to a limit; then the job's
 `give_up` handler runs (for a photo: mark it failed and delete the upload).
+Finished jobs are pruned after a while, so the table holds recent work only.
 """
 
 import logging
@@ -14,7 +15,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import or_, select, update
+from sqlalchemy import delete, or_, select, update
 from sqlalchemy.orm import Session, sessionmaker
 
 from roomfit.db.models import Job
@@ -24,6 +25,9 @@ logger = logging.getLogger("roomfit.jobs")
 LEASE = timedelta(minutes=5)
 RETRY_BASE_SECONDS = 5
 RETRY_MAX_SECONDS = 600
+# Done jobs are only history; failed ones are kept longer to diagnose.
+KEEP_DONE = timedelta(days=30)
+KEEP_FAILED = timedelta(days=90)
 
 
 class Permanent(Exception):
@@ -147,3 +151,21 @@ def _reason(error: Exception) -> str:
     # The type and our own message only; never file contents.
     text = str(error)[:200]
     return f"{type(error).__name__}: {text}" if text else type(error).__name__
+
+
+def prune(session_factory: sessionmaker[Session]) -> int:
+    """Deletes jobs that finished long ago. Returns how many."""
+    now = _now()
+    with session_factory() as session:
+        removed = session.scalars(
+            delete(Job)
+            .where(
+                or_(
+                    (Job.status == "done") & (Job.finished_at < now - KEEP_DONE),
+                    (Job.status == "failed") & (Job.finished_at < now - KEEP_FAILED),
+                )
+            )
+            .returning(Job.id)
+        ).all()
+        session.commit()
+    return len(removed)

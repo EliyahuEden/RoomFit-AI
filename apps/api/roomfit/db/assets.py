@@ -115,6 +115,16 @@ def spent_this_month(session: Session, *, room: bool = False) -> int:
     )
 
 
+def generations_this_month(session: Session, *, room: bool = False) -> int:
+    """Paid calls this month across all accounts, for the operator's view."""
+    return (
+        session.scalar(
+            select(func.count()).where(AssetSpend.created_at >= _month_start(), _kind(room))
+        )
+        or 0
+    )
+
+
 def user_generations_this_month(session: Session, user_id: uuid.UUID, *, room: bool = False) -> int:
     return (
         session.scalar(

@@ -681,7 +681,7 @@ export function PlanView(props: Props) {
             tabIndex={0}
             role="button"
             aria-pressed={isSelected}
-            aria-label={`${item.name}, ${dimensions} ${unit}${item.locked ? ", locked" : ""}${conflicted ? ", in conflict" : ""}`}
+            aria-label={`${item.name} ${dimensions} ${unit}${item.locked ? ", locked" : ""}${conflicted ? ", in conflict" : ""}`}
             data-testid="plan-item"
             data-item-name={item.name}
             data-conflict={conflicted}
@@ -719,6 +719,8 @@ export function PlanView(props: Props) {
                 <tspan className="font-semibold">
                   {(box.maxX - box.minX) / px > item.name.length * 7 ? item.name : ""}
                 </tspan>
+                {/* Keeps the name and size apart when read as text. */}
+                {" "}
                 <tspan x={item.x_mm} dy={px * 15} className="fill-muted" fontSize={px * 11}>
                   {dimensions}
                 </tspan>

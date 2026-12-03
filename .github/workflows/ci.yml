@@ -47,6 +47,11 @@ jobs:
       - run: ruff format --check .
       - run: mypy
       - run: pytest
+      # Known vulnerabilities in the pinned packages (Pillow decodes uploads).
+      - name: Dependency audit
+        run: |
+          pip install pip-audit==2.10.1
+          pip-audit -r constraints.txt --progress-spinner off
       - name: API contract is up to date
         run: |
           python ../../scripts/export_openapi.py
@@ -73,6 +78,8 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
+      - name: Dependency audit (shipped packages)
+        run: npm audit --omit=dev --audit-level=high
 
   e2e:
     needs: [api, web]

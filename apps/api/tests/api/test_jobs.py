@@ -10,7 +10,7 @@ from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session, sessionmaker
 
 from roomfit.db.models import Job
-from roomfit.jobs.queue import Handler, Permanent, claim, enqueue, run_once
+from roomfit.jobs.queue import Handler, Permanent, claim, enqueue, prune, run_once
 
 
 @pytest.fixture
@@ -156,3 +156,27 @@ def test_workers_only_take_kinds_they_know(factory: sessionmaker[Session]) -> No
 
     assert not run_once(factory, Recorder().handler())
     assert job(factory).status == "queued"
+
+
+def test_old_finished_jobs_are_pruned_and_recent_or_open_ones_kept(
+    factory: sessionmaker[Session],
+) -> None:
+    now = datetime.now(UTC)
+    rows = {
+        "old done": ("done", now - timedelta(days=31)),
+        "recent done": ("done", now - timedelta(days=29)),
+        "old failed": ("failed", now - timedelta(days=91)),
+        "recent failed": ("failed", now - timedelta(days=60)),
+        "queued": ("queued", None),
+        "running": ("running", None),
+    }
+    with factory() as db:
+        for kind, (status, finished) in rows.items():
+            db.add(Job(kind=kind, payload={}, status=status, finished_at=finished))
+        db.commit()
+
+    assert prune(factory) == 2
+
+    with factory() as db:
+        left = set(db.scalars(select(Job.kind)))
+    assert left == {"recent done", "recent failed", "queued", "running"}

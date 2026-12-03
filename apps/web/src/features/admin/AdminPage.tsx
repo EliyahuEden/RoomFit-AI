@@ -79,7 +79,8 @@ function Tile({ label, value, note, alert = false }: {
   );
 }
 
-function Dashboard({ overview, errors, runs }: Loaded) {
+/** The loaded view; exported for its rendering test. */
+export function Dashboard({ overview, errors, runs }: Loaded) {
   const cap = overview.assistant_monthly_cap_usd;
   const share = cap ? Math.round((overview.assistant_cost_this_month_usd / cap) * 100) : 0;
   return (
@@ -98,6 +99,41 @@ function Dashboard({ overview, errors, runs }: Loaded) {
             value={usd(overview.assistant_cost_this_month_usd, 4)}
             note={`of ${usd(cap, 2)} cap (${share}%)`} />
         </dl>
+      </section>
+
+      <section aria-labelledby="paid-title" className="space-y-3" data-testid="paid-services">
+        <h2 id="paid-title" className="section-title">Paid services</h2>
+        <p className="text-xs text-muted">
+          Each is off until a provider, a key and a monthly cap are set. Test services cost nothing.
+        </p>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[40rem] text-sm">
+            <thead>
+              <tr className="border-b border-line text-xs text-muted">
+                <th scope="col" className="py-2 pe-3 text-start font-medium">Service</th>
+                <th scope="col" className="py-2 pe-3 text-start font-medium">Provider</th>
+                <th scope="col" className="py-2 pe-3 text-end font-medium">Used this month</th>
+                <th scope="col" className="py-2 pe-3 text-end font-medium">Spent this month</th>
+                <th scope="col" className="py-2 pe-3 text-end font-medium">Monthly cap</th>
+                <th scope="col" className="py-2 text-end font-medium">Per account</th>
+              </tr>
+            </thead>
+            <tbody>
+              {overview.paid_services.map((service) => (
+                <tr key={service.name} className="border-b border-line/60">
+                  <th scope="row" className="py-2 pe-3 text-start font-medium">{service.name}</th>
+                  <td className="py-2 pe-3">
+                    {service.provider === "disabled" ? "Off" : service.paid ? service.provider : `${service.provider} (test, free)`}
+                  </td>
+                  <td className="py-2 pe-3 text-end tabular-nums">{service.uses_this_month}</td>
+                  <td className="py-2 pe-3 text-end tabular-nums">{usd(service.spent_this_month_usd, 2)}</td>
+                  <td className="py-2 pe-3 text-end tabular-nums">{usd(service.monthly_cap_usd, 2)}</td>
+                  <td className="py-2 text-end tabular-nums">{service.per_account_monthly} a month</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </section>
 
       <section aria-labelledby="errors-title" className="space-y-3">

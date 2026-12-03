@@ -2923,6 +2923,13 @@
           "errors_last_24_hours": {
             "title": "Errors Last 24 Hours",
             "type": "integer"
+          },
+          "paid_services": {
+            "items": {
+              "$ref": "#/components/schemas/PaidService"
+            },
+            "title": "Paid Services",
+            "type": "array"
           }
         },
         "required": [
@@ -2930,9 +2937,54 @@
           "active_sessions",
           "errors_last_24_hours",
           "assistant_cost_this_month_usd",
-          "assistant_monthly_cap_usd"
+          "assistant_monthly_cap_usd",
+          "paid_services"
         ],
         "title": "Overview",
+        "type": "object"
+      },
+      "PaidService": {
+        "description": "A paid generation service: whether it's on, and this month's use against its caps.",
+        "properties": {
+          "monthly_cap_usd": {
+            "title": "Monthly Cap Usd",
+            "type": "number"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "paid": {
+            "title": "Paid",
+            "type": "boolean"
+          },
+          "per_account_monthly": {
+            "title": "Per Account Monthly",
+            "type": "integer"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "spent_this_month_usd": {
+            "title": "Spent This Month Usd",
+            "type": "number"
+          },
+          "uses_this_month": {
+            "title": "Uses This Month",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "provider",
+          "paid",
+          "uses_this_month",
+          "spent_this_month_usd",
+          "monthly_cap_usd",
+          "per_account_monthly"
+        ],
+        "title": "PaidService",
         "type": "object"
       },
       "PhotoColour": {

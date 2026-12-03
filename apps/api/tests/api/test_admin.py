@@ -2,12 +2,13 @@
 
 import uuid
 from collections.abc import Callable
+from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import delete, select
 
-from roomfit.db.models import ErrorEvent, LlmCall
+from roomfit.db.models import AssetSpend, ErrorEvent, LlmCall
 from tests.agent.stub_api import StubAPI
 from tests.api.conftest import ORIGIN, create
 from tests.api.test_assistant import BODY, GOOD, Executor, finished
@@ -96,3 +97,36 @@ def test_the_account_page_can_show_your_id(admin: TestClient, make_client: MakeC
     assert (me["id"], me["is_admin"]) == (str(ADMIN), True)
     someone = make_client(uuid.uuid4(), admin_user_ids=[str(ADMIN)])
     assert someone.get("/api/auth/me").json()["is_admin"] is False
+
+
+def test_the_overview_shows_paid_services_against_their_caps(make_client: MakeClient) -> None:
+    admin = make_client(
+        ADMIN,
+        admin_user_ids=[str(ADMIN)],
+        asset_provider="fixture",
+        asset_monthly_cap_cents=500,
+        asset_user_monthly=3,
+        room_vision_monthly_cap_cents=200,
+    )
+
+    def services() -> dict[str, dict[str, Any]]:
+        body = admin.get("/api/v1/admin/overview").json()
+        return {s["name"]: s for s in body["paid_services"]}
+
+    before = services()
+    with admin.app.state.session_factory() as db:  # type: ignore[attr-defined]
+        db.add(AssetSpend(user_id=None, provider="meshy", cost_cents=60))
+        db.add(AssetSpend(user_id=None, provider="room:anthropic", cost_cents=14))
+        db.commit()
+    after = services()
+
+    models, rooms = after["3D models from photos"], after["Rooms suggested from photos"]
+    assert models["provider"] == "fixture" and models["paid"] is False
+    assert rooms["provider"] == "disabled" and rooms["paid"] is False
+    assert models["monthly_cap_usd"] == 5.0 and models["per_account_monthly"] == 3
+    assert rooms["monthly_cap_usd"] == 2.0
+    # Each service counts only its own spending.
+    for name, cost in [("3D models from photos", 0.6), ("Rooms suggested from photos", 0.14)]:
+        assert after[name]["uses_this_month"] == before[name]["uses_this_month"] + 1
+        spent = after[name]["spent_this_month_usd"] - before[name]["spent_this_month_usd"]
+        assert round(spent, 2) == cost

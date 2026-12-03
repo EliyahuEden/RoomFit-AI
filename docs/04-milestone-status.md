@@ -1,5 +1,62 @@
 # Milestone status
 
+## Transformation M7: production quality (2026-12-03)
+
+**Result: dependencies audited and patched, keyboard paths for room editing,
+an automated accessibility check on the main screens, paid-service spend in
+the admin view, old jobs cleaned up, deployment docs current. Nothing has been
+deployed, bought or called.**
+
+### Built and changed
+
+| Area | What changed |
+| --- | --- |
+| Security | Reviewed every route added in M5 and M6 (surfaces, photo walls, room suggestion, 3D models): each checks sign-in, Origin and room access, looks files up by room as well as id, and serves only files the server made or checked. No new problems found. **Pillow 12.3.0 had 42 known vulnerabilities** (all fixed in 13.0.0); Pillow decodes every uploaded photo, so it is now 13.0.0. CI now audits the pinned Python packages (`pip-audit`) and the shipped npm packages (`npm audit --omit=dev`) on every push |
+| Accessibility | New `e2e/accessibility.spec.ts` runs axe-core (WCAG 2.1 A and AA rules) on the rooms list, new room, room builder, studio, studio room panel, account and privacy pages, and fails on serious or critical problems. It found that furniture on the plan had a name that didn't contain its visible text (fixed). The room builder's walls and corners were marked as buttons but couldn't be reached by keyboard: now Tab moves between them, arrows move a wall or corner, Enter types a wall's length (or places a niche), + adds a corner, Delete removes one. Listed on the shortcut sheet (?) and announced to screen readers |
+| Performance | three.js (about 1 MB, 263 KB compressed) loads only where a 3D view opens. The library page loaded it through the model-fitting maths; that maths now lives in `lib/three/fit.ts`, without three. The 3D load measurement was counting cached files as 0 bytes; it now measures in a fresh browser context |
+| Admin view | New "Paid services" table: 3D models from photos and rooms suggested from photos, each with its provider (off, free test or paid), uses and spend this month, monthly cap and per-account limit. New counts: 3D models and surface textures |
+| Background jobs | Retries, leases and give-up handlers were already in place. New: finished jobs are deleted after 30 days and failed ones after 90, at worker start and hourly |
+| Deployment | `render.yaml` sets both paid generation services to `disabled` explicitly. `docs/07-deployment.md` gains the paid services and their settings, background jobs and dependency audits |
+
+### Verified
+
+- Backend: 1050 tests passed. New tests: the paid-service rows in the admin
+  overview, and job pruning. ruff, ruff format and mypy are clean.
+- Web: 426 unit tests passed (new: the admin dashboard's paid-service
+  table, rendered to HTML). tsc and eslint are clean.
+- End-to-end, production build in Edge: 86 passed, 2 skipped (RF_PERF). New: the accessibility
+  check on eight pages, and editing walls by keyboard alone.
+- Dependency audits: `pip-audit` finds no known vulnerabilities after the
+  Pillow update; `npm audit --omit=dev` finds none.
+- 3D performance (RF_PERF, production build, Edge, this machine):
+
+| Pieces | CPU | p50 | p95 | worst |
+| --- | --- | --- | --- | --- |
+| 20 | normal | 6.5 ms | 6.6 ms | 10.1 ms |
+| 60 | normal | 6.5 ms | 6.6 ms | 7.1 ms |
+| 200 | normal | 6.5 ms | 6.6 ms | 7.7 ms |
+| 20 | 4× slower | 6.5 ms | 6.6 ms | 13.1 ms |
+| 60 | 4× slower | 6.5 ms | 13.0 ms | 19.6 ms |
+| 200 | 4× slower | 6.6 ms | 26.1 ms | 52.1 ms |
+
+  The display refreshes every 6.5 ms here. Budget: p95 under 16.7 ms (60
+  frames a second) for rooms up to 60 pieces on a 4× slower CPU, which holds.
+  Cold studio load: 500 KB of compressed JavaScript, 263 KB of it 3D. Landing
+  page: first paint 88 ms (180 ms on a 4× slower CPU), layout shift 0.061.
+
+### Limits
+
+- **Furniture is not instanced.** Each piece has its own meshes. The budget
+  holds for realistic rooms; 200 pieces on a slow CPU drops to about 38 frames
+  a second at p95. Instancing would matter for showrooms, not rooms.
+- **No real touch device or weak GPU measured.** The figures are from a fast
+  desktop with CPU slowdown emulated; the GPU is not slowed.
+- **The accessibility check is automated.** It covers what axe's rules can
+  see. No screen reader user has tested RoomFit, and the 3D view's gizmo
+  has no keyboard path of its own (the plan and inspector do the same job).
+- **Rate limits are off in the end-to-end run** (from M6), and stay on
+  everywhere else.
+
 ## Transformation M6: rooms from photos (2026-12-03)
 
 **Result: photos now help build the room for free. They are checked for

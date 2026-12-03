@@ -26,7 +26,8 @@ limited to 24 megapixels to fit the 512 MB instance.
 1. Create a project, region close to Render's (the Blueprint uses Frankfurt).
 2. Copy the **direct** (not pooled) connection string and change its start
    from `postgresql://` to `postgresql+psycopg://`. Keep `?sslmode=require`.
-   This is `ROOMFIT_DATABASE_URL`. The API creates its tables on start.
+   This is `ROOMFIT_DATABASE_URL`. The API brings its tables up to date on
+   start (`alembic upgrade head`, currently migration 0016).
 
 ## 2. Photo storage (Cloudflare R2)
 
@@ -68,6 +69,32 @@ directly too.
 7. Signing in creates a RoomFit account keyed on Auth0's user id, never the
    email address.
 
+## Paid services (all off)
+
+Three features would cost money per use. Each is off in `render.yaml`, and
+each needs a provider, an API key and a monthly cap before it does anything.
+The test providers (`fixture`) are refused on a public site.
+
+| Feature | Settings | Notes |
+| --- | --- | --- |
+| Assistant | `ROOMFIT_LLM_PROVIDER`, `ROOMFIT_LLM_API_KEY`, `ROOMFIT_LLM_MONTHLY_COST_CAP_USD`, per-account daily caps | |
+| 3D models from photos | `ROOMFIT_ASSET_PROVIDER=meshy`, `ROOMFIT_ASSET_API_KEY`, `ROOMFIT_ASSET_MONTHLY_CAP_CENTS`, `ROOMFIT_ASSET_USER_MONTHLY` | [docs/09](09-image-to-3d.md). Uploading a GLB and the builder are free and always on |
+| Rooms suggested from photos | `ROOMFIT_ROOM_VISION_PROVIDER=anthropic`, `ROOMFIT_ROOM_VISION_API_KEY`, `ROOMFIT_ROOM_VISION_MONTHLY_CAP_CENTS`, `ROOMFIT_ROOM_VISION_USER_MONTHLY` | [docs/10](10-photo-to-room.md). About 14 cents at most per suggestion of six photos |
+
+Use a key with its own spending limit in the provider's console as a second
+cap. The admin view (`/admin`, for accounts in `ROOMFIT_ADMIN_USER_IDS`)
+shows each service's use and spend this month against its caps.
+
+## Background jobs
+
+Photo cleaning, file deletion and 3D generation run on a durable queue in the
+database. On the free plan they run inside the API
+(`ROOMFIT_JOBS_IN_PROCESS=true`). On a paid plan, run
+`python -m roomfit.jobs.worker` as a separate background worker with the same
+settings and turn the in-process runner off. A job that fails is retried with
+growing delays; a worker that stops mid-job loses its lease and the job runs
+again. Finished jobs are deleted after 30 days, failed ones after 90.
+
 ## 5. Check it
 
 - `https://<api address>/api/health` answers `{"status": "ok", ...}`.
@@ -93,4 +120,7 @@ Not covered by this setup, and needed before real users rely on it:
     someone who knows the privacy law where you and your users are.
 - Backups beyond what Neon's free plan keeps, and a copy of the R2 photos.
 - Error monitoring and uptime alerts.
+- Dependency updates: CI audits the pinned Python and shipped npm packages for
+  known vulnerabilities on every push, so a new advisory fails the build until
+  the package is updated.
 - Limits at the edge in front of Render, and an independent security review.

@@ -72,7 +72,8 @@ async function scriptBytes(page: Page, action: () => Promise<void>) {
       (async () => {
         const sizes = await response.request().sizes().catch(() => null);
         const body = await response.text().catch(() => "");
-        return { bytes: sizes?.responseBodySize ?? 0, three: body.includes("WebGLRenderer") };
+        // -1 when the size isn't known (served from cache): counts as nothing.
+        return { bytes: Math.max(0, sizes?.responseBodySize ?? 0), three: body.includes("WebGLRenderer") };
       })(),
     );
   };
@@ -112,18 +113,25 @@ async function orbitFrameTimes(page: Page) {
   return { frames: gaps.length, p50_ms: pick(0.5), p95_ms: pick(0.95), max_ms: pick(1) };
 }
 
-test("measure 3D load size and frame times", async ({ page }) => {
+test("measure 3D load size and frame times", async ({ page, browser }) => {
   const results: Record<string, unknown> = {};
   await page.goto("/");
   const ids = { 20: await createProject(page, 20), 60: await createProject(page, 60), 200: await createProject(page, 200) };
 
-  // Fresh context state per measurement: caches would hide download sizes.
-  // The studio opens in split view, so the 3D code is part of its first load.
-  results.studio_js_bytes = await scriptBytes(page, async () => {
-    await page.goto(`/studio/${ids[20]}`);
-    await expect(page.getByTestId("fit-status")).toBeVisible();
-    await expect(page.getByRole("img", { name: /3D view of the room/ })).toBeVisible();
+  // A new context with the same sign-in and an empty cache: cached scripts
+  // would hide download sizes. The studio opens in split view, so the 3D code
+  // is part of its first load.
+  const fresh = await browser.newContext({
+    baseURL: new URL(page.url()).origin,
+    storageState: await page.context().storageState(),
   });
+  const cold = await fresh.newPage();
+  results.studio_js_bytes = await scriptBytes(cold, async () => {
+    await cold.goto(`/studio/${ids[20]}`);
+    await expect(cold.getByTestId("fit-status")).toBeVisible();
+    await expect(cold.getByRole("img", { name: /3D view of the room/ })).toBeVisible();
+  });
+  await fresh.close();
 
   const cdp = await page.context().newCDPSession(page);
   for (const throttle of [1, 4]) {

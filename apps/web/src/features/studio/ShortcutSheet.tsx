@@ -35,6 +35,16 @@ const GROUPS: { title: string; keys: [string, string][] }[] = [
     ],
   },
   {
+    title: "Editing walls",
+    keys: [
+      ["Tab", "Go from wall to wall and corner to corner"],
+      ["Arrow keys", "Move the wall or corner 10 mm (Shift 100 mm)"],
+      ["Enter", "Type the wall's length; with Niche, add one in its middle"],
+      ["+", "Add a corner in the middle of the wall"],
+      ["Delete", "Remove the selected corner"],
+    ],
+  },
+  {
     title: "In 3D",
     keys: [
       ["Drag the arrows", "Move the selected piece on the floor"],

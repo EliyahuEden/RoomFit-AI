@@ -7,6 +7,7 @@ job's lease runs out and another worker (or this one, restarted) retries it.
 import logging
 import signal
 import threading
+import time
 
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -14,12 +15,14 @@ from roomfit.assets import jobs as asset_jobs
 from roomfit.assets.providers import build_provider as build_asset_provider
 from roomfit.config import Settings, get_settings
 from roomfit.db.session import make_engine, make_session_factory
-from roomfit.jobs.queue import Handler, run_once
+from roomfit.jobs.queue import Handler, prune, run_once
 from roomfit.photos import jobs as photo_jobs
 from roomfit.storage import ObjectStore
 
 logger = logging.getLogger("roomfit.jobs")
 IDLE_SECONDS = 1.0
+# Old finished jobs are pruned at start, then this often.
+PRUNE_EVERY_SECONDS = 3600.0
 
 
 def build_store(settings: Settings) -> ObjectStore:
@@ -47,8 +50,12 @@ def work(
     handlers: dict[str, Handler],
     stop: threading.Event,
 ) -> None:
+    next_prune = 0.0
     while not stop.is_set():
         try:
+            if time.monotonic() >= next_prune:
+                prune(session_factory)
+                next_prune = time.monotonic() + PRUNE_EVERY_SECONDS
             busy = run_once(session_factory, handlers)
         except Exception:
             # The database is unreachable, say. Wait and try again.

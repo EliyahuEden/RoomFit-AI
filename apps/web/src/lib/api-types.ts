@@ -2220,6 +2220,28 @@ export interface components {
             counts: components["schemas"]["Count"][];
             /** Errors Last 24 Hours */
             errors_last_24_hours: number;
+            /** Paid Services */
+            paid_services: components["schemas"]["PaidService"][];
+        };
+        /**
+         * PaidService
+         * @description A paid generation service: whether it's on, and this month's use against its caps.
+         */
+        PaidService: {
+            /** Monthly Cap Usd */
+            monthly_cap_usd: number;
+            /** Name */
+            name: string;
+            /** Paid */
+            paid: boolean;
+            /** Per Account Monthly */
+            per_account_monthly: number;
+            /** Provider */
+            provider: string;
+            /** Spent This Month Usd */
+            spent_this_month_usd: number;
+            /** Uses This Month */
+            uses_this_month: number;
         };
         /** PhotoColour */
         PhotoColour: {

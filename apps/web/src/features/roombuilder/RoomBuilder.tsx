@@ -176,14 +176,15 @@ export function RoomBuilder({ scene: initial, unit, onDraft, onDone, onCancel }:
   };
 
   const placeNiche = (index: number, point: Corner) => {
+    placeNicheAt(index, snapTo(alongWall(walls[index]!, point).along, GRID_MM));
+  };
+  const placeNicheAt = (index: number, centre: number) => {
     const width = parseLengthInRange(niche.width, unit, { min: 100, max: 20_000 });
     const depth = parseLengthInRange(niche.depth, unit, { min: 100, max: 20_000 });
     if (!width.ok || !depth.ok) {
       setNotice("Enter the niche's width and depth first.");
       return;
     }
-    const wall = walls[index]!;
-    const centre = snapTo(alongWall(wall, point).along, GRID_MM);
     if (apply(addNiche(committed, index, centre, width.mm, niche.inward ? -depth.mm : depth.mm))) {
       setTool("edit");
       setSelection({ kind: "wall", index: index + 2 });
@@ -197,6 +198,12 @@ export function RoomBuilder({ scene: initial, unit, onDraft, onDone, onCancel }:
     const b = verts[(index + 1) % n]!;
     const along = (point[0] - a[0]) * (b[0] - a[0]) / Math.hypot(b[0] - a[0], b[1] - a[1]) +
       (point[1] - a[1]) * (b[1] - a[1]) / Math.hypot(b[0] - a[0], b[1] - a[1]);
+    insertAlong(index, along);
+  };
+  const insertMiddle = (index: number) => {
+    if (tool === "edit") insertAlong(index, walls[index]!.lengthMm / 2);
+  };
+  const insertAlong = (index: number, along: number) => {
     if (n >= 64) {
       setNotice("A room can have at most 64 corners.");
       return;
@@ -261,6 +268,20 @@ export function RoomBuilder({ scene: initial, unit, onDraft, onDone, onCancel }:
       setDrawn([]);
       setTool("edit");
       setSelection(null);
+    } else if (selection?.kind === "corner" && event.key.startsWith("Arrow")) {
+      // Arrows move the selected corner: 10 mm, or 100 mm with Shift.
+      const [dx, dy] = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[event.key] ?? [0, 0];
+      const step = event.shiftKey ? 100 : 10;
+      const p = committed.room.vertices[selection.index]!;
+      apply(moveCorner(committed, selection.index, [p.x_mm + dx! * step, p.y_mm + dy! * step]), { allowStraight: true });
+    } else if (selection?.kind === "wall" && event.key === "Enter") {
+      // Enter types the wall's length, or with the niche tool adds a niche in its middle.
+      const wall = walls[selection.index]!;
+      if (tool === "niche") placeNicheAt(selection.index, snapTo(wall.lengthMm / 2, GRID_MM));
+      else setEditingLength({ index: selection.index, text: formatLength(wall.lengthMm, unit) });
+    } else if (selection?.kind === "wall" && (event.key === "+" || event.key === "Insert")) {
+      // + adds a corner in the middle of the selected wall, as a double-click does.
+      insertMiddle(selection.index);
     } else if (selection?.kind === "wall" && event.key.startsWith("Arrow")) {
       // Arrows push the selected wall in or out along its normal.
       const wall = walls[selection.index]!;
@@ -350,7 +371,12 @@ export function RoomBuilder({ scene: initial, unit, onDraft, onDone, onCancel }:
       </div>
 
       <div className="relative min-h-0 flex-1" onKeyDown={onKey} tabIndex={0} aria-label="Room outline editor"
-        role="application">
+        role="application" aria-describedby="builder-keys">
+        <p id="builder-keys" className="sr-only">
+          Tab moves between walls and corners. Arrow keys move the selected wall or corner by 10 mm, with
+          Shift by 100 mm. Enter types the selected wall&apos;s length, or with the niche tool adds a niche in
+          its middle. Plus adds a corner in the middle of the wall. Delete removes the selected corner.
+        </p>
         <svg ref={svgRef} className="plan h-full w-full touch-none select-none" data-testid="builder-plan"
           viewBox={`${frame.x} ${frame.y} ${frame.w} ${frame.h}`}
           onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onPointerDown={clickCanvas}
@@ -374,6 +400,7 @@ export function RoomBuilder({ scene: initial, unit, onDraft, onDone, onCancel }:
                   className={tool === "niche" ? "cursor-copy" : "cursor-move"}
                   data-testid="builder-wall" data-wall={wall.letter} data-length={Math.round(wall.lengthMm)}
                   role="button" aria-label={`Wall ${wall.letter}, ${withUnit(wall.lengthMm, unit)}`}
+                  tabIndex={0} aria-pressed={selected} onFocus={() => setSelection({ kind: "wall", index: wall.index })}
                   onPointerDown={(e) => startWall(e, wall.index)} onDoubleClick={(e) => insertAt(e, wall.index)} />
               </g>
             );
@@ -413,6 +440,8 @@ export function RoomBuilder({ scene: initial, unit, onDraft, onDone, onCancel }:
                 style={{ cursor: tool === "edit" ? "grab" : undefined }}
                 data-testid="builder-corner" data-index={index}
                 role="button" aria-label={`Corner ${index + 1}`}
+                tabIndex={tool === "edit" ? 0 : -1} aria-pressed={selected}
+                onFocus={() => setSelection({ kind: "corner", index })}
                 onPointerDown={(e) => startCorner(e, index)} />
             );
           })}

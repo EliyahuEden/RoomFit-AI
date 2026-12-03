@@ -8,7 +8,7 @@ import { api, messageOf, type BuiltParams, type ModelGeneration } from "@/lib/ap
 import type { LibraryItem } from "@/lib/library";
 import { LIMITS, type DisplayUnit } from "@/lib/scene/types";
 import { formatLength, parseLengthInRange } from "@/lib/scene/units";
-import { stretched, type Extent } from "@/lib/three/glb";
+import { stretched, type Extent } from "@/lib/three/fit";
 
 const ModelPreview = dynamic(() => import("./ModelPreview"), {
   ssr: false,

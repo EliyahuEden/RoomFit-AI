@@ -116,3 +116,41 @@ test("edit walls in the studio: drag, type a length, add and remove a corner, un
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(page.getByTestId("room-floor")).not.toHaveAttribute("points", /4500/);
 });
+
+test("walls and corners can be edited with the keyboard alone", async ({ page }) => {
+  await page.goto("/new");
+  await page.getByLabel("Room name").fill("E2E keyboard walls");
+  await page.getByLabel("Room width (cm)").fill("400");
+  await page.getByLabel("Room depth (cm)").fill("350");
+  await page.getByLabel("Ceiling height (cm)").fill("260");
+  await page.getByRole("button", { name: "Custom shape" }).click();
+  await expect(corners(page)).toHaveCount(4);
+
+  // Focus selects: wall A, the top wall, 4000 mm long.
+  await wall(page, "A").focus();
+  await expect(wall(page, "A")).toHaveAttribute("aria-pressed", "true");
+
+  // Enter types its length.
+  await page.keyboard.press("Enter");
+  await page.getByLabel(/Wall A length/).fill("420");
+  await page.getByLabel(/Wall A length/).press("Enter");
+  await expect(wall(page, "A")).toHaveAttribute("data-length", "4200");
+
+  // Arrow keys push the wall out; Shift for 100 mm.
+  await wall(page, "B").focus();
+  await page.keyboard.press("Shift+ArrowRight");
+  await expect(wall(page, "A")).toHaveAttribute("data-length", "4300");
+
+  // + adds a corner in the middle of the wall, and Delete removes it again.
+  await wall(page, "A").focus();
+  await page.keyboard.press("+");
+  await expect(corners(page)).toHaveCount(5);
+  await expect(corners(page).nth(1)).toHaveAttribute("aria-pressed", "true");
+  await corners(page).nth(1).focus();
+  await page.keyboard.press("Shift+ArrowUp");
+  await page.keyboard.press("Shift+ArrowUp");
+  const bent = await page.getByTestId("builder-wall").evaluateAll((lines) => lines.length);
+  expect(bent).toBe(5);
+  await page.keyboard.press("Delete");
+  await expect(corners(page)).toHaveCount(4);
+});

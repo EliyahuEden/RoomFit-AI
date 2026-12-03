@@ -1,4 +1,4 @@
-"""The operator's view: usage, unexpected errors and assistant runs.
+"""The operator's view: usage, unexpected errors, assistant runs and paid services.
 
 Only accounts listed in ROOMFIT_ADMIN_USER_IDS can use it; everyone else gets
 404, so the routes don't advertise themselves. It shows counts, error
@@ -17,14 +17,17 @@ from sqlalchemy.orm import InstrumentedAttribute, Session
 from roomfit.api.routes import NOT_FOUND, UNAUTHORIZED
 from roomfit.auth import current_user_id
 from roomfit.config import Settings
+from roomfit.db import assets
 from roomfit.db.models import (
     AgentRun,
     ErrorEvent,
+    FurnitureAsset,
     LibraryItem,
     LlmCall,
     Photo,
     Project,
     Proposal,
+    RoomSurface,
     ShareLink,
     ToolCallLog,
     User,
@@ -52,12 +55,58 @@ class Count(BaseModel):
     last_7_days: int | None
 
 
+class PaidService(BaseModel):
+    """A paid generation service: whether it's on, and this month's use against its caps."""
+
+    name: str
+    provider: str
+    # "disabled" or "fixture" means nothing is paid for.
+    paid: bool
+    uses_this_month: int
+    spent_this_month_usd: float
+    monthly_cap_usd: float
+    per_account_monthly: int
+
+
 class Overview(BaseModel):
     counts: list[Count]
     active_sessions: int
     errors_last_24_hours: int
     assistant_cost_this_month_usd: float
     assistant_monthly_cap_usd: float
+    paid_services: list[PaidService]
+
+
+def _paid_services(db: Session, settings: Settings) -> list[PaidService]:
+    def service(
+        name: str, provider: str, room: bool, cap_cents: int, per_account: int
+    ) -> PaidService:
+        return PaidService(
+            name=name,
+            provider=provider,
+            paid=provider not in ("disabled", "fixture"),
+            uses_this_month=assets.generations_this_month(db, room=room),
+            spent_this_month_usd=assets.spent_this_month(db, room=room) / 100,
+            monthly_cap_usd=cap_cents / 100,
+            per_account_monthly=per_account,
+        )
+
+    return [
+        service(
+            "3D models from photos",
+            settings.asset_provider,
+            False,
+            settings.asset_monthly_cap_cents,
+            settings.asset_user_monthly,
+        ),
+        service(
+            "Rooms suggested from photos",
+            settings.room_vision_provider,
+            True,
+            settings.room_vision_monthly_cap_cents,
+            settings.room_vision_user_monthly,
+        ),
+    ]
 
 
 class ErrorRow(BaseModel):
@@ -116,6 +165,8 @@ def overview(
             _count(db, "Rooms", Project, Project.created_at, week),
             _count(db, "Photos", Photo, Photo.created_at, week),
             _count(db, "Saved pieces", LibraryItem, LibraryItem.created_at, week),
+            _count(db, "3D models", FurnitureAsset, FurnitureAsset.created_at, week),
+            _count(db, "Surface textures", RoomSurface, RoomSurface.created_at, week),
             _count(db, "Share links", ShareLink, ShareLink.created_at, week),
             _count(db, "Suggestions", Proposal, Proposal.created_at, week),
             Count(label="Suggestions applied", total=applied, last_7_days=None),
@@ -128,6 +179,7 @@ def overview(
         or 0,
         assistant_cost_this_month_usd=round((cost or 0) / 1_000_000, 4),
         assistant_monthly_cap_usd=float(settings.llm_monthly_cost_cap_usd),
+        paid_services=_paid_services(db, settings),
     )
 
 
