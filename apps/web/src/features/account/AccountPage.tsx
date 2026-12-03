@@ -18,8 +18,8 @@ export function AccountPage() {
   return (
     <div className="min-h-dvh">
       <AppHeader email={state.status === "signed-in" ? state.email : undefined} />
-      <main className="mx-auto max-w-2xl px-5 py-10 sm:px-8">
-      <h1 className="display mb-8 text-4xl">Account</h1>
+      <main className="mx-auto max-w-2xl px-5 pt-12 pb-24 sm:px-8">
+      <h1 className="display mb-10 text-[2.75rem] sm:text-5xl">Account</h1>
 
       {state.status === "loading" && <p className="text-muted">Loading…</p>}
       {state.status === "error" && (
@@ -34,8 +34,8 @@ export function AccountPage() {
         <SignInPrompt returnTo="/account" notice={state.notice} />
       )}
       {state.status === "signed-in" && (
-        <div className="space-y-10">
-          <section aria-labelledby="signed-in-as" className="space-y-3">
+        <div className="space-y-5">
+          <section aria-labelledby="signed-in-as" className="float space-y-3 p-6 sm:p-7">
             <h2 id="signed-in-as" className="section-title">
               Signed in as
             </h2>
@@ -51,7 +51,7 @@ export function AccountPage() {
             </button>
           </section>
           <PreferencesForm />
-          <section aria-labelledby="data-title" className="space-y-3">
+          <section aria-labelledby="data-title" className="float space-y-3 p-6 sm:p-7">
             <h2 id="data-title" className="section-title">
               Your data
             </h2>
@@ -95,7 +95,7 @@ function DeleteAccount() {
   };
 
   return (
-    <section aria-labelledby="delete-title" className="surface p-5">
+    <section aria-labelledby="delete-title" className="rounded-lg border border-conflict/25 bg-sheet p-6 sm:p-7">
       <h2 id="delete-title" className="text-lg font-semibold">
         Delete your account
       </h2>
@@ -145,7 +145,7 @@ function PreferencesForm() {
   };
 
   return (
-    <section aria-labelledby="preferences-title" className="space-y-3">
+    <section aria-labelledby="preferences-title" className="float space-y-3 p-6 sm:p-7">
       <h2 id="preferences-title" className="section-title">
         Preferences
       </h2>

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { CameraIcon, PencilIcon, PlusIcon, TrashIcon } from "@/components/icons";
+import { endFurnitureDrag, startFurnitureDrag } from "@/features/catalog/furnitureDrag";
 import { FurnitureThumbnail } from "@/features/catalog/FurnitureThumbnail";
 import { useCatalog } from "@/features/catalog/useCatalog";
 import type { NewItem } from "@/features/studio/Library";
@@ -91,6 +92,7 @@ export function LibraryPanel({ unit, full, onAdd }: Props) {
             <li key={piece.id}>
               <PieceCard piece={piece} catalog={catalog} unit={unit} full={full}
                 onAdd={() => onAdd(itemFromLibrary(piece, catalog))}
+                toItem={() => itemFromLibrary(piece, catalog)}
                 onChanged={reload} onProblem={setProblem} />
             </li>
           ))}
@@ -106,6 +108,7 @@ function PieceCard({
   unit,
   full,
   onAdd,
+  toItem,
   onChanged,
   onProblem,
 }: {
@@ -114,6 +117,8 @@ function PieceCard({
   unit: DisplayUnit;
   full: boolean;
   onAdd: () => void;
+  /** The piece as a new room item, for dragging onto the plan. */
+  toItem: () => NewItem;
   onChanged: () => void;
   onProblem: (message: string | null) => void;
 }) {
@@ -166,7 +171,9 @@ function PieceCard({
   return (
     <article className="rounded-sm border border-line bg-paper p-2" aria-label={piece.name}
       data-testid="library-piece">
-      <div className="flex gap-2">
+      {/* The header drags onto the plan, as catalog cards do. */}
+      <div className={`flex gap-2 ${full ? "" : "cursor-grab active:cursor-grabbing"}`} draggable={!full}
+        onDragStart={(event) => startFurnitureDrag(event, toItem())} onDragEnd={endFurnitureDrag}>
         <div className="size-12 shrink-0 rounded-xs bg-sheet p-1">
           {family && (
             <FurnitureThumbnail kind={piece.kind} shape={family.shape} widthMm={piece.width_mm}

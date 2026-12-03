@@ -71,7 +71,7 @@ export function SharedRoomPage({ token }: { token: string }) {
         {room && (
           <div className="space-y-6">
             {show3d && (
-              <div className="no-print surface h-[60vh] overflow-hidden">
+              <div className="no-print float h-[60vh] overflow-hidden">
                 <RoomView3D scene={room.scene} selectedId={selected}
                   conflictIds={new Set(room.report.issues.filter((i) => i.severity === "error").flatMap((i) => i.item_ids))}
                   onSelect={setSelected} />

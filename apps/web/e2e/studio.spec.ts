@@ -4,9 +4,10 @@ import {
   addMeasured,
   createRoom,
   NO_COLLISIONS,
+  openTab,
   outline,
   planItem,
-  openTab,
+  showItem,
   status,
   typeInto,
 } from "./helpers";
@@ -22,10 +23,10 @@ test("measure, furnish, collide, fix, undo, save and reload", async ({ page }) =
   await expect(status(page)).toHaveText(NO_COLLISIONS);
 
   // Exact positions: bed flush in the top-left corner, desk well clear of it.
-  await planItem(page, "Bed").focus();
+  await showItem(page, "Bed");
   await typeInto(page, "Centre from left (cm)", "70");
   await typeInto(page, "Centre from top (cm)", "100");
-  await planItem(page, "Desk").focus();
+  await showItem(page, "Desk");
   await typeInto(page, "Centre from left (cm)", "300");
   await typeInto(page, "Centre from top (cm)", "30");
   await expect(status(page)).toHaveText(NO_COLLISIONS);
@@ -79,6 +80,8 @@ test("the 3D view renders and follows the same scene", async ({ page }) => {
   await expect(canvas).toBeVisible();
 
   const settled = async () => {
+    // Canvas pictures include whatever floats over it, so nothing may be hovered.
+    await page.mouse.move(0, 0);
     let last = await canvas.screenshot();
     await expect(async () => {
       await page.waitForTimeout(300);
@@ -130,6 +133,7 @@ test("catalog sizes are labelled until confirmed", async ({ page }) => {
   await page.getByRole("button", { name: "Add four-leg desk to room" }).click();
   await expect(page.getByTestId("issue-list")).toContainText("unconfirmed sizes");
 
+  await openTab(page, "Item");
   await page.getByRole("button", { name: "I measured these sizes" }).click();
 
   await expect(page.getByTestId("issue-list")).toHaveCount(0);
@@ -188,7 +192,7 @@ test("Ctrl+S saves a measurement that is still being typed", async ({ page }) =>
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByTestId("save-state")).toHaveText("Saved · version 2");
 
-  await planItem(page, "Box").focus();
+  await showItem(page, "Box");
   await page.getByLabel("Centre from left (cm)").fill("250");
   await page.keyboard.press("Control+s");
 

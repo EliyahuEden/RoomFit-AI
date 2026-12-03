@@ -1,17 +1,19 @@
 import type { Metadata } from "next";
-import { Archivo, Schibsted_Grotesk } from "next/font/google";
+import { Jost, Mona_Sans } from "next/font/google";
 import { connection } from "next/server";
 
 import "./globals.css";
 
-// Interface and body: a precise grotesk with clear figures for measurements.
-const ui = Schibsted_Grotesk({ subsets: ["latin"], variable: "--font-ui" });
-// Display: Archivo set wide, like the lettering on a measured plan. Titles only.
-const display = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--font-archivo" });
+// Interface and reading: a contemporary grotesk with clear, aligned figures for
+// measurements and a width axis for compact labels.
+const ui = Mona_Sans({ subsets: ["latin"], axes: ["wdth"], variable: "--font-ui" });
+// Display: a Futura revival, the lettering of modernist architecture and of
+// film title cards. Page titles and marketing only, never controls or data.
+const display = Jost({ subsets: ["latin"], variable: "--font-jost" });
 
 export const metadata: Metadata = {
   title: "RoomFit AI",
-  description: "Plan real furniture in your measured room.",
+  description: "Design your room to measure, see it in 3D, and know what fits.",
 };
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

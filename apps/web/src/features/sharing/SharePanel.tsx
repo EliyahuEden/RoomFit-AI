@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 
-import { CopyIcon } from "@/components/icons";
+import { CopyIcon, ShareIcon } from "@/components/icons";
 import { PeoplePanel } from "@/features/collab/PeoplePanel";
 import { api, messageOf, type ShareLink } from "@/lib/api";
 
@@ -45,13 +45,13 @@ export function SharePanel({ projectId, revision, dirty }: Props) {
 
   return (
     <div ref={root} className="relative">
-      <button type="button" className="btn" aria-expanded={open} aria-controls={panelId}
+      <button type="button" className="btn max-sm:min-w-9 max-sm:px-0" aria-expanded={open} aria-controls={panelId}
         onClick={() => setOpen((value) => !value)}>
-        Share
+        <ShareIcon size={16} /> <span className="max-sm:sr-only">Share</span>
       </button>
       {open && (
         <div id={panelId} role="region" aria-label="Share this room"
-          className="absolute end-0 top-full z-30 mt-1.5 max-h-[calc(100dvh-6rem)] w-[min(22rem,calc(100vw-2rem))] space-y-5 overflow-y-auto rounded-sm border border-line bg-sheet p-4 shadow-[var(--shadow-float)]">
+          className="float-high absolute end-0 top-full z-30 mt-1.5 max-h-[calc(100dvh-6rem)] w-[min(22rem,calc(100vw-2rem))] animate-rise space-y-5 overflow-y-auto p-4">
           <ShareBody projectId={projectId} revision={revision} dirty={dirty} />
           <div className="border-t border-line pt-4">
             <PeoplePanel projectId={projectId} />

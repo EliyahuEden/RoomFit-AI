@@ -2,6 +2,7 @@
 
 import { useState, type Dispatch } from "react";
 
+import { WallsIcon } from "@/components/icons";
 import { PhotosPanel } from "@/features/photos/PhotosPanel";
 import type { Photo } from "@/lib/api";
 import type { Action } from "@/lib/scene/store";
@@ -34,15 +35,9 @@ export function RoomPanel({
   return (
     <div className="space-y-6">
       <RoomStatus scene={scene} dispatch={dispatch} />
-      <div className="space-y-1.5">
-        <button type="button" className="btn w-full justify-center" onClick={onEditWalls}>
-          Edit walls
-        </button>
-        <p className="text-xs text-muted">
-          Drag walls and corners, add a niche or an angled wall, or type exact lengths. Your
-          photos show beside the plan, so you can trace the room from them.
-        </p>
-      </div>
+      <button type="button" className="btn w-full justify-center" onClick={onEditWalls}>
+        <WallsIcon /> Reshape walls
+      </button>
       <RoomSizeEditor
         // A new unit or new measurements start a fresh form.
         key={`${unit}:${JSON.stringify(scene.room.vertices)}:${scene.room.ceiling_height_mm}`}
@@ -79,7 +74,7 @@ export function RoomPanel({
       </label>
 
       <PhotosPanel projectId={projectId} room={scene.room} onSuggestedRoom={onSuggestedRoom}
-        onPhotos={setPhotos} />
+        onPhotos={setPhotos} onEditWalls={onEditWalls} />
 
       <RoomLook projectId={projectId} scene={scene} photos={photos} dispatch={dispatch} />
 

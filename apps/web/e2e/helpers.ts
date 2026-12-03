@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 export async function createRoom(page: Page, name: string) {
   await page.goto("/new");
@@ -12,7 +12,10 @@ export async function createRoom(page: Page, name: string) {
 }
 
 export async function addMeasured(page: Page, name: string, width: string, depth: string, height: string) {
-  await page.getByRole("button", { name: "My furniture" }).click();
+  // It lives in the Furniture drawer, which a details tab closes on screens too narrow for both.
+  const mine = page.getByRole("button", { name: "My furniture" });
+  if (!(await mine.isVisible())) await page.getByRole("button", { name: "Furniture", exact: true }).click();
+  await mine.click();
   const form = page.getByRole("form", { name: "Just for this room" });
   await form.getByLabel("Item name").fill(name);
   await form.getByLabel("Width (cm)").fill(width);
@@ -41,6 +44,16 @@ export const NO_COLLISIONS = /No conflicts · partly checked/;
 export const openTab = (page: Page, name: "Fit" | "Item" | "Suggestions" | "History") =>
   page.getByRole("tab", { name }).click();
 
+/**
+ * Selects a piece on the plan and shows its details. The details drawer opens
+ * when asked for (the Item tab, or Details on the selection bar) and then
+ * follows the selection until it is closed.
+ */
+export async function showItem(page: Page, name: string) {
+  await planItem(page, name).focus();
+  await openTab(page, "Item");
+}
+
 /** A real JPEG, drawn in the browser so no image file is checked in. */
 export async function jpeg(page: Page): Promise<Buffer> {
   const base64 = await page.evaluate(async () => {
@@ -57,4 +70,10 @@ export async function jpeg(page: Page): Promise<Buffer> {
     return btoa(String.fromCharCode(...bytes));
   });
   return Buffer.from(base64, "base64");
+}
+
+/** Opens a room card's action menu on the rooms page and chooses one of its actions. */
+export async function roomAction(page: Page, card: Locator, name: string, action: string) {
+  await card.getByRole("button", { name: `Actions for ${name}` }).click();
+  await page.getByRole("menu", { name: `Actions for ${name}` }).getByRole("menuitem", { name: action }).click();
 }

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { addMeasured, createRoom, planItem, status, typeInto } from "./helpers";
+import { addMeasured, createRoom, planItem, showItem, status, typeInto } from "./helpers";
 
 const roomTab = (page: Page) =>
   page.getByRole("group", { name: "Edit" }).getByRole("button", { name: "Room" });
@@ -28,7 +28,7 @@ async function addDoor(page: Page, { wall = "2", from, width = "90", hingeAt }: 
 }
 
 async function place(page: Page, name: string, fromLeft: string, fromTop: string) {
-  await planItem(page, name).focus();
+  await showItem(page, name);
   await typeInto(page, "Centre from left (cm)", fromLeft);
   await typeInto(page, "Centre from top (cm)", fromTop);
 }
@@ -38,7 +38,7 @@ test("a layout passes all checks only after every input is in, and it persists",
 }) => {
   await createRoom(page, "E2E passes");
   await addMeasured(page, "Bed", "140", "200", "50");
-  await planItem(page, "Bed").focus();
+  await showItem(page, "Bed");
   await page.getByRole("button", { name: "Add access space" }).click();
   await page.getByLabel("Side 1").selectOption({ label: "Left or right side" });
   await expect(status(page)).toHaveText(/No conflicts · partly checked/);

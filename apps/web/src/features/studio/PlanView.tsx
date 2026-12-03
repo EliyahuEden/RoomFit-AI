@@ -37,6 +37,8 @@ import { useCatalog } from "../catalog/useCatalog";
 import { planFill } from "./colors";
 import { OpeningToolbar } from "./OpeningToolbar";
 import { OPENING_DRAG_TYPE, draggedTemplate } from "./OpeningPalette";
+import { FURNITURE_DRAG_TYPE, draggedFurniture } from "../catalog/furnitureDrag";
+import type { NewItem } from "./Library";
 import { AccessZones, Ghosts, Obstacles, Openings, points } from "./PlanFeatures";
 
 const PADDING_MM = 450;
@@ -70,6 +72,8 @@ type Props = {
   /** A door or window chosen in the palette, waiting for a click on a wall. */
   placing?: OpeningTemplate | null;
   onPlaced?: () => void;
+  /** A piece dragged from the furniture lists, dropped at a point on the plan. */
+  onDropItem?: (item: NewItem, at: { x_mm: number; y_mm: number }) => void;
 };
 
 type Pan = {
@@ -126,6 +130,8 @@ export function PlanView(props: Props) {
   /** Doors and windows dropped from the palette keep a "typical size" note until changed. */
   const [typical, setTypical] = useState<Set<string>>(new Set());
   const [preview, setPreview] = useState<{ opening: Opening; problem: string | null } | null>(null);
+  /** A dragged piece, where it would stand if dropped now, and what the quick check says. */
+  const [incoming, setIncoming] = useState<{ item: Item; outside: boolean; overlaps: number } | null>(null);
   const [openingMoving, setOpeningMoving] = useState(false);
 
   useEffect(() => {
@@ -512,6 +518,24 @@ export function PlanView(props: Props) {
   const wallsInfo = wallInfos(scene.room);
   const editable = !props.readOnly;
 
+  /** The dragged piece centred on the pointer, on the snap grid unless Alt is held. */
+  const incomingAt = (spec: NewItem, event: React.DragEvent) => {
+    const [x, y] = toPlan(event.clientX, event.clientY);
+    const step = snap && !event.altKey ? SNAP_GRID_MM : 1;
+    const item: Item = {
+      ...spec,
+      id: "incoming",
+      x_mm: Math.round(x / step) * step,
+      y_mm: Math.round(y / step) * step,
+      rotation_deg: 0,
+      elevation_mm: 0,
+      locked: false,
+      shopping: null,
+    };
+    const check = quickFit({ ...scene, items: [...scene.items, item] }, item.id);
+    return { item, outside: check.outside, overlaps: check.overlaps.length };
+  };
+
   const liveLabel = live && liveTrouble
     ? live.outside
       ? "Outside the room"
@@ -538,6 +562,13 @@ export function PlanView(props: Props) {
       onPointerCancel={(event) => endDrag(event, true)}
       onPointerLeave={() => props.placing && setPreview(null)}
       onDragOver={(event) => {
+        const spec = draggedFurniture.current;
+        if (editable && props.onDropItem && spec && event.dataTransfer.types.includes(FURNITURE_DRAG_TYPE)) {
+          event.preventDefault();
+          event.dataTransfer.dropEffect = "copy";
+          setIncoming(incomingAt(spec, event));
+          return;
+        }
         if (!editable || !event.dataTransfer.types.includes(OPENING_DRAG_TYPE)) return;
         const template = draggedTemplate.current;
         if (!template) return;
@@ -546,8 +577,20 @@ export function PlanView(props: Props) {
         event.dataTransfer.dropEffect = found && !found.problem ? "copy" : "none";
         setPreview(found);
       }}
-      onDragLeave={() => setPreview(null)}
+      onDragLeave={(event) => {
+        setPreview(null);
+        // Leaving for a child element of the plan isn't leaving the plan.
+        if (!(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))) setIncoming(null);
+      }}
       onDrop={(event) => {
+        const spec = draggedFurniture.current;
+        if (editable && props.onDropItem && spec && event.dataTransfer.types.includes(FURNITURE_DRAG_TYPE)) {
+          event.preventDefault();
+          const { item } = incomingAt(spec, event);
+          setIncoming(null);
+          props.onDropItem(spec, { x_mm: item.x_mm, y_mm: item.y_mm });
+          return;
+        }
         const template = draggedTemplate.current;
         if (!editable || !template) return;
         event.preventDefault();
@@ -806,6 +849,22 @@ export function PlanView(props: Props) {
           );
         })}
       </g>
+      {/* Above everything: where a dragged piece would stand. */}
+      {incoming && (() => {
+        const box = itemBounds(incoming.item);
+        const trouble = incoming.outside || incoming.overlaps > 0;
+        return (
+          <g className="pointer-events-none" data-testid="furniture-preview" data-valid={!trouble}>
+            <polygon points={points(footprint(incoming.item))}
+              className={trouble ? "fill-conflict-wash stroke-conflict" : "fill-accent-wash stroke-accent"}
+              strokeWidth={2} strokeDasharray="6 4" opacity={0.92} />
+            <text x={(box.minX + box.maxX) / 2} y={(box.minY + box.maxY) / 2} textAnchor="middle"
+              dominantBaseline="middle" fontSize={12 * px} className="fill-ink font-semibold">
+              {incoming.outside ? "Outside the room" : incoming.overlaps > 0 ? "Overlaps" : incoming.item.name}
+            </text>
+          </g>
+        );
+      })()}
     </svg>
     {(liveLabel || notice || props.placing) && (
       <div className="pointer-events-none absolute inset-x-0 top-3 flex justify-center px-3">

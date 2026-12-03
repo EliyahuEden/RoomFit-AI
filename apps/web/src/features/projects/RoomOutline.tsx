@@ -5,7 +5,7 @@ import { formatLength } from "@/lib/scene/units";
 export function RoomOutline({ outline, unit }: { outline: Point[] | null; unit: DisplayUnit }) {
   if (!outline) {
     return (
-      <div className="flex aspect-square items-center justify-center rounded-sm border border-dashed border-line p-6 text-center text-sm text-muted">
+      <div className="flex aspect-square items-center justify-center rounded-md border border-dashed border-ink/15 bg-straw-light/40 p-6 text-center text-sm text-muted">
         Your room outline appears here as you type its measurements.
       </div>
     );
@@ -15,7 +15,7 @@ export function RoomOutline({ outline, unit }: { outline: Point[] | null; unit: 
   const pad = size * 0.18;
   return (
     <svg
-      className="plan aspect-square w-full rounded-sm border border-line bg-paper"
+      className="plan aspect-square w-full rounded-md bg-straw-light/50"
       viewBox={`${box.minX - pad} ${box.minY - pad} ${box.maxX - box.minX + pad * 2} ${box.maxY - box.minY + pad * 2}`}
       role="img"
       aria-label="Preview of the room outline"

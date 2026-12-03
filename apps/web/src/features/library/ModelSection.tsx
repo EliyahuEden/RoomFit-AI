@@ -1,9 +1,9 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 
-import { ArrowLeftIcon, ArrowRightIcon } from "@/components/icons";
+import { ArrowLeftIcon, ArrowRightIcon, CubeIcon, ImageIcon, UploadIcon } from "@/components/icons";
 import { api, messageOf, type BuiltParams, type ModelGeneration } from "@/lib/api";
 import type { LibraryItem } from "@/lib/library";
 import { LIMITS, type DisplayUnit } from "@/lib/scene/types";
@@ -89,9 +89,10 @@ export function ModelSection({
   return (
     <section className="mt-2 border-t border-line pt-2" aria-label={`3D model of ${piece.name}`}>
       <div className="flex items-baseline justify-between gap-2">
-        <p className="text-xs">
-          <span className="font-semibold">3D: </span>
-          <span className="text-muted">{label}</span>
+        <p className="flex min-w-0 items-center gap-1.5 text-xs">
+          <CubeIcon size={13} className="shrink-0 text-muted" />
+          <span className="min-w-0 truncate"><span className="font-semibold">3D: </span>
+            <span className="text-muted">{label}</span></span>
         </p>
         {mode === "closed" && (
           <button type="button" className="shrink-0 text-xs text-accent underline underline-offset-2"
@@ -102,9 +103,12 @@ export function ModelSection({
       </div>
 
       {model?.status === "processing" && (
-        <p className="mt-1 text-xs text-muted" role="status">
-          Making the 3D model. This usually takes a few minutes; you can keep working.
-        </p>
+        <div className="mt-1.5 space-y-1">
+          <div aria-hidden className="skeleton h-1.5 rounded-full" />
+          <p className="text-xs text-muted" role="status">
+            Making the 3D model. This usually takes a few minutes; you can keep working.
+          </p>
+        </div>
       )}
       {model?.status === "failed" && (
         <p className="mt-1 text-xs text-conflict" role="alert">
@@ -122,26 +126,17 @@ export function ModelSection({
         }} />
 
       {mode === "choose" && (
-        <div className="mt-2 space-y-2 rounded-xs border border-accent bg-sheet p-2">
-          <div>
-            <button type="button" className="btn w-full" disabled={busy} onClick={() => input.current?.click()}>
-              Upload a .glb file
-            </button>
-            <p className="mt-1 text-[11px] text-muted">
-              A model you already have, for example from the maker’s website. One file, up to 20 MB.
-            </p>
-          </div>
-          <div>
-            <button type="button" className="btn w-full" disabled={busy} onClick={() => setMode("build")}>
-              Build it from choices
-            </button>
-            <p className="mt-1 text-[11px] text-muted">
-              Drawers, doors or shelves, legs or a plinth, in colours from your photo.
-            </p>
-          </div>
+        <div className="mt-2 animate-rise space-y-1.5 rounded-md bg-wash/70 p-1.5" role="group"
+          aria-label="Ways to give it a 3D model">
+          <Method icon={<UploadIcon size={16} />} title="Upload a .glb file" disabled={busy}
+            onClick={() => input.current?.click()}
+            detail="A model you already have, for example from the maker’s website. One file, up to 20 MB." />
+          <Method icon={<CubeIcon size={16} />} title="Build it from choices" disabled={busy}
+            onClick={() => setMode("build")}
+            detail="Drawers, doors or shelves, legs or a plinth, in colours from your photo." />
           <Generate piece={piece} generation={generation} busy={busy}
             onGenerate={() => void run(() => api.generateLibraryModel(piece.id), "closed")} />
-          <button type="button" className="btn w-full" onClick={() => setMode("closed")}>Cancel</button>
+          <button type="button" className="btn btn-quiet w-full justify-center" onClick={() => setMode("closed")}>Cancel</button>
         </div>
       )}
 
@@ -189,17 +184,45 @@ function Generate({
       : left <= 0
         ? `You’ve made ${generation.allowed_per_month} this month, the most allowed.`
         : null;
+  // Off says "Off", and the reason: never a button that looks ready to run.
+  const tag = !generation.available ? "Off" : generation.test_models ? "Test service" : `${Math.max(0, left)} left`;
   return (
-    <div>
-      <button type="button" className="btn w-full" disabled={busy || reason !== null} onClick={onGenerate}>
-        Make it from the photo
-      </button>
-      <p className="mt-1 text-[11px] text-muted">
-        {reason ?? (generation.test_models
-          ? "Test service: it makes a plain box, labelled as a test, never a real model."
-          : `Uses a paid 3D service; takes a few minutes. ${left} left this month.`)}
-      </p>
-    </div>
+    <Method icon={<ImageIcon size={16} />} title="Make it from the photo" tag={tag}
+      disabled={busy || reason !== null} onClick={onGenerate}
+      detail={reason ?? (generation.test_models
+        ? "Test service: it makes a plain box, labelled as a test, never a real model."
+        : `Uses a paid 3D service; takes a few minutes. ${left} left this month.`)} />
+  );
+}
+
+/** One way to get a model: an icon, what it does, and what it needs or costs. */
+function Method({ icon, title, detail, tag, disabled, onClick }: {
+  icon: React.ReactNode;
+  title: string;
+  detail: string;
+  tag?: string;
+  disabled?: boolean;
+  onClick: () => void;
+}) {
+  const id = useId();
+  return (
+    <button type="button" disabled={disabled} onClick={onClick} aria-describedby={id}
+      className="group flex w-full cursor-pointer items-start gap-3 rounded-sm bg-sheet p-2.5 text-start shadow-[var(--shadow-raise)] transition-[box-shadow,scale] duration-150 hover:shadow-[var(--shadow-float)] active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-transparent disabled:shadow-none disabled:active:scale-100">
+      <span aria-hidden className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-wash text-ink group-disabled:bg-sheet/70 group-disabled:text-muted">
+        {icon}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm font-semibold group-disabled:text-muted">
+          {title}
+          {tag && (
+            <span aria-hidden className="rounded-full bg-wash px-1.5 text-[10.5px] leading-4 font-semibold text-muted group-disabled:bg-sheet">
+              {tag}
+            </span>
+          )}
+        </span>
+        <span id={id} className="mt-0.5 block text-[11px] leading-snug text-muted">{detail}</span>
+      </span>
+    </button>
   );
 }
 
@@ -258,7 +281,7 @@ function Check({
   };
 
   return (
-    <div className="mt-2 space-y-2 rounded-xs border border-accent bg-sheet p-2">
+    <div className="mt-2 animate-rise space-y-2 rounded-md bg-sheet p-2.5 shadow-[var(--shadow-raise)]">
       {ready && (
         <ModelPreview
           source={glb ? { kind: "glb", assetId: model.id } : { kind: "built", params: model.params! }}
@@ -354,7 +377,7 @@ function Builder({
   };
 
   return (
-    <div className="mt-2 space-y-2 rounded-xs border border-accent bg-sheet p-2" role="group" aria-label="Build a 3D model">
+    <div className="mt-2 animate-rise space-y-2 rounded-md bg-sheet p-2.5 shadow-[var(--shadow-raise)]" role="group" aria-label="Build a 3D model">
       <ModelPreview source={{ kind: "built", params }} frontDeg={0} widthMm={piece.width_mm}
         depthMm={piece.depth_mm} heightMm={piece.height_mm}
         label={`Built model of ${piece.name}, ${formatLength(piece.width_mm, unit)} ${unit} wide`} />

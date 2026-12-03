@@ -41,12 +41,17 @@ export function LayoutComparison({ result, unit, busy, onPreview, onMore, onClos
     <section aria-labelledby="layouts-heading" className="flex h-full flex-col overflow-y-auto p-4"
       data-testid="layout-comparison">
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <h2 id="layouts-heading" ref={heading} tabIndex={-1} className="text-lg font-semibold">
+        <h2 id="layouts-heading" ref={heading} tabIndex={-1} className="display text-2xl">
           Layout options
         </h2>
-        <p className="text-sm text-muted" data-testid="layout-outcome">
-          {outcomeText(result)}
-        </p>
+        <div>
+          <p className="text-sm text-muted" data-testid="layout-outcome">
+            {outcomeText(result)}
+          </p>
+          <p role="note" className="text-xs text-muted">
+            Your room has not changed, and editing is paused. Preview one to see it on the plan and in 3D.
+          </p>
+        </div>
         <div className="ms-auto flex flex-wrap items-center gap-2">
           {options.length > 1 && keys.length > 1 && (
             <label className="flex items-center gap-2 text-sm">

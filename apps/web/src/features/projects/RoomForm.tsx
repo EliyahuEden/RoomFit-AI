@@ -79,6 +79,7 @@ export function RoomForm({ estimated = false }: { estimated?: boolean }) {
   const [chosenUnit, setUnit] = useState<DisplayUnit | null>(null);
   const unit = chosenUnit ?? preferences.default_unit;
   const [shape, setShape] = useState<Shape>("rectangle");
+  const [wallPanel, setWallPanel] = useState<HTMLElement | null>(null);
   const [corner, setCorner] = useState<NotchCorner>("top-right");
   const [text, setText] = useState(EMPTY);
   const [attempted, setAttempted] = useState(false);
@@ -224,7 +225,8 @@ export function RoomForm({ estimated = false }: { estimated?: boolean }) {
           <legend className="label">Start from a typical room (optional)</legend>
           <div className="flex flex-wrap gap-1.5">
             {TEMPLATES.map((option) => (
-              <button key={option.name} type="button" className="btn btn-quiet min-h-8 text-xs"
+              <button key={option.name} type="button"
+                className="chip min-h-8 cursor-pointer px-3 hover:border-ink/25 hover:bg-wash aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-sheet"
                 aria-pressed={template === option.name}
                 onClick={() => {
                   setTemplate(option.name);
@@ -314,9 +316,13 @@ export function RoomForm({ estimated = false }: { estimated?: boolean }) {
                 walls and corners, double-click a wall to add a corner, add a niche, or click a
                 length to type it. Changing the width or depth above starts the drawing again.
               </p>
-              <div className="h-[26rem] overflow-hidden rounded-sm border border-line bg-sheet">
-                <RoomBuilder key={`${width}x${depth}:${unit}`} scene={blankScene(rectangle(width, depth), unit)}
-                  unit={unit} onDraft={setDrawn} />
+              <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_14rem]">
+                <div className="h-[26rem] overflow-hidden rounded-md bg-sheet ring-1 ring-line">
+                  <RoomBuilder key={`${width}x${depth}:${unit}`} scene={blankScene(rectangle(width, depth), unit)}
+                    unit={unit} onDraft={setDrawn} panel={wallPanel} />
+                </div>
+                {/* The builder puts its wall lengths here, for the figures a tape measure gives. */}
+                <div ref={setWallPanel} className="min-w-0" />
               </div>
               {attempted && drawProblem && (
                 <p className="text-xs text-conflict">{drawProblem}</p>
@@ -333,7 +339,7 @@ export function RoomForm({ estimated = false }: { estimated?: boolean }) {
           </p>
         )}
 
-        <button type="submit" className="btn btn-primary w-full sm:w-auto" disabled={saving}>
+        <button type="submit" className="btn btn-primary btn-lg w-full sm:w-auto" disabled={saving}>
           {saving ? "Creating…" : "Create room"}
         </button>
       </div>

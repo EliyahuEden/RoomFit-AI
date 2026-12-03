@@ -5,7 +5,7 @@
  */
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-import { addMeasured, createRoom, outline, planItem, typeInto } from "./helpers";
+import { addMeasured, createRoom, outline, planItem, showItem, typeInto } from "./helpers";
 
 const centre = async (locator: Locator) => {
   const box = (await locator.boundingBox())!;
@@ -22,7 +22,7 @@ async function drag(page: Page, from: { x: number; y: number }, to: { x: number;
 async function deskRoom(page: Page, name: string) {
   await createRoom(page, name);
   await addMeasured(page, "Desk", "120", "60", "75");
-  await planItem(page, "Desk").focus();
+  await showItem(page, "Desk");
   await typeInto(page, "Centre from left (cm)", "200");
   await typeInto(page, "Centre from top (cm)", "150");
 }

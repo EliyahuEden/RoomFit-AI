@@ -153,3 +153,116 @@ export const ArchiveIcon = make(
     <path d="M4.75 7.5v7A1.5 1.5 0 0 0 6.25 16h7.5a1.5 1.5 0 0 0 1.5-1.5v-7M8.25 10.5h3.5" />
   </>,
 );
+
+/* Studio tools. Drawn on the same grid as the set above. */
+export const SelectIcon = make(<path d="M5 3.5l10 6.2-4.4 1.1L8.4 15z" />);
+export const SofaIcon = make(
+  <>
+    <path d="M5 9.5V7a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v2.5" />
+    <path d="M3.5 11a1.5 1.5 0 0 1 3 0v1h7v-1a1.5 1.5 0 0 1 3 0v3.5h-13zM5 14.5V16M15 14.5V16" />
+  </>,
+);
+export const DoorIcon = make(
+  <>
+    <path d="M3.5 16.5h13M5 16.5V4.5h1" />
+    <path d="M5 4.5c5.8 0 10 4.7 10 12" strokeDasharray="1.6 2" />
+  </>,
+);
+export const WindowIcon = make(
+  <>
+    <rect x="3.5" y="4" width="13" height="12" rx="1" />
+    <path d="M10 4v12M3.5 10h13" />
+  </>,
+);
+export const WallsIcon = make(
+  <>
+    <path d="M4 4h8v4h4v8H4z" />
+    <circle cx="4" cy="4" r="1.3" fill="currentColor" stroke="none" />
+    <circle cx="12" cy="8" r="1.3" fill="currentColor" stroke="none" />
+    <circle cx="16" cy="16" r="1.3" fill="currentColor" stroke="none" />
+  </>,
+);
+/** A wall with a recess cut into it. */
+export const NicheIcon = make(<path d="M3 5h4.5v3.5h5V5H17v10H3z" />);
+export const RoomIcon = make(
+  <>
+    <path d="M3.5 3.5h13v13h-13z" />
+    <path d="M3.5 12.5h3a3 3 0 0 0 3-3v-6" strokeDasharray="1.6 2" />
+  </>,
+);
+export const SwatchIcon = make(
+  <>
+    <path d="M7 3.5H4.5v11a2 2 0 0 0 4 0v-11z" />
+    <path d="M8.5 7.5l2.5-2.5 2.5 2.5-5 5M8.5 12.5h8v4h-10" />
+  </>,
+);
+export const ArrangeIcon = make(
+  <>
+    <rect x="3.5" y="3.5" width="5.5" height="7" rx="1" />
+    <rect x="11" y="9.5" width="5.5" height="7" rx="1" />
+    <path d="M12 3.5h4.5V8M8 16.5H3.5V12M13.5 6l3-2.5M6.5 14l-3 2.5" />
+  </>,
+);
+export const ClearanceIcon = make(
+  <>
+    <rect x="3.5" y="3.5" width="13" height="13" rx="1" strokeDasharray="2 2" />
+    <path d="M7 10h6M7 10l1.5-1.5M7 10l1.5 1.5M13 10l-1.5-1.5M13 10l-1.5 1.5" />
+  </>,
+);
+export const MagnetIcon = make(
+  <path d="M5 4h3v6a2 2 0 0 0 4 0V4h3v6a5 5 0 0 1-10 0zM5 7h3M12 7h3" />,
+);
+export const WalkIcon = make(
+  <>
+    <circle cx="11" cy="4" r="1.5" />
+    <path d="M8 18l2-5.5 2.5 2V18M10 12.5l.8-4.5-3.3 1.5V12M10.8 8l2.2 2.5H15" />
+  </>,
+);
+export const CloseIcon = make(<path d="M5.5 5.5l9 9M14.5 5.5l-9 9" />);
+export const MoreIcon = make(
+  <>
+    <circle cx="5" cy="10" r="1.1" fill="currentColor" stroke="none" />
+    <circle cx="10" cy="10" r="1.1" fill="currentColor" stroke="none" />
+    <circle cx="15" cy="10" r="1.1" fill="currentColor" stroke="none" />
+  </>,
+);
+export const ChevronDownIcon = make(<path d="M5.5 8l4.5 4.5L14.5 8" />);
+export const ChevronRightIcon = make(<path d="M8 5.5l4.5 4.5L8 14.5" />);
+export const ShareIcon = make(
+  <>
+    <path d="M10 12.5V3.5M6.5 7L10 3.5 13.5 7" />
+    <path d="M5.5 10H5a1.5 1.5 0 0 0-1.5 1.5v3A1.5 1.5 0 0 0 5 16h10a1.5 1.5 0 0 0 1.5-1.5v-3A1.5 1.5 0 0 0 15 10h-.5" />
+  </>,
+);
+export const ImageIcon = make(
+  <>
+    <rect x="3.5" y="4" width="13" height="12" rx="1.5" />
+    <circle cx="7.5" cy="8" r="1.3" />
+    <path d="M3.5 14l4-3.5 3 2.5 2.5-2 3.5 3" />
+  </>,
+);
+export const UploadIcon = make(
+  <path d="M10 13V4M6.5 7.5L10 4l3.5 3.5M4 13v2A1.5 1.5 0 0 0 5.5 16.5h9A1.5 1.5 0 0 0 16 15v-2" />,
+);
+export const DetailsIcon = make(
+  <>
+    <rect x="3.5" y="3.5" width="13" height="13" rx="1.5" />
+    <path d="M12 3.5v13M14.25 7h.01M14.25 10h.01" />
+  </>,
+);
+export const PinIcon = make(
+  <path d="M7 3.5h6M8 3.5v4.5l-2.5 3h9L12 8V3.5M10 11v5.5" />,
+);
+export const PlayIcon = make(<path d="M6.5 4.5v11l9-5.5z" />);
+export const BagIcon = make(
+  <>
+    <path d="M4.5 7h11l-.8 9.5h-9.4z" />
+    <path d="M7.5 7V6a2.5 2.5 0 0 1 5 0v1" />
+  </>,
+);
+export const ShieldIcon = make(
+  <>
+    <path d="M10 3.5l5.5 2v4.2c0 3.3-2.3 5.8-5.5 6.8-3.2-1-5.5-3.5-5.5-6.8V5.5z" />
+    <path d="M7.5 10l1.75 1.75L12.75 8.5" />
+  </>,
+);

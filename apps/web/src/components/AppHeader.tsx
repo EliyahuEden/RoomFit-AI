@@ -39,7 +39,7 @@ export function AppHeader({ email }: { email?: string | null }) {
   return (
     <header className="band">
       {email !== undefined && <ApplyPreferences />}
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-5 py-3 sm:px-8">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-2 px-5 py-3 sm:px-8">
         <Wordmark />
         <nav aria-label="Main" className="flex items-center gap-1 text-sm">
           {LINKS.map((link) => {

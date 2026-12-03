@@ -9,6 +9,7 @@ import {
   DoubleSide,
   EdgesGeometry,
   LineBasicMaterial,
+  type Mesh,
   MeshStandardMaterial,
   NeutralToneMapping,
   Object3D,
@@ -34,12 +35,15 @@ import { surfaceOf, type Surface } from "@/lib/three/materials";
 import { builtParts } from "@/lib/three/built";
 import { framingDistance, furnitureParts, itemTransform, MM, type Part, type Tone } from "@/lib/three/model";
 import {
+  CONTACT_REACH_M,
+  contactShadow,
   fabricWeave,
   metreUVs,
   oakFloor,
   plasterBump,
   strawMats,
   strawMatsBump,
+  wallShade,
   woodGrain,
 } from "@/lib/three/textures";
 import { step, walkable, walkStart, type Walkable } from "@/lib/three/walk";
@@ -52,6 +56,7 @@ import {
   CONFLICT_COLOR,
   DOOR_COLOR,
   EDGE_COLOR,
+  GIZMO_COLORS,
   ITEM_FILLS,
   OBSTACLE_COLOR,
   WINDOW_COLOR,
@@ -74,6 +79,8 @@ type Props = {
    * colours are drawn instead.
    */
   surfaceUrl?: (textureId: string) => string;
+  /** The field behind the room: limestone in the studio, graphite on the landing's stage. */
+  stage?: "light" | "night";
 };
 
 export type FloorFinish = "oak" | "mats";
@@ -96,7 +103,7 @@ type WalkInput = {
   nudge: { forward: number; turn: number };
 };
 
-export default function RoomView3D({ scene, selectedId, conflictIds, onSelect, dispatch, floor = "oak", surfaceUrl }: Props) {
+export default function RoomView3D({ scene, selectedId, conflictIds, onSelect, dispatch, floor = "oak", surfaceUrl, stage = "light" }: Props) {
   // Changing the key remounts the camera and controls at the chosen pose.
   const [camera, setCamera] = useState<{ preset: CameraPreset; n: number }>({
     preset: "overview",
@@ -146,13 +153,14 @@ export default function RoomView3D({ scene, selectedId, conflictIds, onSelect, d
         role={walking ? "application" : undefined}
         {...walkKeys}>
         <Canvas
-          key={`${camera.preset}-${camera.n}`}
+          // Walking swaps the controls and lens; the orbit presets glide instead.
+          key={walking ? "walk" : "orbit"}
           frameloop="demand"
           dpr={[1, 2]}
           shadows
           // Neutral keeps the finishes' own colours; the default filmic curve washes pale woods out.
           gl={{ toneMapping: NeutralToneMapping, toneMappingExposure: 0.92 }}
-          camera={{ fov: camera.preset === "eye" || walking ? EYE_FOV : FOV, near: 0.05, far: 1000 }}
+          camera={{ fov: walking ? EYE_FOV : FOV, near: 0.05, far: 1000 }}
           onPointerMissed={() => {
             if (!gizmoBusy.current) onSelect(null);
           }}
@@ -161,7 +169,7 @@ export default function RoomView3D({ scene, selectedId, conflictIds, onSelect, d
             : "3D view of the room. Drag to orbit, scroll to zoom. Select a piece to move or turn it with the handles."}
           role="img"
         >
-          <color attach="background" args={["#ebe6db"]} />
+          <color attach="background" args={[stage === "night" ? NIGHT_STAGE_COLOR : STAGE_COLOR]} />
           <Daylight />
           <hemisphereLight args={["#fff9ef", "#b8a990", 0.55]} />
           <Sun middle={middle} reach={reach} height={height} />
@@ -170,6 +178,7 @@ export default function RoomView3D({ scene, selectedId, conflictIds, onSelect, d
           ) : (
           <Controls
             preset={camera.preset}
+            request={camera.n}
             middle={middle}
             width={width}
             depth={depth}
@@ -199,13 +208,13 @@ export default function RoomView3D({ scene, selectedId, conflictIds, onSelect, d
           )}
         </Canvas>
         {dispatch && selected && (
-          <div className="absolute start-3 top-3 inline-flex items-center gap-1 rounded-xs bg-wash/95 p-0.5 shadow-sm"
+          <div className="veil absolute start-3 top-3 inline-flex animate-rise items-center gap-0.5 rounded-sm p-1"
             role="group" aria-label="3D handles">
             {selected.locked ? (
               <span className="px-2 py-1 text-xs text-muted">{selected.name} is locked in place</span>
             ) : (
               ([["translate", "Move"], ["rotate", "Turn"]] as const).map(([value, label]) => (
-                <button key={value} type="button" className="segment" aria-pressed={mode === value}
+                <button key={value} type="button" className="segment segment-dark" aria-pressed={mode === value}
                   onClick={() => setMode(value)}>
                   {label}
                 </button>
@@ -215,13 +224,13 @@ export default function RoomView3D({ scene, selectedId, conflictIds, onSelect, d
         )}
         {walking && (
           <>
-            <p className="absolute end-3 top-3 max-w-56 rounded-xs bg-wash/95 px-2 py-1 text-xs text-muted shadow-sm">
+            <p className="veil absolute end-3 top-16 max-w-56 rounded-sm px-2.5 py-1.5 text-xs text-muted">
               {canWalk
                 ? "Drag to look around. Arrow keys or W A S D to walk."
                 : "There is nowhere free to stand in this room."}
             </p>
             {canWalk && (
-              <div className="absolute end-3 bottom-14 grid grid-cols-3 gap-0.5 rounded-xs bg-wash/95 p-0.5 shadow-sm"
+              <div className="veil absolute end-3 bottom-20 grid grid-cols-3 gap-0.5 rounded-sm p-1"
                 role="group" aria-label="Walk">
                 <span />
                 <WalkButton onHold={setPad} onTap={nudge} forward={1} turn={0} label="Walk forward"><ArrowUpIcon /></WalkButton>
@@ -233,13 +242,13 @@ export default function RoomView3D({ scene, selectedId, conflictIds, onSelect, d
             )}
           </>
         )}
-        <div className="absolute end-3 bottom-3 inline-flex rounded-xs bg-wash/95 p-0.5 shadow-sm"
+        <div className="veil absolute end-3 top-3 inline-flex rounded-sm p-1 whitespace-nowrap"
           role="group" aria-label="Camera">
           {PRESETS.map(({ value, label }) => (
             <button
               key={value}
               type="button"
-              className="segment"
+              className="segment segment-dark"
               aria-pressed={camera.preset === value}
               onClick={() => setCamera((current) => ({ preset: value, n: current.n + 1 }))}
             >
@@ -253,6 +262,10 @@ export default function RoomView3D({ scene, selectedId, conflictIds, onSelect, d
 }
 
 const FOV = 40;
+/** The stage behind the room: limestone, lit. */
+const STAGE_COLOR = "#e9e3d8";
+/** The landing's screening field: graphite, a shade lifted from the page so the room's edge reads. */
+const NIGHT_STAGE_COLOR = "#232826";
 /** Overview direction from the room's centre: above and in front, slightly to the right. */
 const VIEW_DIRECTION = new Vector3(0.32, 0.82, 0.78).normalize();
 const EYE_HEIGHT = 1.6;
@@ -431,6 +444,7 @@ function Sun({ middle, reach, height }: { middle: { x: number; z: number }; reac
 
 function Controls({
   preset,
+  request,
   middle,
   width,
   depth,
@@ -438,59 +452,117 @@ function Controls({
   box,
 }: {
   preset: CameraPreset;
+  /** Counts preset choices, so choosing the same one again reframes the room. */
+  request: number;
   middle: { x: number; z: number };
   width: number;
   depth: number;
   height: number;
   box: { minX: number; maxX: number; minY: number; maxY: number };
 }) {
-  const camera = useThree((state) => state.camera);
+  const camera = useThree((state) => state.camera) as PerspectiveCamera;
   const canvas = useThree((state) => state.gl.domElement);
   const invalidate = useThree((state) => state.invalidate);
   const get = useThree((state) => state.get);
   const set = useThree((state) => state.set);
+  const controlsRef = useRef<OrbitControls | null>(null);
+  const framed = useRef(false);
 
+  // One set of orbit controls for the life of the view.
   useEffect(() => {
-    // Read the size once: resizing later must not undo the user's own orbit.
+    const controls = new OrbitControls(camera, canvas);
+    controls.maxPolarAngle = Math.PI / 2 - 0.04; // stay above the floor
+    controls.enableDamping = false;
+    const redraw = () => invalidate();
+    controls.addEventListener("change", redraw);
+    controlsRef.current = controls;
+    // Shared through the store so the gizmo can pause orbiting while it drags.
+    set({ controls });
+    return () => {
+      controls.removeEventListener("change", redraw);
+      controls.dispose();
+      controlsRef.current = null;
+      set({ controls: null });
+    };
+  }, [camera, canvas, invalidate, set]);
+
+  // Each preset is a pose; the camera glides to it, or jumps under reduced motion.
+  useEffect(() => {
+    const controls = controlsRef.current;
+    if (!controls) return;
+    // The live camera, read from the store: moving it is imperative work.
+    const camera = get().camera as PerspectiveCamera;
+    // Read the size now: resizing later must not undo the user's own orbit.
     const { width: px, height: py } = get().size;
     const aspect = px > 0 && py > 0 ? px / py : 1;
-    const fov = (camera as PerspectiveCamera).fov;
+    const fov = preset === "eye" ? EYE_FOV : FOV;
     const target = new Vector3(middle.x, height * 0.2, middle.z);
+    const position = new Vector3();
     if (preset === "above") {
       // Straight down, with the plan's top edge at the top of the view.
       const radius = Math.hypot(width, depth) * 0.5;
       target.set(middle.x, 0, middle.z);
-      camera.position.set(middle.x, framingDistance(radius, fov, aspect), middle.z + 0.001);
+      position.set(middle.x, framingDistance(radius, fov, aspect), middle.z + 0.001);
     } else if (preset === "eye") {
       // Standing in the front-left corner, looking across the room's diagonal
       // with a wider lens, as a person in the doorway would.
       target.set(middle.x, 0.9, middle.z);
-      camera.position.set(box.minX * MM + 0.35, Math.min(EYE_HEIGHT, height - 0.1), box.maxY * MM - 0.35);
+      position.set(box.minX * MM + 0.35, Math.min(EYE_HEIGHT, height - 0.1), box.maxY * MM - 0.35);
     } else {
       // Radius of the sphere around the floor plan and the lower walls, with a little air.
       const radius = Math.hypot(width, depth, height * 0.5) * 0.5;
-      camera.position.copy(VIEW_DIRECTION).multiplyScalar(framingDistance(radius, fov, aspect)).add(target);
+      position.copy(VIEW_DIRECTION).multiplyScalar(framingDistance(radius, fov, aspect)).add(target);
     }
-    const controls = new OrbitControls(camera, canvas);
-    controls.target.copy(target);
-    controls.maxPolarAngle = Math.PI / 2 - 0.04; // stay above the floor
-    controls.minDistance = preset === "eye" ? 0.2 : 1;
-    controls.maxDistance = Math.max(150, camera.position.distanceTo(target) * 2);
-    controls.enableDamping = false;
-    const redraw = () => invalidate();
-    controls.addEventListener("change", redraw);
-    controls.update();
-    // Shared through the store so the gizmo can pause orbiting while it drags.
-    set({ controls });
-    invalidate();
-    return () => {
-      controls.removeEventListener("change", redraw);
-      controls.dispose();
-      set({ controls: null });
+    const settle = () => {
+      controls.minDistance = preset === "eye" ? 0.2 : 1;
+      controls.maxDistance = Math.max(150, position.distanceTo(target) * 2);
+      controls.enabled = true;
+      controls.update();
+      invalidate();
     };
-  }, [camera, canvas, invalidate, get, set, preset, middle.x, middle.z, width, depth, height, box.minX, box.maxY]);
+    const instant = !framed.current || prefersReducedMotion();
+    framed.current = true;
+    if (instant) {
+      camera.position.copy(position);
+      camera.fov = fov;
+      camera.updateProjectionMatrix();
+      controls.target.copy(target);
+      settle();
+      return;
+    }
+    const from = { position: camera.position.clone(), target: controls.target.clone(), fov: camera.fov };
+    const started = performance.now();
+    let frame = 0;
+    controls.enabled = false;
+    const step = (now: number) => {
+      const t = Math.min(1, (now - started) / GLIDE_MS);
+      const k = 1 - Math.pow(2, -10 * t); // exponential ease-out
+      camera.position.lerpVectors(from.position, position, k);
+      controls.target.lerpVectors(from.target, target, k);
+      camera.fov = from.fov + (fov - from.fov) * k;
+      camera.updateProjectionMatrix();
+      camera.lookAt(controls.target);
+      invalidate();
+      if (t < 1) frame = requestAnimationFrame(step);
+      else settle();
+    };
+    frame = requestAnimationFrame(step);
+    return () => {
+      cancelAnimationFrame(frame);
+      controls.enabled = true;
+    };
+  }, [invalidate, get, preset, request, middle.x, middle.z, width, depth, height, box.minX, box.maxY]);
 
   return null;
+}
+
+const GLIDE_MS = 700;
+
+function prefersReducedMotion() {
+  return typeof window !== "undefined" && (
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    || document.documentElement.dataset.motion === "reduce"
+  );
 }
 
 /**
@@ -577,6 +649,7 @@ function RoomShell({ room, floor: finish, surfaceUrl }: {
           yaw={Math.atan2(wall.inward[0], wall.inward[1])} />
       ))}
       <Skirting room={room} />
+      <WallShade room={room} />
     </group>
   );
 }
@@ -644,6 +717,51 @@ function Wall({ lengthM, heightM, plaster, color, map, position, yaw }: {
       <meshStandardMaterial key={map?.uuid ?? "plain"} color={color} map={map} roughness={0.92}
         bumpMap={map ? null : plaster} bumpScale={0.35} />
     </mesh>
+  );
+}
+
+/** How far the shade where floor meets wall reaches into the room, in metres. */
+const WALL_SHADE_M = 0.42;
+
+/**
+ * The darker floor along each wall's foot, as the corner of a real room has.
+ * Each strip shows only while its wall does: a wall seen from behind is left
+ * out of the view, and its shade goes with it.
+ */
+function WallShade({ room }: { room: Room }) {
+  const texture = useMemo(() => wallShade(), []);
+  useEffect(() => () => texture?.dispose(), [texture]);
+  const strips = useRef<(Mesh | null)[]>([]);
+  const runs = walls(room).map((wall) => ({
+    x: ((wall.a.x_mm + wall.b.x_mm) / 2) * MM,
+    z: ((wall.a.y_mm + wall.b.y_mm) / 2) * MM,
+    inward: wall.inward,
+    length: wall.lengthMm * MM,
+  }));
+  useFrame(({ camera }) => {
+    runs.forEach((run, index) => {
+      const strip = strips.current[index];
+      if (strip) {
+        strip.visible = (camera.position.x - run.x) * run.inward[0] + (camera.position.z - run.z) * run.inward[1] > 0;
+      }
+    });
+  });
+  if (!texture) return null;
+  return (
+    <group>
+      {runs.map((run, index) => (
+        <group key={index} position={[run.x, 0, run.z]} rotation={[0, Math.atan2(run.inward[0], run.inward[1]), 0]}>
+          {/* Laid flat: the strip's top edge (the dark one) against the wall. */}
+          <mesh ref={(node) => {
+            strips.current[index] = node;
+          }} geometry={UNIT_PLANE} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.002, WALL_SHADE_M / 2]}
+            scale={[run.length, WALL_SHADE_M, 1]} raycast={() => null}>
+            <meshBasicMaterial map={texture} color="#2a2219" transparent opacity={0.5} depthWrite={false}
+              toneMapped={false} />
+          </mesh>
+        </group>
+      ))}
+    </group>
   );
 }
 
@@ -753,6 +871,7 @@ function FixedObstacle({ obstacle, conflicted }: { obstacle: Obstacle; conflicte
   return (
     <group position={position} rotation={[0, rotationY, 0]}>
       <Solid part={part!} surface={surface} grain={null} edge={EDGE_COLOR} highlighted={false} shadows />
+      {!(obstacle.elevation_mm > 0) && <ContactShadow widthMm={obstacle.width_mm} depthMm={obstacle.depth_mm} />}
     </group>
   );
 }
@@ -835,7 +954,45 @@ function Furniture({
           )}
         </>
       ) : solids}
+      {/* Rugs lie flat, and a raised piece (a wall shelf) doesn't touch the floor. */}
+      {item.kind !== "rug" && !(item.elevation_mm > 0) && (
+        <ContactShadow widthMm={item.width_mm} depthMm={item.depth_mm} />
+      )}
     </group>
+  );
+}
+
+/** Contact shadow textures, shared by footprint size to 2 cm; the oldest go past 64. */
+const contactShadows = new Map<string, Texture | null>();
+function contactShadowFor(widthM: number, depthM: number): Texture | null {
+  const w = Math.round(widthM * 50) / 50;
+  const d = Math.round(depthM * 50) / 50;
+  const key = `${w}:${d}`;
+  if (!contactShadows.has(key)) {
+    if (contactShadows.size >= 64) {
+      const [oldest, texture] = contactShadows.entries().next().value!;
+      texture?.dispose();
+      contactShadows.delete(oldest);
+    }
+    contactShadows.set(key, contactShadow(w, d));
+  }
+  return contactShadows.get(key) ?? null;
+}
+
+/**
+ * The soft dark pool right under a piece, which grounds it on the floor in any
+ * light; the sun's shadow alone leaves pieces floating where it falls away.
+ */
+function ContactShadow({ widthMm, depthMm }: { widthMm: number; depthMm: number }) {
+  const w = widthMm * MM;
+  const d = depthMm * MM;
+  const map = contactShadowFor(w, d);
+  if (!map) return null;
+  return (
+    <mesh geometry={UNIT_PLANE} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.003, 0]}
+      scale={[w + CONTACT_REACH_M * 2, d + CONTACT_REACH_M * 2, 1]} raycast={() => null}>
+      <meshBasicMaterial map={map} color="#1f1a14" transparent opacity={0.7} depthWrite={false} toneMapped={false} />
+    </mesh>
   );
 }
 
@@ -856,6 +1013,7 @@ function grainOf(tone: Tone | undefined, material: string | null, kind: Item["ki
 const UNIT_BOX = new BoxGeometry(1, 1, 1);
 const UNIT_EDGES = new EdgesGeometry(UNIT_BOX);
 const UNIT_CYLINDER = new CylinderGeometry(0.5, 0.5, 1, 28);
+const UNIT_PLANE = new PlaneGeometry(1, 1);
 
 /**
  * Boxes get softly rounded edges, so light catches them as it does real
@@ -1000,6 +1158,9 @@ function ItemGizmo({
   // sizing rule (distance times field of view, times its size, over four).
   useFrame((state) => {
     const view = state.camera as PerspectiveCamera;
+    // Frames run before the renderer refreshes the camera's matrices; a camera
+    // that just moved (a preset glide, a resize) would be projected stale.
+    view.updateMatrixWorld();
     const factor = proxy.position.distanceTo(view.position) *
       Math.min((1.9 * Math.tan((Math.PI * view.fov) / 360)) / view.zoom, 7) * GIZMO_SIZE / 4;
     const toScreen = (point: Vector3) => {
@@ -1034,6 +1195,7 @@ function ItemGizmo({
     controls.setTranslationSnap(MOVE_SNAP_M);
     controls.setRotationSnap(ROTATION_SNAP);
     controls.setSize(GIZMO_SIZE);
+    controls.setColors(GIZMO_COLORS.x, GIZMO_COLORS.y, GIZMO_COLORS.z, GIZMO_COLORS.active);
     if (mode === "translate") controls.showY = false;
     else {
       controls.showX = false;

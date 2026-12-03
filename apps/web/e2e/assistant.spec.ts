@@ -5,7 +5,7 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 
-import { addMeasured, createRoom, openTab, outline, planItem } from "./helpers";
+import { addMeasured, createRoom, openTab, outline, showItem } from "./helpers";
 
 const ORIGINAL = "0,0 800,0 800,300 0,300";
 const MOVED = "1600,1850 2400,1850 2400,2150 1600,2150";
@@ -91,7 +91,7 @@ test("a request can be cancelled while it is working", async ({ page }) => {
 
 test("unsaved changes block a request, and a locked item is saved", async ({ page }) => {
   await savedRoom(page, "E2E assistant locked");
-  await planItem(page, "Shelf").focus();
+  await showItem(page, "Shelf");
   await page.getByLabel("Lock in place").check();
   await openTab(page, "Suggestions");
 

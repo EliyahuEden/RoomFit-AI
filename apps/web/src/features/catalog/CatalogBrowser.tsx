@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 
-import { ArrowLeftIcon, SearchIcon, StarIcon } from "@/components/icons";
+import { ArrowLeftIcon, PlusIcon, SearchIcon, StarIcon } from "@/components/icons";
 import {
   CATEGORY_LABELS,
   filterFamilies,
@@ -21,6 +21,7 @@ import { formatLength, withUnit } from "@/lib/scene/units";
 
 import type { NewItem } from "../studio/Library";
 import { FurnitureThumbnail } from "./FurnitureThumbnail";
+import { endFurnitureDrag, startFurnitureDrag } from "./furnitureDrag";
 import { useCatalog, useFavourites, useRecent } from "./useCatalog";
 
 type Props = { unit: DisplayUnit; full: boolean; onAdd: (item: NewItem) => void };
@@ -100,14 +101,15 @@ export function CatalogBrowser({ unit, full, onAdd }: Props) {
         />
       </label>
 
-      <div className="flex flex-wrap gap-1" role="group" aria-label="Show">
+      {/* One row that scrolls sideways: the list below starts higher. */}
+      <div className="-mx-4 flex gap-1 overflow-x-auto px-4 pb-0.5 [scrollbar-width:none]" role="group" aria-label="Show">
         {tabs.map((tab) => (
           <button
             key={tab.value}
             type="button"
             aria-pressed={filter.category === tab.value}
             onClick={() => set({ category: tab.value })}
-            className="min-h-7 cursor-pointer rounded-full border border-line px-2.5 text-xs font-medium text-muted transition-colors duration-150 hover:border-muted hover:text-ink aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-sheet"
+            className="min-h-7 shrink-0 cursor-pointer rounded-full border border-line px-2.5 text-xs font-medium whitespace-nowrap text-muted transition-colors duration-150 hover:border-muted hover:text-ink aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-sheet"
           >
             {tab.label}
           </button>
@@ -151,6 +153,7 @@ export function CatalogBrowser({ unit, full, onAdd }: Props) {
       <p className="text-xs text-muted" aria-live="polite">
         {results.length === 1 ? "1 piece" : `${results.length} pieces`}
         {filter.category === "recent" && " added recently in this browser"}
+        <span className="hidden lg:inline"> · drag one onto the plan to place it</span>
       </p>
 
       {results.length === 0 ? (
@@ -177,7 +180,12 @@ export function CatalogBrowser({ unit, full, onAdd }: Props) {
                 finish={finishes.get(family.finishes[0]!)}
                 maxLengthMm={filter.maxLengthMm}
                 favourite={favourites.favourites.includes(family.id)}
+                full={full}
                 onOpen={() => setOpenId(family.id)}
+                onAdd={(item) => {
+                  onAdd(item);
+                  remember(family.id);
+                }}
               />
             </li>
           ))}
@@ -192,45 +200,67 @@ function FamilyCard({
   finish,
   maxLengthMm,
   favourite,
+  full,
   onOpen,
+  onAdd,
 }: {
   family: Family;
   finish: Finish | undefined;
   maxLengthMm: number | null;
   favourite: boolean;
+  full: boolean;
   onOpen: () => void;
+  onAdd: (item: NewItem) => void;
 }) {
   const variant = fittingVariants(family, maxLengthMm)[0] ?? family.variants[0]!;
   const sizes = family.variants.length;
+  // Dragged or quick-added, a piece comes in its first fitting size and first finish.
+  const quick = () => itemFromCatalog(family, variant, family.finishes[0]!);
   return (
-    <button
-      type="button"
-      onClick={onOpen}
-      data-testid="catalog-family"
-      data-family={family.id}
-      className="group flex h-full w-full cursor-pointer flex-col rounded-sm border border-line bg-sheet p-1.5 text-start transition-colors duration-150 hover:border-muted"
-    >
-      <span className="relative block aspect-[4/3] rounded-xs bg-wash/70">
-        <FurnitureThumbnail
-          kind={family.kind}
-          shape={family.shape}
-          widthMm={variant.width_mm}
-          depthMm={variant.depth_mm}
-          heightMm={variant.height_mm}
-          finish={finish}
-          className="absolute inset-1.5 h-[calc(100%-0.75rem)] w-[calc(100%-0.75rem)]"
-        />
-        {favourite && (
-          <span className="absolute end-1 top-1 text-wood-ink">
-            <StarIcon size={13} fill="currentColor" label="Favourite" />
-          </span>
-        )}
-      </span>
-      <span className="mt-1.5 px-0.5 text-xs leading-tight font-semibold">{family.name}</span>
-      <span className="px-0.5 text-[0.6875rem] text-muted">
-        {sizes === 1 ? "1 size" : `${sizes} sizes`} · {family.finishes.length} finishes
-      </span>
-    </button>
+    <div className="group relative h-full">
+      <button
+        type="button"
+        onClick={onOpen}
+        draggable={!full}
+        onDragStart={(event) => startFurnitureDrag(event, quick())}
+        onDragEnd={endFurnitureDrag}
+        data-testid="catalog-family"
+        data-family={family.id}
+        className="flex h-full w-full cursor-pointer flex-col rounded-md border border-line bg-sheet p-1.5 text-start transition-[border-color,box-shadow,translate] duration-150 hover:-translate-y-px hover:border-muted hover:shadow-raise active:cursor-grabbing"
+      >
+        <span className="relative block aspect-[4/3] rounded-sm bg-wash/70">
+          <FurnitureThumbnail
+            kind={family.kind}
+            shape={family.shape}
+            widthMm={variant.width_mm}
+            depthMm={variant.depth_mm}
+            heightMm={variant.height_mm}
+            finish={finish}
+            className="absolute inset-1.5 h-[calc(100%-0.75rem)] w-[calc(100%-0.75rem)]"
+          />
+          {favourite && (
+            <span className="absolute start-1.5 top-1.5 text-wood-ink">
+              <StarIcon size={13} fill="currentColor" label="Favourite" />
+            </span>
+          )}
+        </span>
+        <span className="mt-1.5 px-0.5 text-xs leading-tight font-semibold">{family.name}</span>
+        <span className="px-0.5 text-[0.6875rem] text-muted">
+          {sizes === 1 ? "1 size" : `${sizes} sizes`} · {family.finishes.length} finishes
+        </span>
+      </button>
+      <button
+        type="button"
+        disabled={full}
+        onClick={() => onAdd(quick())}
+        aria-label={`Quick add: ${family.name}`}
+        data-tip="Add in this size and the first finish"
+        data-tip-side="top"
+        className="absolute end-2.5 top-2.5 grid size-8 cursor-pointer place-items-center rounded-full bg-ink text-sheet shadow-raise transition-[opacity,scale] duration-150 hover:scale-105 focus-visible:opacity-100 disabled:hidden group-hover:opacity-100 [@media(hover:hover)]:opacity-0"
+      >
+        <PlusIcon size={16} />
+      </button>
+    </div>
   );
 }
 

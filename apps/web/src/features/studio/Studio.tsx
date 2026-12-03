@@ -16,9 +16,14 @@ import { CommandPalette, type Command } from "@/components/CommandPalette";
 import { CommentsPanel } from "@/features/collab/CommentsPanel";
 import { pushToWall } from "@/lib/scene/align";
 import { withUnit } from "@/lib/scene/units";
-import { CubeIcon, PlanIcon, SplitIcon } from "@/components/icons";
+import {
+  ArrangeIcon,
+  BagIcon,
+  DetailsIcon,
+  HistoryIcon,
+  ShieldIcon,
+} from "@/components/icons";
 import { SplitPane } from "@/components/SplitPane";
-import { Tabs } from "@/components/Tabs";
 import { AssistantPanel } from "@/features/assistant/AssistantPanel";
 import { LayoutComparison } from "@/features/layouts/LayoutComparison";
 import { LayoutOptionReview } from "@/features/layouts/LayoutOptionReview";
@@ -49,8 +54,13 @@ import { LIMITS, type Issue, type Item, type ProjectDetail, type Scene } from "@
 
 import type { OpeningTemplate } from "@/lib/scene/manipulate";
 
+import { CanvasDock, VIEW_MODES, type ViewMode } from "./CanvasDock";
+import { Drawer } from "./Drawer";
 import { FitPanel } from "./FitPanel";
+import { InspectorDock } from "./InspectorDock";
 import { OpeningPalette } from "./OpeningPalette";
+import { SelectionBar } from "./SelectionBar";
+import { ToolRail, type LeftPanel } from "./ToolRail";
 import { ShortcutSheet } from "./ShortcutSheet";
 import { SharePanel } from "../sharing/SharePanel";
 import { Inspector } from "./Inspector";
@@ -63,6 +73,8 @@ import { PhotoReference } from "../photos/PhotoReference";
 import { RoomBuilder } from "../roombuilder/RoomBuilder";
 import { RoomStatusBadge } from "./RoomStatus";
 import type { RoomEditResult } from "@/lib/scene/roomEdit";
+import { useFirstUse } from "@/lib/firstUse";
+import { useGlide } from "./useGlide";
 import { ShoppingPanel } from "./ShoppingPanel";
 import { headline } from "./status";
 import { StudioHeader } from "./StudioHeader";
@@ -74,7 +86,6 @@ const RoomView3D = dynamic(() => import("./RoomView3D"), {
   loading: () => <p className="p-6 text-sm text-muted">Loading 3D view…</p>,
 });
 
-type ViewMode = "plan" | "split" | "3d";
 type RightTab = "fit" | "item" | "shopping" | "suggestions" | "history";
 
 /** Something shown instead of the editor's own scene. It never changes the editor. */
@@ -100,11 +111,13 @@ function useIsWide() {
 
 const newId = () => crypto.randomUUID();
 
-const VIEW_MODES = [
-  { value: "plan", label: "Plan", Icon: PlanIcon },
-  { value: "split", label: "Split", Icon: SplitIcon },
-  { value: "3d", label: "3D", Icon: CubeIcon },
-] as const;
+/**
+ * Whether the window is wide enough for both drawers beside the canvas. Below
+ * that, opening one drawer closes the other, so the room keeps the space.
+ */
+function roomForBothDrawers() {
+  return typeof window !== "undefined" && window.matchMedia("(min-width: 96rem)").matches;
+}
 
 export function Studio({ project, onReload }: { project: ProjectDetail; onReload: () => void }) {
   const [state, dispatch] = useReducer(reducer, project, (p) =>
@@ -124,6 +137,15 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
   // Text put in the assistant's box by "Refine", with a counter so the same text twice still lands.
   const [assistantDraft, setAssistantDraft] = useState<{ text: string; nonce: number } | null>(null);
   const previewing = viewing !== null;
+  // Only a configured assistant gets an entry in the command bar.
+  const [assistantOn, setAssistantOn] = useState(false);
+  useEffect(() => {
+    let active = true;
+    api.assistant().then((info) => active && setAssistantOn(info.enabled), () => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   /** What is drawn instead of the editor's scene. The layout list draws none. */
   const viewed = useMemo(() => {
@@ -150,6 +172,14 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
       viewed ? { ...viewed.scene, display_unit: editorScene.display_unit } : editorScene,
     [viewed, editorScene],
   );
+  // Switching into, between or out of layout options slides the furniture.
+  const glideKey = !viewing ? "editor"
+    : viewing.kind === "layout" ? `layout:${viewing.option.label}`
+    : viewing.kind === "layouts" ? "layouts"
+    : viewing.kind === "proposal" ? `proposal:${viewing.detail.id}:${showingBefore}`
+    : "revision";
+  const [drawn, gliding] = useGlide(scene, glideKey,
+    (before, after) => before.startsWith("layout") || after.startsWith("layout"));
   const report = viewed ? viewed.report : live.report;
   const freshness = viewed ? "current" : live.freshness;
   const ghosts = viewed?.ghosts;
@@ -157,6 +187,9 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
   const [selectedId, setSelectedId] = useState<string | null>(null);
   // "Edit walls": the room builder replaces the plan; 3D previews its draft.
   const [wallEditing, setWallEditing] = useState(false);
+  const [showIntro, markIntroSeen] = useFirstUse("studio-canvas");
+  /** The walls drawer's body, where the builder lists the walls. */
+  const [wallPanel, setWallPanel] = useState<HTMLDivElement | null>(null);
   const [wallDraft, setWallDraft] = useState<RoomEditResult | null>(null);
   /** A room suggested from the photos, opened in the builder for checking. */
   const [suggested, setSuggested] = useState<{ scene: Scene; notes: string[] } | null>(null);
@@ -165,11 +198,31 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
   const view = chosenView ?? (wide ? "split" : "plan");
   const [snap, setSnap] = useState(true);
   const [clearance, setClearance] = useState(false);
-  // A room started from photos opens on its measurements and photos.
-  const [leftTab, setLeftTab] = useState<"furniture" | "room">(
+  // A room started from photos opens on its measurements and photos; an empty
+  // room opens on the catalog; a furnished room opens on the room alone.
+  const [leftTab, setLeftTabValue] = useState<LeftPanel>(
     project.scene.room.size_estimated ? "room" : "furniture",
   );
-  const [rightTab, setRightTab] = useState<RightTab>("fit");
+  const [leftOpen, setLeftOpen] = useState(
+    project.scene.room.size_estimated || project.scene.items.length === 0,
+  );
+  /** Open the left drawer on a panel. */
+  const setLeftTab = (panel: LeftPanel) => {
+    setLeftTabValue(panel);
+    setLeftOpen(true);
+    if (!roomForBothDrawers()) setRightOpen(false);
+  };
+  const [rightTab, setRightTabValue] = useState<RightTab>("fit");
+  const [rightOpen, setRightOpen] = useState(false);
+  // Closing the details by hand stops a selection from reopening them.
+  const [autoDetails, setAutoDetails] = useState(false);
+  /** Open the details drawer on a tab. */
+  const setRightTab = (tab: RightTab) => {
+    setRightTabValue(tab);
+    setRightOpen(true);
+    setAutoDetails(true);
+    if (!roomForBothDrawers()) setLeftOpen(false);
+  };
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   /** A door or window waiting for a click on a wall. */
@@ -210,7 +263,14 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
   /** Choosing an item on the plan, in 3D or in the list opens its details. */
   const selectItem = (id: string | null) => {
     setSelectedId(id);
-    if (id && !previewing) setRightTab("item");
+    if (previewing) return;
+    if (id && autoDetails) {
+      setRightTabValue("item");
+      setRightOpen(true);
+    } else if (!id && rightTab === "item") {
+      // The details came with the selection; they go with it.
+      setRightOpen(false);
+    }
   };
 
   const showIssue = (issue: Issue) => {
@@ -222,7 +282,8 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
   };
   const summary = headline(report, freshness);
 
-  const add = (spec: NewItem) => {
+  /** Add a piece: where it was dropped on the plan, or else in the first free spot. */
+  const add = (spec: NewItem, at?: { x_mm: number; y_mm: number }) => {
     const draft: Item = {
       ...spec,
       id: newId(),
@@ -233,7 +294,7 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
       locked: false,
       shopping: null,
     };
-    const item = { ...draft, ...findSpot(scene, draft) };
+    const item = at ? { ...draft, ...at } : { ...draft, ...findSpot(scene, draft) };
     dispatch({ type: "add", item });
     selectItem(item.id);
   };
@@ -350,6 +411,8 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
     setViewing({ kind: "layouts", result, seed });
     setDecisionError(null);
     setSelectedId(null);
+    // The options get the whole width beside the tools.
+    setRightOpen(false);
   };
 
   const moreLayouts = () => {
@@ -493,6 +556,7 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
     <div className="absolute inset-0">
       <RoomBuilder key={suggested ? "suggested" : "own"} scene={suggested?.scene ?? editorScene}
         unit={editorScene.display_unit} onDraft={setWallDraft}
+        panel={wallPanel} bottomInset
         onCancel={closeWalls}
         onDone={(edited) => {
           if (suggested) dispatch({ type: "replaceRoom", scene: edited });
@@ -503,9 +567,10 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
   ) : (
     <div className="absolute inset-0">
       <PlanView
-        scene={scene}
+        scene={drawn}
+        // Framed on the real scene, so the plan holds still while pieces glide.
         frameScene={state.gestureStart ?? scene}
-        readOnly={previewing}
+        readOnly={previewing || gliding}
         ghosts={ghosts}
         selectedId={selectedId}
         conflictIds={conflictIds}
@@ -517,12 +582,13 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
         onShowRoom={() => setLeftTab("room")}
         placing={previewing ? null : placing}
         onPlaced={() => setPlacing(null)}
+        onDropItem={full ? undefined : add}
       />
     </div>
   );
   const threeD = (
     <div className="absolute inset-0">
-      <RoomView3D scene={wallEditing && wallDraft ? wallDraft.scene : scene} selectedId={selectedId}
+      <RoomView3D scene={wallEditing && wallDraft ? wallDraft.scene : drawn} selectedId={selectedId}
         conflictIds={liveConflictIds} onSelect={selectItem}
         dispatch={previewing || wallEditing ? undefined : dispatch}
         surfaceUrl={(id) => surfaceUrl(project.id, id)} />
@@ -588,11 +654,119 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
       onSelect={previewing ? (issue) => setSelectedId(issue.item_ids[0] ?? null) : showIssue} />
   );
 
+  const enterWalls = () => {
+    setSelectedId(null);
+    setPlacing(null);
+    setSuggested(null);
+    setWallEditing(true);
+    // The builder needs the plan on screen, and room beside its drawer.
+    if (view === "3d") setView("split");
+    if (!roomForBothDrawers()) setRightOpen(false);
+  };
+  const place = (template: OpeningTemplate | null) => {
+    setPlacing(template);
+    // Placing needs the plan on screen.
+    if (template && view === "3d") setView("split");
+  };
+
+  const conflictsBadge = freshness === "current" && errors.length > 0 ? (
+    <span className="grid min-w-4 place-items-center rounded-full bg-conflict px-1 text-[10px] leading-4 font-semibold text-sheet">
+      {errors.length}
+    </span>
+  ) : undefined;
+
+  /** What a preview under review shows in the details drawer, instead of the tabs. */
+  const reviewPanel = viewing ? (
+    <div className="space-y-6">
+      {viewing.kind === "proposal" ? (
+        <ProposalReview
+          key={viewing.detail.id}
+          proposal={viewing.detail}
+          unit={scene.display_unit}
+          busy={deciding}
+          failure={decisionError}
+          applyBlocked={
+            dirty
+              ? "Save or undo your own changes first. Applying would replace them."
+              : viewing.detail.base_revision !== state.revision
+                ? "This suggestion was made for an earlier version of the room."
+                : null
+          }
+          onApply={applyPreview}
+          onReject={rejectPreview}
+          onClose={closeViewing}
+          showingBefore={showingBefore}
+          onShowBefore={(before) => setBeforeOf(before ? viewing.detail.id : null)}
+          onRefine={
+            viewing.detail.source === "assistant"
+              ? () => {
+                  setAssistantDraft({
+                    text: `About “${viewing.detail.title}”: `,
+                    nonce: Date.now(),
+                  });
+                  closeViewing();
+                  setRightTab("suggestions");
+                }
+              : undefined
+          }
+        />
+      ) : viewing.kind === "layouts" ? (
+        // The comparison has the canvas to itself; this drawer opens only to report a failure.
+        <div className="space-y-2 text-sm">
+          <h2 className="text-lg font-semibold">Layout options</h2>
+          <p role="alert" className="text-sm text-conflict">{decisionError}</p>
+        </div>
+      ) : viewing.kind === "layout" ? (
+        <LayoutOptionReview
+          key={viewing.option.label}
+          option={viewing.option}
+          unit={scene.display_unit}
+          busy={deciding}
+          failure={decisionError}
+          blocked={
+            viewing.result.base_revision !== state.revision
+              ? "These options were made for an earlier version of the room."
+              : null
+          }
+          onChoose={chooseLayout}
+          options={[...viewing.result.options].sort((a, b) => a.label.localeCompare(b.label))}
+          onSwitch={(option) => {
+            setDecisionError(null);
+            setViewing({ ...viewing, option });
+          }}
+          onBack={() =>
+            setViewing({ kind: "layouts", result: viewing.result, seed: viewing.seed })
+          }
+        />
+      ) : (
+        <RevisionReview
+          key={viewing.detail.revision}
+          detail={viewing.detail}
+          busy={deciding}
+          failure={decisionError}
+          blocked={dirty ? "Save or undo your own changes first. Restoring would replace them." : null}
+          onRestore={restore}
+          onClose={closeViewing}
+        />
+      )}
+      {viewing.kind !== "layouts" && fitPanel}
+    </div>
+  ) : undefined;
+
+  const removeSelected = () => {
+    if (!selected) return;
+    dispatch({ type: "remove", id: selected.id });
+    setSelectedId(null);
+    if (rightTab === "item") setRightOpen(false);
+  };
+
   return (
-    <div className="flex min-h-dvh flex-col lg:h-dvh">
+    <div className="flex min-h-dvh flex-col bg-stage lg:h-dvh">
       <StudioHeader
         name={project.name}
         status={summary}
+        onStatus={() => (viewing ? undefined : setRightTab("fit"))}
+        roomStatus={<RoomStatusBadge scene={editorScene} onOpen={() => setLeftTab("room")} />}
         saveState={saveState}
         dirty={dirty}
         canUndo={state.past.length > 0 && !dragging && !previewing}
@@ -606,111 +780,79 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
           ? <SharePanel projectId={project.id} revision={state.revision} dirty={dirty} />
           : <span className="me-1 rounded-full bg-wash px-2 py-0.5 text-xs text-muted">Shared with you · editor</span>}
         onCommands={() => setPaletteOpen(true)}
+        assistant={assistantOn}
       />
-      <CommandPalette open={paletteOpen} commands={commands} onClose={() => setPaletteOpen(false)} />
+      <CommandPalette open={paletteOpen} commands={commands} onClose={() => setPaletteOpen(false)}
+        onAsk={assistantOn && !previewing ? (text) => {
+          // Into the assistant's box, for the person to send: nothing runs from here.
+          setAssistantDraft({ text, nonce: Date.now() });
+          setRightTab("suggestions");
+        } : undefined} />
       <ShortcutSheet open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
 
-      {viewing && (
-        <p role="note" className="bg-accent-wash px-4 py-2 text-sm font-medium text-accent">
-          {viewing.kind === "proposal"
-            ? "Preview of a suggested change. Your room has not changed, and editing is paused. Dashed outlines show where things were."
-            : viewing.kind === "revision"
-              ? `Viewing version ${viewing.detail.revision}. Your room has not changed, and editing is paused. Dashed outlines show where things are now.`
-              : viewing.kind === "layouts"
-                ? "Layout options. Your room has not changed, and editing is paused."
-                : `Preview of layout option ${viewing.option.label}. Your room has not changed, and editing is paused. Dashed outlines show where things are now.`}
-        </p>
-      )}
-
-      {saveError && (
-        <div role="alert" className="flex flex-wrap items-center gap-3 bg-conflict-wash px-4 py-2 text-sm text-conflict">
-          <span>
-            {saveError.signedOut
-              ? "You’ve been signed out, so this isn’t saved. Your changes are still here. Sign in with the same account, then save again."
-              : saveError.message}
-          </span>
-          {saveError.signedOut && (
-            // A new tab, so this page and its unsaved changes stay as they are.
-            <a className="btn" href={signInUrl("/signed-in")} target="_blank" rel="noreferrer">
-              Sign in in a new tab
-            </a>
-          )}
-          {saveError.stale && (
-            <button type="button" className="btn"
-              onClick={() => {
-                if (window.confirm("Load the saved version? Your unsaved changes will be lost.")) {
-                  onReload();
-                }
-              }}>
-              Load the saved version
-            </button>
-          )}
-          <button type="button" className="btn" onClick={() => setSaveError(null)}>
-            Dismiss
-          </button>
-        </div>
-      )}
-
-      <div className="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[17rem_minmax(0,1fr)_21rem] lg:grid-rows-[minmax(0,1fr)]">
-        <aside className="order-2 overflow-y-auto border-line bg-sheet p-4 lg:order-1 lg:border-e" aria-label="Furniture and room">
-          {previewing && (
-            <p className="text-sm text-muted">Close the preview to edit furniture or the room.</p>
-          )}
+      <div className="flex min-h-0 flex-1 flex-col gap-2 p-2 lg:flex-row">
+        {/* Below lg the two side columns dissolve, so the tools and the detail tabs sit
+            together under the canvas and any open drawer comes after both. */}
+        <div className="flex min-h-0 flex-col gap-2 max-lg:contents lg:order-1 lg:flex-row">
+          <div className="max-lg:order-2 lg:self-start">
+            <ToolRail
+              panel={leftOpen && !previewing && !wallEditing ? leftTab : null}
+              onPanel={(panel) => {
+                if (wallEditing) return;
+                setLeftTab(panel);
+              }}
+              placing={previewing ? null : placing}
+              onPlace={(template) => {
+                if (!template) setPlacing(null);
+                else place(template);
+              }}
+              wallEditing={wallEditing}
+              onEditWalls={() => (wallEditing ? undefined : enterWalls())}
+              arranging={rightOpen && rightTab === "suggestions" && !previewing}
+              onArrange={() => setRightTab("suggestions")}
+              disabled={previewing}
+              openingsFull={editorScene.room.openings.length >= LIMITS.openings}
+            />
+          </div>
           {wallEditing && !previewing && (
-            <div className="space-y-4">
-              {suggested ? (
-                <div className="space-y-1.5 rounded-sm bg-caution-wash p-3 text-sm" data-testid="suggested-room">
-                  <p className="font-semibold text-caution">A suggested room, estimated from your photos</p>
-                  <p className="text-xs text-ink">
-                    Check every wall, door and window against the room. Nothing changes until you
-                    press Done; then it stays marked estimated until you measure it.
-                  </p>
-                  {suggested.notes.length > 0 && (
-                    <ul className="list-disc ps-4 text-xs text-muted">
-                      {suggested.notes.map((note) => <li key={note}>{note}</li>)}
-                    </ul>
-                  )}
-                </div>
-              ) : (
-                <p className="text-sm text-muted">
-                  Editing walls. Doors and windows move with their walls. Press Done to keep the new
-                  shape as one change you can undo, or Cancel.
-                </p>
-              )}
-              <PhotoReference projectId={project.id} />
-            </div>
+            <Drawer open side="start" label="Walls" title={suggested ? "Suggested room" : "Editing walls"}
+              onClose={closeWalls}>
+              <div className="space-y-4">
+                {suggested ? (
+                  <div className="space-y-1.5 rounded-sm bg-caution-wash p-3 text-sm" data-testid="suggested-room">
+                    <p className="font-semibold text-caution">A suggested room, estimated from your photos</p>
+                    <p className="text-xs text-ink">
+                      Check every wall, door and window against the room. Nothing changes until you
+                      press Done; then it stays marked estimated until you measure it.
+                    </p>
+                    {suggested.notes.length > 0 && (
+                      <ul className="list-disc ps-4 text-xs text-muted">
+                        {suggested.notes.map((note) => <li key={note}>{note}</li>)}
+                      </ul>
+                    )}
+                  </div>
+                ) : null}
+                {/* The builder fills this with the walls list and how to use the plan. */}
+                <div ref={setWallPanel} />
+                <PhotoReference projectId={project.id} />
+              </div>
+            </Drawer>
           )}
-          {/* Hidden, not removed, so half-filled forms survive a preview. */}
-          <div hidden={previewing || wallEditing}>
-            <div className="mb-4 grid grid-cols-2 rounded-xs bg-wash p-0.5" role="group" aria-label="Edit">
-              {(["furniture", "room"] as const).map((value) => (
-                <button key={value} type="button" className="segment justify-center"
-                  aria-pressed={leftTab === value} onClick={() => setLeftTab(value)}>
-                  {value === "furniture" ? "Furniture" : "Room"}
-                </button>
-              ))}
-            </div>
-            {/* Both stay mounted, so switching tabs doesn't discard a half-filled form. */}
+          {/* Hidden, not removed, so half-filled forms survive a preview or closing. */}
+          <Drawer open={leftOpen && !previewing && !wallEditing} side="start"
+            label={leftTab === "furniture" ? "Furniture" : "Room"}
+            title={leftTab === "furniture" ? "Furniture" : "Room"}
+            onClose={() => setLeftOpen(false)}>
+            {/* Both stay mounted, so switching doesn't discard a half-filled form. */}
             <div hidden={leftTab !== "furniture"}>
               <Library unit={scene.display_unit} full={full} onAdd={add} />
             </div>
             <div hidden={leftTab !== "room"} className="space-y-6">
               <OpeningPalette placing={placing}
                 disabled={editorScene.room.openings.length >= LIMITS.openings}
-                onPlace={(template) => {
-                  setPlacing(template);
-                  // Placing needs the plan on screen.
-                  if (template && view === "3d") setView("split");
-                }} />
+                onPlace={place} />
               <RoomPanel projectId={project.id} scene={editorScene} dispatch={dispatch}
-                onEditWalls={() => {
-                  setSelectedId(null);
-                  setPlacing(null);
-                  setSuggested(null);
-                  setWallEditing(true);
-                  // The builder needs the plan on screen.
-                  if (view === "3d") setView("split");
-                }}
+                onEditWalls={enterWalls}
                 onSuggestedRoom={(room, notes) => {
                   setSelectedId(null);
                   setPlacing(null);
@@ -719,47 +861,13 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
                   if (view === "3d") setView("split");
                 }} />
             </div>
-          </div>
-        </aside>
+          </Drawer>
+        </div>
 
-        <main className="order-1 flex min-h-[70dvh] flex-col lg:order-2 lg:min-h-0">
-          <div className="flex flex-wrap items-center gap-3 border-b border-line px-3 py-2">
-            <div className="inline-flex rounded-xs bg-wash p-0.5" role="group" aria-label="View">
-              {VIEW_MODES.map(({ value, label, Icon }) => (
-                <button key={value} type="button" className="segment" aria-pressed={view === value}
-                  onClick={() => setView(value)}>
-                  <Icon size={14} /> {label}
-                </button>
-              ))}
-            </div>
-            <RoomStatusBadge scene={editorScene} onOpen={() => setLeftTab("room")} />
-            <div className="inline-flex rounded-xs bg-wash p-0.5" role="group" aria-label="Units">
-              {(["cm", "m", "mm"] as const).map((unit) => (
-                <button key={unit} type="button" className="segment"
-                  aria-pressed={scene.display_unit === unit}
-                  // The unit is saved with the room, so it can't change mid-preview.
-                  disabled={previewing}
-                  onClick={() => dispatch({ type: "setUnit", unit })}>
-                  {unit}
-                </button>
-              ))}
-            </div>
-            <label className="flex items-center gap-1.5 text-xs font-medium" title="Hold Alt while dragging to skip snapping">
-              <input type="checkbox" checked={snap} onChange={(event) => setSnap(event.target.checked)} />
-              Snap
-            </label>
-            <label className="flex items-center gap-1.5 text-xs font-medium" title="Shade the plan by free width">
-              <input type="checkbox" checked={clearance} onChange={(event) => setClearance(event.target.checked)} />
-              Clearance map
-            </label>
-          </div>
-          {clearance && view !== "3d" && (
-            <div className="border-b border-line px-3 py-1.5">
-              <ClearanceLegend walkwayMm={editorScene.rules.walkway_width_mm ?? DEFAULT_WALKWAY_MM}
-                format={(mm) => withUnit(mm, scene.display_unit)} />
-            </div>
-          )}
-
+        <main className="relative order-1 flex min-h-[62dvh] min-w-0 flex-1 flex-col overflow-hidden rounded-lg bg-[radial-gradient(120%_90%_at_50%_35%,#f3eee6_0%,var(--color-stage)_70%)] shadow-[inset_0_0_0_1px_rgb(41_46_44/0.05)] lg:order-2 lg:min-h-0"
+          aria-label="Room"
+          // The first press or key in the canvas retires the one-time hint.
+          onPointerDownCapture={markIntroSeen} onKeyDownCapture={markIntroSeen}>
           <div className="relative min-h-0 flex-1">
             {viewing?.kind === "layouts" ? (
               <div className="absolute inset-0">
@@ -778,187 +886,176 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
               <div className="absolute inset-0">{view === "plan" ? plan : threeD}</div>
             )}
           </div>
+
+          {/* Notices float over the room instead of pushing it down. */}
+          <div className="pointer-events-none absolute inset-x-0 top-3 z-10 flex flex-col items-center gap-2 px-3">
+            {saveError && (
+              <div role="alert" className="pointer-events-auto flex max-w-2xl animate-rise flex-wrap items-center gap-3 rounded-lg bg-conflict-wash px-4 py-2 text-sm text-conflict shadow-[var(--shadow-float)]">
+                <span>
+                  {saveError.signedOut
+                    ? "You’ve been signed out, so this isn’t saved. Your changes are still here. Sign in with the same account, then save again."
+                    : saveError.message}
+                </span>
+                {saveError.signedOut && (
+                  // A new tab, so this page and its unsaved changes stay as they are.
+                  <a className="btn" href={signInUrl("/signed-in")} target="_blank" rel="noreferrer">
+                    Sign in in a new tab
+                  </a>
+                )}
+                {saveError.stale && (
+                  <button type="button" className="btn"
+                    onClick={() => {
+                      if (window.confirm("Load the saved version? Your unsaved changes will be lost.")) {
+                        onReload();
+                      }
+                    }}>
+                    Load the saved version
+                  </button>
+                )}
+                <button type="button" className="btn" onClick={() => setSaveError(null)}>
+                  Dismiss
+                </button>
+              </div>
+            )}
+          </div>
+
+          {clearance && view !== "3d" && viewing?.kind !== "layouts" && (
+            <div className="float pointer-events-auto absolute start-3 top-3 z-10 max-w-72 animate-rise px-3 py-2">
+              <ClearanceLegend walkwayMm={editorScene.rules.walkway_width_mm ?? DEFAULT_WALKWAY_MM}
+                format={(mm) => withUnit(mm, scene.display_unit)} />
+            </div>
+          )}
+
+          {viewing?.kind !== "layouts" && (
+            <div className="pointer-events-none absolute inset-x-0 bottom-3 z-10 flex flex-col items-center gap-2 px-3">
+              {/* Above the dock: the top edge belongs to the views' own controls. */}
+              {viewing && (
+                <p role="note" className="pointer-events-auto flex max-w-xl animate-rise items-center gap-2 rounded-lg bg-accent px-4 py-2 text-center text-sm font-medium text-sheet shadow-[var(--shadow-float)]">
+                  {viewing.kind === "proposal"
+                    ? "Preview of a suggested change. Your room has not changed, and editing is paused. Dashed outlines show where things were."
+                    : viewing.kind === "revision"
+                      ? `Viewing version ${viewing.detail.revision}. Your room has not changed, and editing is paused. Dashed outlines show where things are now.`
+                      : `Preview of layout option ${viewing.option.label}. Your room has not changed, and editing is paused. Dashed outlines show where things are now.`}
+                </p>
+              )}
+              {!selected && !previewing && !wallEditing && (scene.items.length === 0 || showIntro) && (
+                // Never in the way: it takes no clicks, so the plan under it stays usable.
+                <p role="note" data-testid="canvas-hint"
+                  className="veil pointer-events-none max-w-md animate-rise rounded-lg px-4 py-2.5 text-center text-sm text-pretty">
+                  {scene.items.length === 0
+                    ? "An empty room. Open Furniture in the tools, then drag a piece onto the plan or choose one to add it."
+                    : "Drag a piece to move it. Select one to turn, duplicate, lock or remove it."}
+                </p>
+              )}
+              {selected && !previewing && !wallEditing && (
+                <SelectionBar key={selected.id} item={selected} room={scene.room} unit={scene.display_unit}
+                  full={full}
+                  onChange={(patch) => dispatch({ type: "update", id: selected.id, patch })}
+                  onDuplicate={() => duplicate(selected)}
+                  onRemove={removeSelected}
+                  onDetails={() => setRightTab("item")} />
+              )}
+              <CanvasDock view={view} onView={setView} snap={snap} onSnap={setSnap}
+                clearance={clearance} onClearance={setClearance}
+                unit={scene.display_unit} onUnit={(unit) => dispatch({ type: "setUnit", unit })}
+                unitLocked={previewing} />
+            </div>
+          )}
         </main>
 
-        <aside className="order-3 flex min-h-0 flex-col border-line bg-sheet lg:border-s" aria-label="Details">
-          {viewing ? (
-            <div className="min-h-0 flex-1 space-y-6 overflow-y-auto p-4">
-              {viewing.kind === "proposal" ? (
-                <ProposalReview
-                  key={viewing.detail.id}
-                  proposal={viewing.detail}
-                  unit={scene.display_unit}
-                  busy={deciding}
-                  failure={decisionError}
-                  applyBlocked={
-                    dirty
-                      ? "Save or undo your own changes first. Applying would replace them."
-                      : viewing.detail.base_revision !== state.revision
-                        ? "This suggestion was made for an earlier version of the room."
-                        : null
-                  }
-                  onApply={applyPreview}
-                  onReject={rejectPreview}
-                  onClose={closeViewing}
-                  showingBefore={showingBefore}
-                  onShowBefore={(before) => setBeforeOf(before ? viewing.detail.id : null)}
-                  onRefine={
-                    viewing.detail.source === "assistant"
-                      ? () => {
-                          setAssistantDraft({
-                            text: `About “${viewing.detail.title}”: `,
-                            nonce: Date.now(),
-                          });
-                          closeViewing();
-                          setRightTab("suggestions");
-                        }
-                      : undefined
-                  }
-                />
-              ) : viewing.kind === "layouts" ? (
-                <div className="space-y-2 text-sm">
-                  <h2 className="text-lg font-semibold">Choosing a layout</h2>
-                  <p className="text-muted">
-                    Preview an option to see it on your plan and in 3D. Then you can review it in
-                    full and apply it, or come back here.
-                  </p>
+        <div className="flex min-h-0 max-lg:contents lg:order-3">
+          <InspectorDock<RightTab>
+            value={rightTab}
+            open={rightOpen}
+            onChange={setRightTab}
+            onClose={() => {
+              setRightOpen(false);
+              setAutoDetails(false);
+            }}
+            override={viewing?.kind === "layouts" && !decisionError ? undefined : reviewPanel}
+            tabs={[
+              { value: "fit", label: "Fit", title: "Fit check", icon: <ShieldIcon size={18} />, badge: conflictsBadge },
+              { value: "item", label: "Item", title: selected ? selected.name : "Selected piece", icon: <DetailsIcon size={18} /> },
+              { value: "shopping", label: "Shopping", title: "Shopping list", icon: <BagIcon size={18} /> },
+              { value: "suggestions", label: "Suggestions", title: "Suggestions and layouts", icon: <ArrangeIcon size={18} /> },
+              { value: "history", label: "History", title: "History and comments", icon: <HistoryIcon size={18} /> },
+            ]}
+            panels={{
+              fit: fitPanel,
+              item: (
+                <div className="space-y-6">
+                  {selected ? (
+                    <Inspector
+                      // A new unit starts fresh fields: typed text never changes meaning.
+                      key={`${selected.id}:${scene.display_unit}`}
+                      item={selected}
+                      room={scene.room}
+                      unit={scene.display_unit}
+                      full={full}
+                      onChange={(patch) => dispatch({ type: "update", id: selected.id, patch })}
+                      onDuplicate={() => duplicate(selected)}
+                      onRemove={removeSelected}
+                    />
+                  ) : (
+                    <p className="text-sm text-muted">
+                      Select a piece on the plan, in 3D or below to edit it.
+                    </p>
+                  )}
+                  <Inventory items={scene.items} selectedId={selectedId}
+                    conflictIds={conflictIds} onSelect={selectItem} />
+                </div>
+              ),
+              shopping: (
+                <ShoppingPanel items={scene.items} budget={scene.budget ?? null}
+                  conflictIds={conflictIds}
+                  onItem={(id, shopping) => dispatch({ type: "update", id, patch: { shopping } })}
+                  onBudget={(budget) => dispatch({ type: "setBudget", budget })}
+                  onSelect={selectItem} />
+              ),
+              suggestions: (
+                <div className="space-y-6">
                   {decisionError && (
                     <p role="alert" className="text-sm text-conflict">{decisionError}</p>
                   )}
+                  <LayoutPanel
+                    projectId={project.id}
+                    revision={state.revision}
+                    items={editorScene.items}
+                    blocked={dirty ? "Save or undo your changes first." : null}
+                    onResult={showLayouts}
+                  />
+                  <AssistantPanel
+                    projectId={project.id}
+                    revision={state.revision}
+                    blocked={dirty ? "Save or undo your changes first." : null}
+                    draft={assistantDraft}
+                    onSuggestion={() => setSuggestionsVersion((n) => n + 1)}
+                    onReview={(id) => review({ id })}
+                  />
+                  <SuggestionsPanel
+                    projectId={project.id}
+                    revision={state.revision}
+                    version={suggestionsVersion}
+                    busy={deciding}
+                    undoBlocked={dirty ? "Save or discard your own changes first." : null}
+                    onReview={review}
+                    onUndo={undoSuggestion}
+                  />
                 </div>
-              ) : viewing.kind === "layout" ? (
-                <LayoutOptionReview
-                  key={viewing.option.label}
-                  option={viewing.option}
-                  unit={scene.display_unit}
-                  busy={deciding}
-                  failure={decisionError}
-                  blocked={
-                    viewing.result.base_revision !== state.revision
-                      ? "These options were made for an earlier version of the room."
-                      : null
-                  }
-                  onChoose={chooseLayout}
-                  onBack={() =>
-                    setViewing({ kind: "layouts", result: viewing.result, seed: viewing.seed })
-                  }
-                />
-              ) : (
-                <RevisionReview
-                  key={viewing.detail.revision}
-                  detail={viewing.detail}
-                  busy={deciding}
-                  failure={decisionError}
-                  blocked={dirty ? "Save or undo your own changes first. Restoring would replace them." : null}
-                  onRestore={restore}
-                  onClose={closeViewing}
-                />
-              )}
-              {viewing.kind !== "layouts" && fitPanel}
-            </div>
-          ) : null}
-          {/* Kept mounted while viewing, so a half-typed request or list survives. */}
-          <div className={viewing ? "hidden" : "flex min-h-0 flex-1 flex-col *:flex-1"}>
-            <Tabs<RightTab>
-              label="Details"
-              value={rightTab}
-              onChange={setRightTab}
-              tabs={[
-                {
-                  value: "fit",
-                  label: "Fit",
-                  badge:
-                    freshness === "current" && errors.length > 0 ? (
-                      <span className="rounded-full bg-conflict-wash px-1.5 text-xs text-conflict">
-                        {errors.length}
-                      </span>
-                    ) : undefined,
-                },
-                { value: "item", label: "Item" },
-                { value: "shopping", label: "Shopping" },
-                { value: "suggestions", label: "Suggestions" },
-                { value: "history", label: "History" },
-              ]}
-              panels={{
-                fit: fitPanel,
-                item: (
-                  <div className="space-y-6">
-                    {selected ? (
-                      <Inspector
-                        // A new unit starts fresh fields: typed text never changes meaning.
-                        key={`${selected.id}:${scene.display_unit}`}
-                        item={selected}
-                        room={scene.room}
-                        unit={scene.display_unit}
-                        full={full}
-                        onChange={(patch) => dispatch({ type: "update", id: selected.id, patch })}
-                        onDuplicate={() => duplicate(selected)}
-                        onRemove={() => {
-                          dispatch({ type: "remove", id: selected.id });
-                          setSelectedId(null);
-                        }}
-                      />
-                    ) : (
-                      <p className="text-sm text-muted">
-                        Select a piece of furniture on the plan, in 3D or below to edit it.
-                      </p>
-                    )}
-                    <Inventory items={scene.items} selectedId={selectedId}
-                      conflictIds={conflictIds} onSelect={selectItem} />
-                  </div>
-                ),
-                shopping: (
-                  <ShoppingPanel items={scene.items} budget={scene.budget ?? null}
-                    conflictIds={conflictIds}
-                    onItem={(id, shopping) => dispatch({ type: "update", id, patch: { shopping } })}
-                    onBudget={(budget) => dispatch({ type: "setBudget", budget })}
-                    onSelect={selectItem} />
-                ),
-                suggestions: (
-                  <div className="space-y-6">
-                    {decisionError && (
-                      <p role="alert" className="text-sm text-conflict">{decisionError}</p>
-                    )}
-                    <LayoutPanel
-                      projectId={project.id}
-                      revision={state.revision}
-                      items={editorScene.items}
-                      blocked={dirty ? "Save or undo your changes first." : null}
-                      onResult={showLayouts}
-                    />
-                    <AssistantPanel
-                      projectId={project.id}
-                      revision={state.revision}
-                      blocked={dirty ? "Save or undo your changes first." : null}
-                      draft={assistantDraft}
-                      onSuggestion={() => setSuggestionsVersion((n) => n + 1)}
-                      onReview={(id) => review({ id })}
-                    />
-                    <SuggestionsPanel
-                      projectId={project.id}
-                      revision={state.revision}
-                      version={suggestionsVersion}
-                      busy={deciding}
-                      undoBlocked={dirty ? "Save or discard your own changes first." : null}
-                      onReview={review}
-                      onUndo={undoSuggestion}
-                    />
-                  </div>
-                ),
-                history: (
-                  <div className="space-y-3">
-                    <CommentsPanel projectId={project.id} isOwner={project.role === "owner"} />
-                    {decisionError && (
-                      <p role="alert" className="text-sm text-conflict">{decisionError}</p>
-                    )}
-                    <HistoryPanel projectId={project.id} revision={state.revision}
-                      busy={deciding} onView={viewRevision} />
-                  </div>
-                ),
-              }}
-            />
-          </div>
-        </aside>
+              ),
+              history: (
+                <div className="space-y-3">
+                  <CommentsPanel projectId={project.id} isOwner={project.role === "owner"} />
+                  {decisionError && (
+                    <p role="alert" className="text-sm text-conflict">{decisionError}</p>
+                  )}
+                  <HistoryPanel projectId={project.id} revision={state.revision}
+                    busy={deciding} onView={viewRevision} />
+                </div>
+              ),
+            }}
+          />
+        </div>
       </div>
     </div>
   );

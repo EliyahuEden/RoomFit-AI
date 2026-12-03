@@ -19,15 +19,30 @@ type Props = {
   blocked: string | null;
   onChoose: () => void;
   onBack: () => void;
+  /** Every option, to switch between them without going back to the list. */
+  options?: LayoutOption[];
+  onSwitch?: (option: LayoutOption) => void;
 };
 
-export function LayoutOptionReview({ option, unit, busy, failure, blocked, onChoose, onBack }: Props) {
+export function LayoutOptionReview({ option, unit, busy, failure, blocked, onChoose, onBack, options, onSwitch }: Props) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus(), [option]);
   const status = headline(option.report, "current");
 
   return (
     <section aria-labelledby="option-title" className="space-y-4" data-testid="layout-option-review">
+      {options && onSwitch && options.length > 1 && (
+        // Switching slides the furniture from one option's places to the next.
+        <div role="group" aria-label="Options" className="flex rounded-sm bg-wash p-0.5">
+          {options.map((other) => (
+            <button key={other.label} type="button" className="segment flex-1 justify-center"
+              aria-pressed={other.label === option.label} aria-label={`Show option ${other.label}`}
+              disabled={busy} onClick={() => other.label !== option.label && onSwitch(other)}>
+              {other.label}
+            </button>
+          ))}
+        </div>
+      )}
       <div>
         <h2 id="option-title" ref={heading} tabIndex={-1} className="text-lg font-semibold">
           Option {option.label}

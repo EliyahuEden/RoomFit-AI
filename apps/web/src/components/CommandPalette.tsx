@@ -32,16 +32,27 @@ export function CommandPalette({
   open,
   commands,
   onClose,
+  onAsk,
 }: {
   open: boolean;
   commands: readonly Command[];
   onClose: () => void;
+  /**
+   * Given only when an assistant is really there: whatever was typed can be
+   * handed to it, as the last choice under the matching commands.
+   */
+  onAsk?: (text: string) => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const listId = useId();
-  const shown = useMemo(() => filterCommands(commands, query), [commands, query]);
+  const shown = useMemo(() => {
+    const found = filterCommands(commands, query);
+    const text = query.trim();
+    if (!onAsk || !text) return found;
+    return [...found, { id: "ask", group: "Assistant", label: `Ask the assistant: “${text}”`, run: () => onAsk(text) }];
+  }, [commands, query, onAsk]);
   const current = Math.min(active, Math.max(0, shown.length - 1));
 
   useEffect(() => {
@@ -70,7 +81,7 @@ export function CommandPalette({
         <div>
           <div className="flex items-center gap-2 border-b border-line px-3">
             <span className="text-muted"><SearchIcon /></span>
-            <input autoFocus value={query} placeholder="Type a command…"
+            <input autoFocus value={query} placeholder={onAsk ? "Type a command, or ask the assistant…" : "Type a command…"}
               role="combobox" aria-expanded="true" aria-controls={listId}
               aria-activedescendant={shown[current] ? `${listId}-${shown[current]!.id}` : undefined}
               className="h-12 w-full bg-transparent text-sm outline-none"

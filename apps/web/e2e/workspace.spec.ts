@@ -1,7 +1,7 @@
 /** Rooms list and studio conveniences: sample room, archive, templates, walls, commands. */
 import { expect, test } from "@playwright/test";
 
-import { addMeasured, createRoom, openTab, planItem } from "./helpers";
+import { addMeasured, createRoom, openTab, planItem, roomAction } from "./helpers";
 
 test("a sample room opens with problems to fix, and can be archived and restored", async ({ page }) => {
   await page.goto("/");
@@ -13,13 +13,13 @@ test("a sample room opens with problems to fix, and can be archived and restored
 
   await page.goto("/");
   const card = page.getByTestId("room-card").filter({ has: page.locator(`a[href="${new URL(url).pathname}"]`) }).first();
-  await card.getByRole("button", { name: "Archive Sample bedroom" }).click();
+  await roomAction(page, card, "Sample bedroom", "Archive");
   await expect(card).toHaveCount(0);
 
   await page.getByRole("button", { name: "Archived", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Archived rooms" })).toBeVisible();
   const archived = page.getByTestId("room-card").filter({ has: page.locator(`a[href="${new URL(url).pathname}"]`) }).first();
-  await archived.getByRole("button", { name: "Restore Sample bedroom" }).click();
+  await roomAction(page, archived, "Sample bedroom", "Restore");
   await expect(archived).toHaveCount(0);
   await page.getByRole("button", { name: "Current", exact: true }).click();
   await expect(page.locator(`a[href="${new URL(url).pathname}"]`).first()).toBeVisible();
@@ -97,7 +97,7 @@ test("rooms can be grouped into a home", async ({ page }) => {
   await page.goto("/");
   for (const name of ["E2E home bedroom", "E2E home study"]) {
     const card = page.getByTestId("room-card").filter({ hasText: name }).first();
-    await card.getByRole("button", { name: `Put ${name} in a home` }).click();
+    await roomAction(page, card, name, "Put in a home");
     const field = card.getByLabel(`Home for ${name}`);
     await field.fill("E2E flat");
     await field.press("Enter");

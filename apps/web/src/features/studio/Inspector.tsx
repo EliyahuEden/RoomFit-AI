@@ -7,7 +7,7 @@ import { wallInfos } from "@/lib/scene/openings";
 import { LIMITS, type DisplayUnit, type Item, type Room } from "@/lib/scene/types";
 import type { ItemPatch } from "@/lib/scene/store";
 
-import { CheckIcon, LockIcon, RotateLeftIcon, RotateRightIcon } from "@/components/icons";
+import { CautionIcon, CheckIcon, ChevronRightIcon, CopyIcon, LockIcon, TrashIcon } from "@/components/icons";
 
 import { useCatalog } from "../catalog/useCatalog";
 import { LengthField } from "../LengthField";
@@ -33,102 +33,51 @@ const WALLS: { side: WallSide; label: string }[] = [
 ];
 
 export function Inspector({ item, room, unit, full, onChange, onDuplicate, onRemove }: Props) {
-  const turn = (degrees: number) =>
-    onChange({ rotation_deg: (((item.rotation_deg + degrees) % 360) + 360) % 360 });
+  const angled = wallInfos(room).filter((w) => Math.abs(w.along[0]) > 1e-9 && Math.abs(w.along[1]) > 1e-9);
 
   return (
-    <section aria-labelledby="inspector-title" className="space-y-3">
-      <h2 id="inspector-title" className="section-title">
+    <section aria-labelledby="inspector-title" className="space-y-5">
+      <h2 id="inspector-title" className="sr-only">
         Selected item
       </h2>
-      <TextField label="Name" value={item.name} onCommit={(name) => onChange({ name })} />
-
-      <label className="flex items-start gap-2 text-sm">
-        <input type="checkbox" className="mt-1 accent-(--color-accent)" checked={item.locked}
-          onChange={(event) => onChange({ locked: event.target.checked })} />
-        <span>
-          <span className="inline-flex items-center gap-1"><LockIcon size={14} /> Lock in place</span>
-          <span className="block text-xs text-muted">
-            It can’t be dragged by accident, and suggestions can’t move, turn, resize or remove
-            it. You can still change it here. Shortcut: L.
-          </span>
-        </span>
-      </label>
-
-      <div className="grid grid-cols-3 gap-1.5">
-        <LengthField label="Width" unit={unit} range={LIMITS.footprint} valueMm={item.width_mm}
-          onCommit={(width_mm) => onChange({ width_mm })} />
-        <LengthField label="Depth" unit={unit} range={LIMITS.footprint} valueMm={item.depth_mm}
-          onCommit={(depth_mm) => onChange({ depth_mm })} />
-        <LengthField label="Height" unit={unit}
-          range={item.kind === "rug" ? LIMITS.rugHeight : LIMITS.height} valueMm={item.height_mm}
-          onCommit={(height_mm) => onChange({ height_mm })} />
-      </div>
-      {item.kind !== "rug" && (
-        <LengthField label="Height above floor" unit={unit} range={LIMITS.elevation}
-          valueMm={item.elevation_mm}
-          onCommit={(elevation_mm) => onChange({ elevation_mm })} />
-      )}
-
-      <LookPicker item={item} onChange={onChange} />
-
-      {item.dimension_source === "unconfirmed" ? (
-        <div className="rounded-xs bg-caution-wash p-3 text-xs text-caution">
-          <p>These sizes are unconfirmed. Check all three against a tape measure.</p>
-          <button
-            type="button"
-            className="btn mt-2 !text-ink"
-            onClick={() => onChange({ dimension_source: "user_confirmed" })}
-          >
-            I measured these sizes
-          </button>
-        </div>
-      ) : (
-        <p className="flex items-center gap-1.5 text-xs text-muted">
-          <span className="text-valid"><CheckIcon size={14} /></span> Sizes confirmed by you.
-        </p>
-      )}
-
-      <div className="grid grid-cols-2 gap-1.5">
-        <LengthField label="Centre from left" unit={unit} range={POSITION_RANGE} stepMm={0.5}
-          valueMm={item.x_mm} onCommit={(x_mm) => onChange({ x_mm })} />
-        <LengthField label="Centre from top" unit={unit} range={POSITION_RANGE} stepMm={0.5}
-          valueMm={item.y_mm} onCommit={(y_mm) => onChange({ y_mm })} />
-      </div>
-      <div role="group" aria-label="Push against a wall" className="space-y-1">
-        <p className="label">Push against a wall</p>
-        <div className="grid grid-cols-4 gap-1">
-          {WALLS.map(({ side, label }) => {
-            const spot = pushToWall(item, room, side);
-            return (
-              <button key={side} type="button" className="btn min-h-8 px-1 text-xs" disabled={!spot}
-                aria-label={`Push against the ${label.toLowerCase()} wall`}
-                onClick={() => spot && onChange(spot)}>
-                {label}
-              </button>
-            );
-          })}
-        </div>
-        {wallInfos(room).filter((w) => Math.abs(w.along[0]) > 1e-9 && Math.abs(w.along[1]) > 1e-9).length > 0 && (
-          <div className="mt-1 flex flex-wrap gap-1">
-            {wallInfos(room)
-              .filter((w) => Math.abs(w.along[0]) > 1e-9 && Math.abs(w.along[1]) > 1e-9)
-              .map((wall) => {
-                const spot = backAgainstWall(item, room, wall.index);
-                return (
-                  <button key={wall.index} type="button" className="btn min-h-8 px-2 text-xs" disabled={!spot}
-                    title={spot ? "Turns it to face the room and stands it against this angled wall" : "This wall is narrower than the piece"}
-                    onClick={() => spot && onChange(spot)}>
-                    Back to wall {wall.letter}
-                  </button>
-                );
-              })}
+      <div className="space-y-2">
+        <TextField label="Name" value={item.name} onCommit={(name) => onChange({ name })} />
+        {item.dimension_source === "unconfirmed" ? (
+          <div className="flex items-center gap-2 rounded-sm bg-caution-wash px-3 py-2 text-xs text-caution">
+            <span aria-hidden className="shrink-0"><CautionIcon size={14} /></span>
+            <p className="grow">These sizes are unconfirmed. Check all three against a tape measure.</p>
+            <button type="button" className="btn btn-paper shrink-0 py-1 text-xs !text-ink"
+              onClick={() => onChange({ dimension_source: "user_confirmed" })}>
+              I measured these sizes
+            </button>
           </div>
+        ) : (
+          <p className="flex items-center gap-1.5 text-xs text-muted">
+            <span className="text-valid"><CheckIcon size={14} /></span> Sizes confirmed by you.
+          </p>
         )}
       </div>
 
-      <div className="flex items-end gap-1.5">
-        <div className="grow">
+      <Group title="Size">
+        <div className="grid grid-cols-3 gap-1.5">
+          <LengthField label="Width" unit={unit} range={LIMITS.footprint} valueMm={item.width_mm}
+            onCommit={(width_mm) => onChange({ width_mm })} />
+          <LengthField label="Depth" unit={unit} range={LIMITS.footprint} valueMm={item.depth_mm}
+            onCommit={(depth_mm) => onChange({ depth_mm })} />
+          <LengthField label="Height" unit={unit}
+            range={item.kind === "rug" ? LIMITS.rugHeight : LIMITS.height} valueMm={item.height_mm}
+            onCommit={(height_mm) => onChange({ height_mm })} />
+        </div>
+      </Group>
+
+      <LookPicker item={item} onChange={onChange} />
+
+      <Group title="Place">
+        <div className="grid grid-cols-[1fr_1fr_0.8fr] gap-1.5">
+          <LengthField label="Centre from left" unit={unit} range={POSITION_RANGE} stepMm={0.5}
+            valueMm={item.x_mm} onCommit={(x_mm) => onChange({ x_mm })} />
+          <LengthField label="Centre from top" unit={unit} range={POSITION_RANGE} stepMm={0.5}
+            valueMm={item.y_mm} onCommit={(y_mm) => onChange({ y_mm })} />
           <TextField
             label="Rotation (degrees)"
             value={String(item.rotation_deg)}
@@ -140,28 +89,90 @@ export function Inspector({ item, room, unit, full, onChange, onDuplicate, onRem
             }}
           />
         </div>
-        <button type="button" className="btn" onClick={() => turn(-90)} aria-label="Rotate 90° left">
-          <RotateLeftIcon />
-        </button>
-        <button type="button" className="btn" onClick={() => turn(90)} aria-label="Rotate 90° right">
-          <RotateRightIcon />
-        </button>
-      </div>
+        <div role="group" aria-label="Push against a wall" className="space-y-1">
+          <p className="label">Push against a wall</p>
+          <div className="grid grid-cols-4 gap-1">
+            {WALLS.map(({ side, label }) => {
+              const spot = pushToWall(item, room, side);
+              return (
+                <button key={side} type="button" className="btn min-h-8 px-1 text-xs" disabled={!spot}
+                  aria-label={`Push against the ${label.toLowerCase()} wall`}
+                  onClick={() => spot && onChange(spot)}>
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+        <label className="flex items-start gap-2.5 rounded-sm bg-wash px-3 py-2.5 text-sm">
+          <input type="checkbox" className="mt-0.5 accent-(--color-accent)" checked={item.locked}
+            onChange={(event) => onChange({ locked: event.target.checked })} />
+          <span>
+            <span className="inline-flex items-center gap-1 font-medium"><LockIcon size={14} /> Lock in place</span>
+            <span className="block text-xs text-muted">
+              No accidental drags, and suggestions leave it alone. You can still change it here. Shortcut: L.
+            </span>
+          </span>
+        </label>
+      </Group>
 
       {item.kind !== "rug" && (
         <AccessEditor access={item.access} unit={unit}
           onChange={(access) => onChange({ access })} />
       )}
 
+      {(item.kind !== "rug" || angled.length > 0) && (
+      <details className="group/more rounded-sm border border-line">
+        <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 px-3 text-sm font-medium [&::-webkit-details-marker]:hidden">
+          <ChevronRightIcon size={14} className="transition-transform duration-150 group-open/more:rotate-90" />
+          Advanced
+          <span className="ms-auto text-xs font-normal text-muted">{angled.length > 0 ? "Angled walls, height above floor" : "Height above floor"}</span>
+        </summary>
+        <div className="space-y-4 border-t border-line p-3">
+          {angled.length > 0 && (
+            <div role="group" aria-label="Back against an angled wall" className="space-y-1">
+              <p className="label">Back against an angled wall</p>
+              <div className="flex flex-wrap gap-1">
+                {angled.map((wall) => {
+                  const spot = backAgainstWall(item, room, wall.index);
+                  return (
+                    <button key={wall.index} type="button" className="btn min-h-8 px-2 text-xs" disabled={!spot}
+                      title={spot ? "Turns it to face the room and stands it against this angled wall" : "This wall is narrower than the piece"}
+                      onClick={() => spot && onChange(spot)}>
+                      Back to wall {wall.letter}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+          {item.kind !== "rug" && (
+            <LengthField label="Height above floor" unit={unit} range={LIMITS.elevation}
+              valueMm={item.elevation_mm}
+              onCommit={(elevation_mm) => onChange({ elevation_mm })} />
+          )}
+        </div>
+      </details>
+      )}
+
       <div className="flex gap-1.5">
         <button type="button" className="btn grow" onClick={onDuplicate} disabled={full}>
-          Duplicate
+          <CopyIcon /> Duplicate
         </button>
         <button type="button" className="btn grow !text-conflict" onClick={onRemove}>
-          Remove
+          <TrashIcon /> Remove
         </button>
       </div>
     </section>
+  );
+}
+
+function Group({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <fieldset className="space-y-2">
+      <legend className="section-title mb-2">{title}</legend>
+      {children}
+    </fieldset>
   );
 }
 
@@ -211,7 +222,7 @@ function LookPicker({ item, onChange }: { item: Item; onChange: (patch: ItemPatc
 
   return (
     <fieldset className="space-y-2">
-      <legend className="label">Look</legend>
+      <legend className="section-title mb-2">Look</legend>
       <select
         className="field"
         aria-label="Model"

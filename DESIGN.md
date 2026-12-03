@@ -2,95 +2,100 @@
 name: RoomFit AI
 description: Know what fits. Make your space work.
 colors:
-  paper: "#f5f1e9"
-  sheet: "#fcfaf5"
-  wash: "#ece5da"
-  line: "#d9ccbb"
-  ink: "#303532"
-  muted: "#5e625c"
-  accent: "#55634a"
-  accent-wash: "#e6eadf"
-  olive: "#7d8b70"
-  wood: "#a17c57"
-  wood-ink: "#7a5a3a"
-  wood-wash: "#efe5d8"
-  band: "#303532"
-  band-text: "#f5f1e9"
-  band-muted: "#c9c1b3"
-  straw: "#d9ccbb"
-  straw-light: "#e6dccd"
-  seam: "#7d8b70"
+  paper: "#f5f1ea"
+  sheet: "#fbf9f5"
+  wash: "#eee8de"
+  line: "#e0d6c7"
+  ink: "#292e2c"
+  muted: "#5b615d"
+  accent: "#47604f"
+  accent-wash: "#e2eae4"
+  olive: "#748f82"
+  wood: "#ad805f"
+  wood-ink: "#7a5539"
+  wood-wash: "#f2e8dc"
+  band: "#292e2c"
+  band-text: "#f5f1ea"
+  band-muted: "#c2bbaf"
+  stage: "#e7e0d4"
+  night: "#1d2120"
+  night-raised: "#2a2f2d"
+  night-line: "#3b413e"
+  night-muted: "#aaa497"
+  straw: "#d9c8b0"
+  straw-light: "#e8dccb"
+  seam: "#748f82"
   conflict: "#a3361f"
   conflict-wash: "#f6e3dc"
   conflict-3d: "#c4553a"
+  conflict-glow: "#f0a08b"
   caution: "#8a5a00"
   caution-wash: "#f5ead3"
+  caution-glow: "#e7c27e"
   valid: "#2e6b45"
   valid-wash: "#e1eee5"
 typography:
   display:
-    fontFamily: "Archivo, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "3.3rem"
-    fontWeight: 600
-    lineHeight: 1.02
-    letterSpacing: "-0.02em"
-    fontVariation: "'wdth' 125"
+    fontFamily: "Jost, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "5.25rem"
+    fontWeight: 300
+    lineHeight: 1
+    letterSpacing: "-0.03em"
   headline:
-    fontFamily: "Archivo, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "2.75rem"
-    fontWeight: 600
-    lineHeight: 1.02
-    letterSpacing: "-0.02em"
-    fontVariation: "'wdth' 125"
+    fontFamily: "Jost, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "3rem"
+    fontWeight: 300
+    lineHeight: 1
+    letterSpacing: "-0.03em"
   title:
-    fontFamily: "Schibsted Grotesk, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Mona Sans, ui-sans-serif, system-ui, sans-serif"
     fontSize: "1.125rem"
     fontWeight: 600
     lineHeight: 1.556
   body-lead:
-    fontFamily: "Schibsted Grotesk, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Mona Sans, ui-sans-serif, system-ui, sans-serif"
     fontSize: "1.125rem"
     fontWeight: 400
     lineHeight: 1.556
   body:
-    fontFamily: "Schibsted Grotesk, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Mona Sans, ui-sans-serif, system-ui, sans-serif"
     fontSize: "1rem"
     fontWeight: 400
     lineHeight: 1.5
   section-title:
-    fontFamily: "Schibsted Grotesk, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Mona Sans, ui-sans-serif, system-ui, sans-serif"
     fontSize: "0.875rem"
     fontWeight: 600
     lineHeight: 1.429
   control:
-    fontFamily: "Schibsted Grotesk, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Mona Sans, ui-sans-serif, system-ui, sans-serif"
     fontSize: "0.875rem"
     fontWeight: 500
     lineHeight: 1.429
   label:
-    fontFamily: "Schibsted Grotesk, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Mona Sans, ui-sans-serif, system-ui, sans-serif"
     fontSize: "0.75rem"
     fontWeight: 500
     lineHeight: 1.333
   wordmark:
-    fontFamily: "Archivo, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Jost, ui-sans-serif, system-ui, sans-serif"
     fontSize: "15px"
-    fontWeight: 600
+    fontWeight: 300
     letterSpacing: "-0.01em"
-    fontVariation: "'wdth' 125"
 rounded:
-  xs: "2px"
-  sm: "4px"
+  xs: "6px"
+  sm: "10px"
+  md: "12px"
+  lg: "14px"
+  xl: "20px"
   full: "9999px"
 spacing:
   hairline: "1px"
-  lattice: "3px"
-  joint: "4px"
-  seam: "10px"
   control-x: "12px"
+  canvas-inset: "12px"
   gutter: "20px"
   gutter-wide: "32px"
-  section: "80px"
+  section: "96px"
 components:
   button-primary:
     backgroundColor: "{colors.ink}"
@@ -100,8 +105,17 @@ components:
     padding: "0 12px"
     height: "36px"
   button-primary-hover:
-    backgroundColor: "{colors.accent}"
+    backgroundColor: "#3a413e"
     textColor: "{colors.sheet}"
+  button-accent:
+    backgroundColor: "{colors.wood}"
+    textColor: "{colors.night}"
+    typography: "{typography.control}"
+    rounded: "{rounded.sm}"
+    padding: "0 20px"
+    height: "48px"
+  button-accent-hover:
+    backgroundColor: "#bd916f"
   button:
     backgroundColor: "{colors.sheet}"
     textColor: "{colors.ink}"
@@ -112,21 +126,12 @@ components:
   button-hover:
     backgroundColor: "{colors.wash}"
   button-band:
-    backgroundColor: "{colors.band}"
+    backgroundColor: "transparent"
     textColor: "{colors.band-text}"
     typography: "{typography.control}"
     rounded: "{rounded.xs}"
     padding: "0 12px"
     height: "36px"
-  button-paper:
-    backgroundColor: "{colors.band-text}"
-    textColor: "{colors.ink}"
-    typography: "{typography.control}"
-    rounded: "{rounded.xs}"
-    padding: "0 24px"
-    height: "48px"
-  button-paper-hover:
-    backgroundColor: "{colors.straw}"
   field:
     backgroundColor: "{colors.sheet}"
     textColor: "{colors.ink}"
@@ -135,32 +140,66 @@ components:
     padding: "0 10px"
     height: "36px"
   segment:
-    backgroundColor: "{colors.sheet}"
+    backgroundColor: "{colors.wash}"
     textColor: "{colors.muted}"
     typography: "{typography.label}"
     rounded: "{rounded.xs}"
     padding: "0 10px"
     height: "32px"
   segment-pressed:
-    backgroundColor: "{colors.band}"
-    textColor: "{colors.band-text}"
-  surface:
     backgroundColor: "{colors.sheet}"
-    rounded: "{rounded.sm}"
-  band:
-    backgroundColor: "{colors.band}"
-    textColor: "{colors.band-text}"
-  arrangement-track:
-    backgroundColor: "{colors.straw-light}"
     textColor: "{colors.ink}"
+  tool:
+    backgroundColor: "transparent"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.sm}"
+    size: "40px"
+  tool-pressed:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.sheet}"
+  float:
+    backgroundColor: "{colors.sheet}"
+    rounded: "{rounded.lg}"
+  veil:
+    backgroundColor: "rgba(251, 249, 245, 0.88)"
+    rounded: "{rounded.lg}"
+  chip:
+    backgroundColor: "{colors.sheet}"
+    textColor: "{colors.ink}"
+    typography: "{typography.label}"
+    rounded: "{rounded.full}"
+    padding: "0 10px"
+    height: "28px"
+  action-menu:
+    backgroundColor: "{colors.sheet}"
+    textColor: "{colors.ink}"
+    typography: "{typography.control}"
+    rounded: "{rounded.lg}"
+    padding: "6px"
+  arrangement-switch:
+    backgroundColor: "{colors.night-raised}"
+    textColor: "{colors.band-muted}"
     typography: "{typography.section-title}"
-    height: "44px"
-  arrangement-track-panel:
-    backgroundColor: "{colors.band}"
-    textColor: "{colors.band-text}"
+    rounded: "{rounded.full}"
+    height: "48px"
+  arrangement-switch-thumb:
+    backgroundColor: "{colors.band-text}"
+    textColor: "{colors.night}"
   status-badge-conflict:
     backgroundColor: "{colors.conflict-wash}"
     textColor: "{colors.conflict}"
+    typography: "{typography.label}"
+    rounded: "{rounded.full}"
+    padding: "4px 10px"
+  status-badge-caution:
+    backgroundColor: "{colors.caution-wash}"
+    textColor: "{colors.caution}"
+    typography: "{typography.label}"
+    rounded: "{rounded.full}"
+    padding: "4px 10px"
+  status-badge-valid:
+    backgroundColor: "{colors.valid-wash}"
+    textColor: "{colors.valid}"
     typography: "{typography.label}"
     rounded: "{rounded.full}"
     padding: "4px 10px"
@@ -170,177 +209,189 @@ components:
 
 ## Overview
 
-**Creative North Star: "Tatami Module"**
+**Creative North Star: "Architectural Cinema"**
 
-A room is a count of modules. RoomFit is built the way a mat-sized house is planned: a 1:2 module lattice of ivory paper panes joined by fine pale-wood frame lines, sandstone straw floors with olive seams at every mat, and charcoal mat-edge bands as the identity rail that runs from the header through each section joint to the closing field. It is a proportion system, not a costume: grid, lattice, bands and mats, never motifs or themed decoration. The world was chosen in a direction roll (seed `0d20a9630474e09b`) and is bound to the owner's Stone & Wood palette.
+The room is the interface. RoomFit is staged the way an architect presents a model: the room stands lit in the middle of a quiet limestone stage, and everything you operate floats above it on porcelain panels with soft, long shadows. On the landing page the stage goes dark (deep graphite, the night stage) so the lit room carries the first viewport on its own. In the studio the canvas fills the window and the tools gather at its edges: a tool rail on one side, the details dock on the other, a view dock at the bottom, and a selection bar that rises over the piece you picked.
 
-The interface is calm, measured and dense where measurements live. Colour arrives as whole fields of the five brief colours, never as gradients or glass. The plan and the 3D view share one material language (straw mats, oak, plaster, wood grain, fabric weave) so a piece looks like itself in both. Absence is information: where a piece cannot stand, the plan leaves a hatched, tagged empty slot naming the measured reason instead of hiding the problem.
+The interface stays calm and measured. Colour arrives as the five brief colours (porcelain, limestone, graphite, oak, sage), laid as fields, never as gradients on text or decoration. Depth comes from shadow, not borders. The plan and the 3D view share one material language (plaster, oak, linen, wood grain, fabric weave) so a piece looks like itself in both. A problem is never hidden: where a piece cannot stand, the plan leaves a hatched, tagged empty slot naming the measured reason, and the piece is tinted in 3D.
 
-Motion is a sliding screen. Panels and furniture slide along tracks with an exponential ease-out; nothing pops, scales in or bounces, and every slide becomes instant when reduced motion is asked for.
+Motion is a camera move or a slide. Panels rise 6 px and fade in; drawers slide in from their edge; furniture glides to a new arrangement. Everything uses an exponential ease-out, nothing bounces, and every move becomes instant when reduced motion is asked for.
 
 **Key Characteristics:**
-- Five brief colours (ivory, sandstone, wood, charcoal, olive) laid as whole fields.
-- A mat module of 1800 x 900 mm (1:2) drawn on plans and in 3D in running rows, half a mat offset.
-- Charcoal bands as the portable identity rail: header, section joints, pressed controls, the closing field.
-- Wide Archivo display lettering for titles; Schibsted Grotesk for everything a person reads or operates.
-- Square-edged module corners; pills only for status badges.
+- Five brief colours: Porcelain #F5F1EA, Limestone #D9C8B0, Deep Graphite #292E2C, Natural Oak #AD805F, Muted Sage #748F82.
+- The canvas first: the room fills the window, controls float at its edges, nothing permanent sits on top of it.
+- Elevation by shadow: resting panels lift a little (`raise`), things above the work lift more (`float`).
+- Light Jost display lettering for titles; Mona Sans for everything a person reads or operates.
+- Rounded but architectural corners: 6 px controls, 10 px cards, 14 px floating panels, pills for chips, badges and the arrangement switch.
 - Status colours reserved for status and always paired with an icon.
 
 ## Colors
 
-Stone & Wood: warm ivory paper and sandstone straw, pale wood frames, charcoal ink and bands, olive seams, with three reserved status colours.
+Porcelain and limestone grounds, graphite ink and pressed tools, oak for the warm call to action and the furniture, sage for selection and focus, with three reserved status colours.
 
 ### Primary
-- **Charcoal Mat-Edge** (#303532, `ink` and `band`): body text, primary actions, the band behind the header, section joints and closing field, the pressed state of segments and the arrangement track's sliding panel. The room outline on plans is drawn in it.
-- **Olive Ink** (#55634a, `accent`): focus rings, selection, links, caret, the hover state of the primary button and the 3D highlight on a selected piece. The olive brief colour deepened so it reads as text at 4.5:1.
+- **Deep Graphite** (#292e2c, `ink` and `band`): body text, primary buttons, pressed tools on the rail and dock, tooltips, the room outline on plans.
+- **Sage Ink** (#47604f, `accent`): focus rings, selection, links, caret, the 3D highlight on a selected piece. Muted Sage deepened so it reads as text at 4.5:1.
 
 ### Secondary
-- **Pale Wood** (#a17c57, `wood`): the lattice frame lines (the 3px gaps between hero panes), large step numerals, doors on the plan and in 3D, the wood square at the centre of the wordmark. Fills and large text only.
-- **Wood Ink** (#7a5a3a, `wood-ink`): wood-toned small text and icons where wood must read at text size.
-- **Wood Wash** (#efe5d8, `wood-wash`): quiet wood-tinted fills.
+- **Natural Oak** (#ad805f, `wood`): the warm call to action (`btn-accent`: oak ground, graphite lettering), large numerals on the landing page, doors on the plan and in 3D, text selection. Fills and large text only.
+- **Oak Ink** (#7a5539, `wood-ink`): oak-toned small text and icons.
+- **Oak Wash** (#f2e8dc, `wood-wash`): quiet oak-tinted fills.
 
 ### Tertiary
-- **Olive Seam** (#7d8b70, `olive` and `seam`): the binding between mats on floors, the 10px seam bands on straw step panels, and the olive cloth edge in the 3D mat texture. Fills and large text only.
-- **Olive Wash** (#e6eadf, `accent-wash`): text selection and selected-row fills.
+- **Muted Sage** (#748f82, `olive` and `seam`): measured lines, sage fills. Fills and large text only.
+- **Sage Wash** (#e2eae4, `accent-wash`): selected rows and quiet selection fills.
 
 ### Neutral
-- **Warm Ivory** (#f5f1e9, `paper`): the page ground; also `band-text`, the lettering on charcoal bands.
-- **Sheet** (#fcfaf5, `sheet`): panels, cards, inputs and plan paper.
-- **Wash** (#ece5da, `wash`): hover and quiet fills.
-- **Sandstone** (#d9ccbb, `line` and `straw`): borders and dividers in the interface; the straw floor field on plans and the mat base colour in 3D.
-- **Light Straw** (#e6dccd, `straw-light`): straw panels (steps, the layouts section, the arrangement track's ground).
-- **Muted** (#5e625c, `muted`): secondary text, labels, wall dimensions on plans.
-- **Band Muted** (#c9c1b3, `band-muted`): secondary text and links on the charcoal band.
+- **Porcelain** (#f5f1ea, `paper`): the page ground; also `band-text`, the lettering on graphite.
+- **Sheet** (#fbf9f5, `sheet`): floating panels, cards, inputs and plan paper.
+- **Wash** (#eee8de, `wash`): hover, quiet fills, segment tracks.
+- **Line** (#e0d6c7, `line`): hairlines and dividers inside panels.
+- **Limestone** (#d9c8b0, `straw`; #e8dccb, `straw-light`): the floor field on plans and quiet limestone sections.
+- **Stage** (#e7e0d4, `stage`): the ground the studio canvas stands on; the 3D background in light is #e9e3d8.
+- **Muted** (#5b615d, `muted`): secondary text, labels, wall dimensions.
+- **Band Muted** (#c2bbaf, `band-muted`): secondary text on graphite.
+
+### The night stage
+- **Night** (#1d2120, `night`): the landing page's stage; the 3D background there is #232826.
+- **Night Raised** (#2a2f2d) and **Night Line** (#3b413e): the arrangement switch and rings on the night stage.
+- **Night Muted** (#aaa497): quiet text on the night stage.
+- **Conflict Glow** (#f0a08b) and **Caution Glow** (#e7c27e): the same status meanings read on graphite, lifted to stay legible.
 
 ### Status (reserved)
 - **Conflict** (#a3361f on #f6e3dc): collisions and failed checks; the hatched empty slot and its tag.
-- **Conflict in 3D** (#c4553a, `conflict-3d`): tints a conflicted piece, door or obstacle in the 3D view. A documented adaptation: a problem is never hidden, so status colour is allowed into the 3D world.
+- **Conflict in 3D** (#c4553a, `conflict-3d`): tints a conflicted piece, door or obstacle in the 3D view.
 - **Caution** (#8a5a00 on #f5ead3): partly checked or estimated.
 - **Valid** (#2e6b45 on #e1eee5): passed all checks.
 
 ### Named Rules
-**The Five Fields Rule.** The interface and the world's fields use only the five brief colours and their derived tints and inks, as flat fields. No gradients, no glass, no off-palette accents.
+**The Five Colours Rule.** Interface fields use only the five brief colours and their derived tints and inks. No gradient text, no neon, no off-palette accents. The one gradient is the skeleton's loading shimmer.
 
-**The Reserved Status Rule.** Conflict, caution and valid colours appear only to report a check result, and never without their icon (conflict, caution, check). Colour alone never carries status.
+**The Reserved Status Rule.** Conflict, caution and valid colours appear only to report a check result, and never without their icon. Colour alone never carries status.
 
-**The Real Finish Rule.** Catalogue finishes (a blue-grey chair, walnut, olive wool) are the user's real furniture colours and sit outside the five-colour discipline. On plans they are lifted toward plan paper until the ink label on them reads at 4.5:1.
+**The Real Finish Rule.** Catalogue finishes (a blue-grey chair, walnut, olive wool) are the user's real furniture colours and sit outside the palette. On plans they are lifted toward plan paper until the ink label on them reads at 4.5:1.
 
 ## Typography
 
-**Display Font:** Archivo with the width axis at 125 (with ui-sans-serif, system-ui)
-**Body Font:** Schibsted Grotesk (with ui-sans-serif, system-ui)
+**Display Font:** Jost, light (300), with ui-sans-serif, system-ui
+**Body Font:** Mona Sans with its width axis (with ui-sans-serif, system-ui)
 
-**Character:** Wide, tightly tracked Archivo reads like the lettering on a measured plan and is kept for titles. Schibsted Grotesk is a precise grotesk with clear figures for measurements, used for every control, label and sentence.
+**Character:** Light, tightly set Jost reads like the title block of an architectural drawing, kept for page titles and large numerals. Mona Sans is a clear grotesk with good figures for measurements, used for every control, label and sentence.
 
 ### Hierarchy
-- **Display** (600, 2.5rem rising to 3.4rem at sm, 2.9rem at lg and 3.3rem at xl, line-height 1.02, -0.02em, wdth 125, balanced wrap): the page headline only.
-- **Headline** (600, 1.875rem rising to 2.75rem at sm; the closing band uses 3rem; same settings as Display): section titles and the large step numerals in wood.
+- **Display** (300, 3.25rem rising to 5.75rem at 2xl, line-height 1, -0.03em, balanced wrap): the landing headline only ("Your space. Reimagined.").
+- **Headline** (300, 2.25rem to 3rem; page titles at 2.75rem rising to 3rem): section titles, page titles, large oak numerals.
 - **Title** (600, 1.125rem): step and card headings.
-- **Body Lead** (400, 1.125rem, muted, max 34rem): the paragraph under the headline.
-- **Body** (400, 1rem, line-height 1.5, max 65ch via `max-prose`, pretty wrap): prose.
+- **Body Lead** (400, 1.125rem, muted): the paragraph under a headline.
+- **Body** (400, 1rem, line-height 1.5, max 65ch, pretty wrap): prose.
 - **Section title** (600, 0.875rem, ink): a panel section's own heading; it is the heading, never a label above one.
-- **Control** (500, 0.875rem): buttons, fields, navigation.
+- **Control** (500, 0.875rem): buttons, fields, navigation, menu items.
 - **Label** (500, 0.75rem, muted): field labels, dimension terms, segment text (600).
+- **Floor:** sentences, labels and plan lettering are never under 12 px on screen; plan lettering is sized from the plan's rendered size to stay there. The one exception is the short word printed under a rail or dock icon (10.5 to 11 px), which repeats the tool's accessible name and tooltip.
 
 ### Named Rules
-**The Wide For Titles Rule.** Archivo is for page titles, marketing headings, numerals and the wordmark. Never for controls, data, tables or plan labels.
+**The Display For Titles Rule.** Jost is for page titles, marketing headings, numerals and the wordmark. Never for controls, data, tables or plan labels.
 
-**The Aligned Figures Rule.** Tabular figures on plans, tables, inputs and outputs, where numbers line up. Not in prose, where this face would space its punctuation like digits.
+**The Aligned Figures Rule.** Tabular figures (`figures`) on plans, tables, inputs and outputs, where numbers line up. Not in prose.
 
 ## Layout
 
-The landing page is a lattice: a wood-coloured grid whose 3px gaps are the frame lines between paper panes. The hero splits one third (headline pane) to two thirds (the sample room) from 1024px; below that it stacks. Each section ends on a 4px charcoal joint (`border-b-4 border-band`), and the "What it checks" section on a 4px wood joint. Step panels carry 10px olive seams top and bottom and sit in a charcoal grid with 2px joints.
+**The studio** is canvas first. The plan or 3D view fills the window under a single header (two rows below 1024 px). Floating over the canvas edges: the tool rail (Select, Furniture, Room, door, window, walls, Arrange), the details dock (a vertical strip of tabs with a drawer beside it, opened only when asked), the view dock at the bottom (Plan / 3D / Split, zoom, units), and the selection bar, which rises over the canvas when a piece is selected. Below 1024 px the same parts stack in task order: canvas, tools, detail tabs, then the open drawer.
 
-Content is contained at 80rem (`max-w-7xl`) on the landing page and 72rem (`max-w-6xl`) in the app header, with 20px side gutters rising to 32px from 640px. Sections breathe at 80px vertical padding; the hero pane at 48px, 64px from 1024px. Inner grids join with 1px gaps so data cells read as one ruled table.
+**The landing page** opens on the night stage: the wordmark and navigation float at its top edge; the copy column (headline, line, Start designing in oak, Explore demo) sits beside the interactive 3D sample room, which takes nine fourteenths of the width from 1024 px. Explore demo collapses the copy column and gives the stage the whole width. Sections below alternate porcelain, limestone and a closing night band.
 
-The module grid scales, it does not reflow: the sample plan keeps its 9:8 aspect on narrow screens, and the 3D view loads there only when asked for ("See it in 3D"). Layouts use logical properties (`ps`, `pe`, `start`, `ms`) so right-to-left can follow.
+**The rooms gallery** is a grid of plan tiles (one to four columns), each with a hover lift and an actions menu on its button or on right-click.
 
-Breakpoints are Tailwind's defaults: 640px, 768px, 1024px, 1280px.
+Content is contained at 80rem (`max-w-7xl`) with 20 px gutters rising to 32 px from 640 px. Sections breathe at 96 px vertical padding. Layouts use logical properties (`ps`, `pe`, `start`, `ms`) so right-to-left can follow.
+
+Breakpoints are Tailwind's defaults: 640px, 768px, 1024px, 1280px, 1536px.
 
 ## Elevation & Depth
 
-Flat by default. Depth comes from the lattice (frame gaps between panes), charcoal joints and the difference between paper, sheet and straw fields. One shadow exists, for things that float above the plan: dialogs, the command palette, popovers, plan toolbars and notices, and a room card on hover.
+Panels float; the canvas rests. Depth is a graphite-tinted, offset, soft shadow, never a border.
 
 ### Shadow Vocabulary
-- **Float** (`box-shadow: 0 8px 24px -12px rgb(48 53 50 / 0.28), 0 2px 6px -2px rgb(48 53 50 / 0.12)`): floating layers only, never resting panels.
+- **Raise** (`0 1px 2px rgb(41 46 44 / 0.06), 0 10px 28px -14px rgb(41 46 44 / 0.28)`, class `float`): panels resting on the stage, such as the tool rail, the details dock, room cards and settings panels.
+- **Float** (`0 2px 6px -2px rgb(41 46 44 / 0.12), 0 22px 48px -18px rgb(41 46 44 / 0.36)`, class `float-high`): things above the work, such as menus, popovers, dialogs, the command palette and the share panel.
+- **Veil** (sheet at 88% with a 14 px backdrop blur, float shadow): only small controls sitting directly on the live canvas (the selection bar, the "Close demo" button). It is the only translucent surface.
 
 ### The 3D world
-The 3D view renders with neutral tone mapping (exposure 0.92) under a room environment light, a warm hemisphere light (#fff9ef over #b8a990) and a warm directional sun (#fff0dc), on a pale stone background (#ebe6db). Floors are procedural straw mats (1800 x 900 mm, olive-bound edges, running rows) or oak boards (180 mm); walls are plaster with a bump map; furniture carries wood grain or a fabric weave. A Walk mode moves the camera at eye height and cannot pass through walls.
+The 3D view renders with neutral tone mapping (exposure 0.92) under a room environment light, a warm hemisphere light (#fff9ef over #b8a990) and a warm directional sun (#fff0dc) casting soft shadows sized to the room, on the stage colour (#e9e3d8 light, #232826 night). Floors are oak boards, limestone or mats; walls are plaster with a bump map; furniture carries wood grain or a fabric weave and stands on a contact shadow. A Walk mode moves the camera at eye height and cannot pass through walls.
 
 ### Named Rules
-**The Flat-At-Rest Rule.** Resting surfaces never cast shadows. The float shadow is earned by a layer that sits above the work.
+**The Shadow-Not-Border Rule.** Floating surfaces separate by shadow. Hairlines appear only inside a panel, between its sections.
 
 ## Shapes
 
-Square-edged module corners: 2px on controls (buttons, fields, segments, nav items) and 4px on cards, panels and dialogs. Bands, lattice panes, step panels and the arrangement track have no radius at all. Fully rounded pills belong to status badges. Borders are 1px sandstone in the interface; heavier rules (2px, 4px, 10px) are charcoal, wood or olive and mark structure. Plan strokes keep a constant screen width at any zoom; the room outline is a 7-unit charcoal line with mitred joins.
-
-The wordmark is a square room laid with four 1:2 mats turning around a square wood module, drawn with mitred edges.
+Rounded but architectural: 6 px on controls (buttons, fields, segments), 10 px on cards and large buttons, 12 px on inner panels, 14 px on floating panels, 20 px on the landing stage. Fully rounded pills belong to chips, status badges, the arrangement switch and the veil buttons on the stage. Plan strokes keep a constant screen width at any zoom; the room outline is a graphite line with mitred joins.
 
 ## Components
 
 ### Buttons
-Square, quiet and firm.
-- **Shape:** gently squared (2px), at least 36px tall, 12px side padding, icon and text 6px apart.
-- **Default:** sheet ground, sandstone border, ink text; hover deepens the border to muted and the ground to wash.
-- **Primary:** charcoal ground and border with sheet text; hover and active turn it olive ink.
-- **On the band:** transparent with an ivory border at 40%; hover brings the full border and a 10% ivory wash.
-- **Paper:** ivory on the band, ink text, hover to straw. The closing call to action uses it at 48px tall with 24px padding and 1rem text.
-- **Quiet / Icon:** no border or ground; icon buttons are 36px square.
+- **Shape:** 6 px corners, at least 36 px tall (48 px with `btn-lg`), 12 px side padding, icon and text 6 px apart.
+- **Default:** sheet ground, line border, ink text; hover deepens the border and the ground to wash.
+- **Primary:** graphite ground with sheet text; hover lifts to #3a413e.
+- **Accent:** oak ground with graphite lettering, for the one warm call to action on a page (Start designing).
+- **On graphite (`btn-band`):** transparent with a porcelain border at 25%; hover brings 60% and a faint wash.
+- **Quiet / Icon:** no border or ground; icon buttons are 36 px square with a tooltip.
 - **Disabled:** 45% opacity, not-allowed cursor, no hover change.
-- **Transitions:** colour only, 150ms.
+
+### Tools (rail and dock)
+40 px square, 10 px corners, icon first; on wide screens the rail prints a short label under the icon. Pressed tools fill graphite with sheet icons. Every tool has an accessible name and a tooltip (shown on hover devices and on keyboard focus, never stuck on touch).
+
+### Selection bar
+A veil toolbar that rises over the canvas when one piece is selected: the piece's name and size, then turn left and right, back against the nearest wall, duplicate, lock (a toggle), details, and remove. Each action is one undo step, checked by the engine.
+
+### Details dock
+A vertical strip of tabs (WAI-ARIA tabs, arrow keys move) at the canvas edge with a drawer that opens beside it only when a tab is chosen. Panels stay mounted while hidden so half-typed fields survive.
+
+### Action menu
+A small WAI-ARIA menu (`ActionMenu`) on a float-high panel: opened under its button or at the pointer for a right-click, kept inside the window. Arrow keys, Home and End move; Escape closes and gives focus back; a click outside, Tab, scroll or resize closes it. Destructive entries ("Delete…") sit last, after a separator, in conflict ink.
+
+### Steps
+A guided ordered list (used for photos to a measured room): each step carries `data-state` done, next or later, the current one `aria-current="step"`, with the state also given as text for screen readers. Only the next step's action is primary.
 
 ### Status badges
-- **Style:** a pill (the only one), wash ground, status ink text, 600 weight, always led by its icon (14px small, 16px medium).
-- **Tones:** conflict, caution, valid (ok) and a neutral pending tone in wash and muted.
+A pill, wash ground of its tone, status ink text, 600 weight, always led by its icon. Tones: conflict, caution, valid and a neutral pending tone.
 
 ### Cards / Containers
-- **Corner Style:** 4px.
-- **Background:** sheet.
-- **Border:** 1px sandstone.
-- **Shadow Strategy:** none at rest; float on hover for room cards, always for dialogs and popovers.
+14 px corners (`float`), sheet ground, raise shadow, no border. Room cards lift on hover. Settings panels are float panels; the delete-account panel carries a conflict border.
 
 ### Inputs / Fields
-- **Style:** sheet ground, 1px sandstone border, 2px corners, 36px tall, 10px side padding, muted placeholder.
-- **Hover:** border deepens to muted.
-- **Focus:** the global 2px olive ink outline, offset 2px (ivory on the band).
-- **Error:** border turns conflict when the field is marked invalid.
+Sheet ground, 1 px line border, 6 px corners, 36 px tall, 10 px side padding, muted placeholder. Hover deepens the border; focus shows the global 2 px sage outline offset 2 px (porcelain on graphite); invalid fields turn the border conflict.
 
-### Navigation
-- **Band header:** the charcoal band carries the wordmark and navigation. Links are band-muted, 14px; hover brings band text. In the app header the current page gets a 12% ivory ground and 2px corners.
+### Loading
+Skeleton blocks with a slow shimmer in wash and sheet stand where content will appear; one status line says what is happening ("Preparing…").
 
-### Segments
-- **Style:** 32px tall, 12px text at 600, muted; hover to ink.
-- **Pressed:** the charcoal band fills it with ivory text.
+### Arrangement switch (signature)
+A three-part pill under the landing room (As it is / Option A / Option B) on night raised, with a porcelain thumb that slides under the pressed label (600 ms). The furniture glides to the new arrangement in 3D and on the plan inset (750 ms).
 
-### Arrangement Track (signature)
-A three-part sliding screen under the sample plan (As it is / Option A / Option B): a 2px charcoal frame around a light straw ground, 44px tall, with a charcoal panel that slides beneath the pressed label (600ms). The pressed label turns ivory as the panel arrives (300ms colour). The furniture on the plan glides to the new arrangement in step (750ms), and the 3D view follows.
-
-### Tagged Empty Slot (signature)
-Where a piece conflicts, the plan draws its footprint as a dashed conflict outline over a 45-degree conflict hatch, and hangs a tag with the piece's name and the measured reason ("needs 600 mm, 200 mm free"), kept inside the room.
+### Tagged empty slot (signature)
+Where a piece conflicts, the plan draws its footprint as a dashed conflict outline over a 45-degree conflict hatch and hangs a tag with the piece's name and the measured reason ("needs 600 mm, 200 mm free"), kept inside the room.
 
 ### Motion
-- **Slide ease:** `cubic-bezier(0.16, 1, 0.3, 1)`, exponential ease-out, for the track panel (600ms) and sample furniture (750ms).
-- **State colour:** 150ms on controls; 200ms for a card's shadow.
-- **Reduced motion:** every animation and transition collapses to 0.01ms under `prefers-reduced-motion: reduce` or `data-motion="reduce"` on the root (the Account preference); the track and furniture then move instantly.
+- **Ease:** `cubic-bezier(0.16, 1, 0.3, 1)` (`--ease-out-expo`) everywhere.
+- **Rise** (220 ms: 6 px up and fade) for panels, menus and the selection bar; **drawer** (260 ms: 12 px from its edge) for drawers; **fade** (400 ms).
+- **Glide:** layout previews 700 ms, sample furniture 750 ms, the switch thumb 600 ms.
+- **State colour:** 150 ms on controls.
+- **Reduced motion:** every animation and transition collapses to 0.01 ms under `prefers-reduced-motion: reduce` or `data-motion="reduce"` on the root (the Account preference).
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** lay colour as whole fields of ivory, sandstone, wood, charcoal and olive.
-- **Do** carry the charcoal band as the identity rail: header, section joints (4px), pressed states, the closing field.
-- **Do** draw floors on the 1800 x 900 mm mat module in running rows, half a mat offset, with olive seams, on plans and in 3D alike.
-- **Do** show where a piece cannot stand as a hatched, tagged empty slot naming the measurement.
-- **Do** pair every status colour with its icon, and tint a conflicted piece in 3D (#c4553a) so a problem is never hidden.
-- **Do** slide things along tracks with `cubic-bezier(0.16, 1, 0.3, 1)` and make the slide instant under reduced motion.
-- **Do** keep corners at 2px for controls and 4px for cards.
-- **Do** set titles in Archivo at width 125, 600 weight, -0.02em; set everything operable in Schibsted Grotesk.
+- **Do** let the room fill the canvas and float the tools at its edges.
+- **Do** separate floating panels by shadow, and keep translucency to small controls over the live canvas.
+- **Do** keep one oak call to action per view; graphite for the other primary actions.
+- **Do** show where a piece cannot stand as a hatched, tagged empty slot naming the measurement, and tint it in 3D.
+- **Do** pair every status colour with its icon; use the glow tones on graphite.
+- **Do** give every icon control an accessible name and a tooltip, and keep reading text at 12 px or more.
+- **Do** make every move instant under reduced motion.
 
 ### Don't:
-- **Don't** use gradients, glass or blur effects; the world is flat paper, straw and wood.
+- **Don't** use gradient text, neon, glow effects or decorative blobs.
+- **Don't** put a border and a shadow on the same floating panel.
 - **Don't** use status colours for decoration or emphasis, or show status by colour alone.
-- **Don't** pop, scale in or bounce anything.
-- **Don't** round controls or panels into pills; pills are for status badges.
-- **Don't** set controls, data, tables or plan labels in the wide display face.
-- **Don't** put a shadow on a resting panel.
-- **Don't** turn the mat module into decoration: no motifs, characters or themed ornament; it stays a proportion system.
-- **Don't** force catalogue finishes into the five-colour palette; they are the user's real colours.
+- **Don't** bounce, overshoot or scale things in.
+- **Don't** set controls, data, tables or plan labels in the display face.
+- **Don't** add controls that look interactive but do nothing.
+- **Don't** force catalogue finishes into the palette; they are the user's real colours.

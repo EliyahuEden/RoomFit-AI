@@ -52,8 +52,11 @@ measured is labelled as estimated.
 ## Brand Commitments
 
 - Name: RoomFit AI. Line: "Know what fits. Make your space work."
-- Palette (owner's brief, binding): Stone & Wood: ivory #F5F1E9, sandstone
-  #D9CCBB, wood #A17C57, charcoal #303532, olive #7D8B70.
+- Palette (owner's brief, binding): Architectural Cinema: Porcelain #F5F1EA,
+  Limestone #D9C8B0, Deep Graphite #292E2C, Natural Oak #AD805F, Muted Sage
+  #748F82. It replaced the earlier Stone & Wood palette in December 2026.
+- Landing copy (owner's brief, binding): "Your space. Reimagined." and
+  "Design it. See it. Make it fit.", with Start designing and Explore demo.
 - Logo mark, fonts and tone are otherwise open.
 
 ## Evidence on Hand

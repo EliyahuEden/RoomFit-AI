@@ -10,7 +10,7 @@ import { PlusIcon } from "@/components/icons";
 import { useSession } from "@/features/account/useSession";
 import { LandingPage } from "@/features/landing/LandingPage";
 import { STATES } from "@/features/landing/SampleRoom";
-import { api, messageOf, signInUrl, type ProjectCard } from "@/lib/api";
+import { api, messageOf, type ProjectCard } from "@/lib/api";
 import { LIMITS } from "@/lib/scene/types";
 
 import { RoomCard } from "./RoomCard";
@@ -44,38 +44,25 @@ export function HomePage() {
       status={
         <>
           {deleted && state.status === "signed-out" && (
-            <p role="status" className="mb-6 rounded-sm bg-valid-wash p-3 text-sm text-valid">
+            <p role="status" className="max-w-md rounded-sm bg-valid-wash p-3 text-sm text-valid">
               Your account and rooms were deleted.
             </p>
           )}
-          {state.status === "loading" && <p className="text-muted">Loading…</p>}
+          {state.status === "loading" && <p className="text-band-muted">Loading…</p>}
           {state.status === "error" && (
-            <div role="alert" className="rounded-sm bg-conflict-wash p-4 text-sm text-conflict">
+            <div role="alert" className="max-w-md rounded-sm bg-conflict-wash p-4 text-sm text-conflict">
               <p>{state.message}</p>
               <button type="button" className="btn mt-3" onClick={retry}>
                 Try again
               </button>
             </div>
           )}
-          {state.status === "signed-out" && <StartRoom notice={state.notice} />}
+          {state.status === "signed-out" && state.notice && (
+            <p role="alert" className="max-w-md rounded-sm bg-caution-wash p-3 text-sm text-caution">{state.notice}</p>
+          )}
         </>
       }
     />
-  );
-}
-
-/** The landing's one action: start a room. Signing in comes first, in the same click. */
-function StartRoom({ notice }: { notice: string | null }) {
-  return (
-    <div className="space-y-4">
-      {notice && (
-        <p role="alert" className="max-w-md rounded-sm bg-caution-wash p-3 text-sm text-caution">{notice}</p>
-      )}
-      <a href={signInUrl("/new")} className="btn btn-primary min-h-13 px-7 text-lg">Plan your room</a>
-      <p className="max-w-sm text-sm text-muted">
-        You sign in first. Your rooms are private to your account, and RoomFit never sees your password.
-      </p>
-    </div>
   );
 }
 
@@ -126,15 +113,16 @@ function Rooms() {
     });
 
   return (
-    <main className="mx-auto max-w-6xl px-5 py-10 sm:px-8">
-      <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+    <main className="mx-auto max-w-7xl px-5 pt-12 pb-24 sm:px-8">
+      <div className="mb-10 flex flex-wrap items-end justify-between gap-5">
         <div>
-          <h1 className="display text-4xl">
+          <h1 className="display text-[2.75rem] sm:text-5xl">
             {archived ? "Archived rooms" : "Your rooms"}
           </h1>
           {projects !== null && count > 0 && (
-            <p className="mt-1 text-sm text-muted">
+            <p className="mt-2 text-sm text-muted">
               {count} {count === 1 ? "room" : "rooms"}
+              <span className="hidden [@media(hover:hover)]:inline"> · right-click a room for its actions</span>
             </p>
           )}
         </div>
@@ -173,9 +161,13 @@ function Rooms() {
       )}
 
       {projects === null && !failure && (
-        <ul aria-label="Loading rooms" className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <ul aria-label="Loading rooms" className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {[0, 1, 2].map((n) => (
-            <li key={n} className="surface aspect-[4/3] animate-pulse bg-wash" />
+            <li key={n} aria-hidden>
+              <div className="skeleton aspect-[4/3] rounded-lg" />
+              <div className="skeleton mt-4 h-4 w-2/3 rounded-full" />
+              <div className="skeleton mt-2.5 h-3 w-1/2 rounded-full" />
+            </li>
           ))}
         </ul>
       )}
@@ -187,8 +179,8 @@ function Rooms() {
       )}
 
       {projects !== null && count === 0 && !archived && (
-        <section className="surface flex flex-col items-start gap-3 p-8 sm:p-10">
-          <h2 className="text-xl font-semibold">Start with one room</h2>
+        <section className="float flex flex-col items-start gap-3 p-8 sm:p-12">
+          <h2 className="display text-3xl">Start with one room</h2>
           <p className="max-w-prose text-muted">
             You’ll need its width, depth and ceiling height. Then add your furniture, doors and
             windows, and RoomFit checks what fits.
@@ -206,13 +198,13 @@ function Rooms() {
       )}
 
       {projects !== null && count > 0 && groupByHome(projects).map(([homeName, rooms]) => (
-        <section key={homeName ?? ""} className="mb-10" aria-label={homeName ?? "Rooms on their own"}>
+        <section key={homeName ?? ""} className="mb-14" aria-label={homeName ?? "Rooms on their own"}>
           {homeName !== null && (
-            <h2 className="mb-3 text-lg font-semibold">{homeName}
+            <h2 className="mb-4 text-lg font-semibold tracking-[-0.01em]">{homeName}
               <span className="ms-2 text-sm font-normal text-muted">{rooms.length} {rooms.length === 1 ? "room" : "rooms"}</span>
             </h2>
           )}
-        <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {rooms.map((project) => (
             <RoomCard
               key={project.id}

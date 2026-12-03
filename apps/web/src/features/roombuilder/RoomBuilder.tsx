@@ -1,6 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+
+import { CloseIcon, NicheIcon, PencilIcon, RedoIcon, UndoIcon, WallsIcon } from "@/components/icons";
 
 import { footprint, roomBounds, type Corner } from "@/lib/scene/footprint";
 import { alongWall } from "@/lib/scene/manipulate";
@@ -34,6 +37,13 @@ type Props = {
   /** Shown as Done and Cancel buttons when given (the studio's "Edit walls"). */
   onDone?: (scene: Scene) => void;
   onCancel?: () => void;
+  /**
+   * Where to show the walls list (area, perimeter, an exact length per wall):
+   * a drawer beside the canvas. Without one the list isn't shown.
+   */
+  panel?: HTMLElement | null;
+  /** Keep the notices clear of controls along the canvas's bottom edge. */
+  bottomInset?: boolean;
 };
 
 const GRID_MM = 10;
@@ -49,7 +59,7 @@ const noSubmit = (event: React.KeyboardEvent) => {
  * a wall to add a corner, cut niches, type exact lengths, or draw a new outline.
  * It keeps its own undo history; the result is handed over in one step.
  */
-export function RoomBuilder({ scene: initial, unit, onDraft, onDone, onCancel }: Props) {
+export function RoomBuilder({ scene: initial, unit, onDraft, onDone, onCancel, panel, bottomInset }: Props) {
   const [history, setHistory] = useState<{ list: Scene[]; at: number }>({ list: [initial], at: 0 });
   const committed = history.list[history.at]!;
   const [live, setLive] = useState<RoomEditResult | null>(null);
@@ -60,7 +70,7 @@ export function RoomBuilder({ scene: initial, unit, onDraft, onDone, onCancel }:
   const [niche, setNiche] = useState({ width: String(NICHE_DEFAULT.width / 10), depth: String(NICHE_DEFAULT.depth / 10), inward: false });
   const [drawn, setDrawn] = useState<Corner[]>([]);
   const [hover, setHover] = useState<Corner | null>(null);
-  const [editingLength, setEditingLength] = useState<{ index: number; text: string } | null>(null);
+  const [editingLength, setEditingLength] = useState<LengthEdit | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
 
@@ -77,19 +87,31 @@ export function RoomBuilder({ scene: initial, unit, onDraft, onDone, onCancel }:
     const pad = Math.max(box.maxX - box.minX, box.maxY - box.minY) * 0.18 + 300;
     return { x: box.minX - pad, y: box.minY - pad, w: box.maxX - box.minX + pad * 2, h: box.maxY - box.minY + pad * 2 };
   }, [frameScene]);
+  // The tools float over the top of the canvas; the drawing starts below them,
+  // so no wall ever sits under a toolbar where a click on it would be lost.
+  const toolsRef = useRef<HTMLDivElement>(null);
+  const [toolsBottom, setToolsBottom] = useState(0);
+  useEffect(() => {
+    const tools = toolsRef.current;
+    if (!tools) return;
+    const observer = new ResizeObserver(() => setToolsBottom(tools.offsetTop + tools.offsetHeight));
+    observer.observe(tools);
+    return () => observer.disconnect();
+  }, []);
   const [mmPerPx, setMmPerPx] = useState(10);
   useEffect(() => {
     const svg = svgRef.current;
     if (!svg) return;
     const measure = () => {
       const rect = svg.getBoundingClientRect();
-      if (rect.width && rect.height) setMmPerPx(Math.max(frame.w / rect.width, frame.h / rect.height));
+      const height = rect.height - toolsBottom;
+      if (rect.width && height > 0) setMmPerPx(Math.max(frame.w / rect.width, frame.h / height));
     };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(svg);
     return () => observer.disconnect();
-  }, [frame]);
+  }, [frame, toolsBottom]);
 
   const push = (next: Scene) => {
     setHistory((h) => ({ list: [...h.list.slice(0, h.at + 1), next].slice(-100), at: Math.min(h.at + 1, 99) }));
@@ -278,7 +300,7 @@ export function RoomBuilder({ scene: initial, unit, onDraft, onDone, onCancel }:
       // Enter types the wall's length, or with the niche tool adds a niche in its middle.
       const wall = walls[selection.index]!;
       if (tool === "niche") placeNicheAt(selection.index, snapTo(wall.lengthMm / 2, GRID_MM));
-      else setEditingLength({ index: selection.index, text: formatLength(wall.lengthMm, unit) });
+      else openLength(selection.index);
     } else if (selection?.kind === "wall" && (event.key === "+" || event.key === "Insert")) {
       // + adds a corner in the middle of the selected wall, as a double-click does.
       insertMiddle(selection.index);
@@ -295,6 +317,38 @@ export function RoomBuilder({ scene: initial, unit, onDraft, onDone, onCancel }:
       // The studio's own shortcuts must not also act on these keys.
       event.stopPropagation();
     }
+  };
+
+  /** Type a wall's length in a field laid over its label on the plan. */
+  const openLength = (index: number) => {
+    const wall = walls[index];
+    const svg = svgRef.current;
+    if (!wall) return;
+    const a = verts[index]!;
+    const b = verts[(index + 1) % n]!;
+    const label: Corner = [(a[0] + b[0]) / 2 - wall.inward[0] * 22 * mmPerPx, (a[1] + b[1]) / 2 - wall.inward[1] * 22 * mmPerPx];
+    const box = svg?.parentElement?.getBoundingClientRect();
+    const ctm = svg?.getScreenCTM();
+    let at: LengthEdit["at"] = null;
+    if (box && ctm) {
+      const p = new DOMPoint(label[0], label[1]).matrixTransform(ctm);
+      // Kept inside the canvas, however near its edge the wall is.
+      at = {
+        x: Math.min(Math.max(p.x - box.left, 150), box.width - 150),
+        y: Math.min(Math.max(p.y - box.top, 28), box.height - 28),
+      };
+    }
+    setEditingLength({ index, text: formatLength(wall.lengthMm, unit), at });
+  };
+  /** A length typed in the walls list: one step, refused with a reason like any other edit. */
+  const setLengthFromList = (index: number, text: string) => {
+    const parsed = parseLengthInRange(text, unit, { min: 100, max: LIMITS.roomSide.max });
+    if (!parsed.ok) {
+      setNotice(parsed.reason);
+      return false;
+    }
+    if (Math.round(parsed.mm) === Math.round(walls[index]!.lengthMm)) return true;
+    return apply(setWallLength(committed, index, parsed.mm));
   };
 
   const commitLength = () => {
@@ -320,57 +374,15 @@ export function RoomBuilder({ scene: initial, unit, onDraft, onDone, onCancel }:
     : null);
   const canFinish = !drag && status.problems.length === 0;
 
-  return (
-    <div className="flex h-full min-h-0 flex-col" data-testid="room-builder">
-      <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2">
-        <div className="inline-flex rounded-xs bg-wash p-0.5" role="group" aria-label="Wall tool">
-          {([["edit", "Move walls"], ["niche", "Add niche"], ["draw", "Draw outline"]] as const).map(([value, label]) => (
-            <button key={value} type="button" className="segment" aria-pressed={tool === value}
-              disabled={value === "draw" && committed.room.openings.length > 0}
-              title={value === "draw" && committed.room.openings.length > 0 ? "Remove the doors and windows first: a new outline has no walls for them yet." : undefined}
-              onClick={() => {
-                setTool(value);
-                setDrawn([]);
-                setNotice(value === "niche" ? "Click a wall where the niche goes." : value === "draw" ? "Click each corner in turn; click the first corner to close the room." : null);
-              }}>
-              {label}
-            </button>
-          ))}
-        </div>
-        {tool === "niche" && (
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <label className="flex items-center gap-1">Width
-              <input className="field w-16 py-1" aria-label={`Niche width (${unit})`} inputMode="decimal"
-                value={niche.width} onKeyDown={noSubmit} onChange={(e) => setNiche({ ...niche, width: e.target.value })} />
-            </label>
-            <label className="flex items-center gap-1">Depth
-              <input className="field w-16 py-1" aria-label={`Niche depth (${unit})`} inputMode="decimal"
-                value={niche.depth} onKeyDown={noSubmit} onChange={(e) => setNiche({ ...niche, depth: e.target.value })} />
-            </label>
-            <span className="text-muted">{unit}</span>
-            <label className="flex items-center gap-1">
-              <input type="checkbox" checked={niche.inward} onChange={(e) => setNiche({ ...niche, inward: e.target.checked })} />
-              Into the room (a box or chimney breast)
-            </label>
-          </div>
-        )}
-        <div className="ms-auto flex items-center gap-1.5">
-          <button type="button" className="btn btn-quiet" onClick={undo} disabled={history.at === 0}>Undo</button>
-          <button type="button" className="btn btn-quiet" onClick={redo} disabled={history.at >= history.list.length - 1}>Redo</button>
-          {selection?.kind === "corner" && (
-            <button type="button" className="btn btn-quiet" onClick={removeSelected}>Remove corner</button>
-          )}
-          {onCancel && <button type="button" className="btn" onClick={onCancel}>Cancel</button>}
-          {onDone && (
-            <button type="button" className="btn btn-primary" disabled={!canFinish}
-              onClick={() => onDone(committed)}>
-              Done
-            </button>
-          )}
-        </div>
-      </div>
+  const tools = [
+    ["edit", "Move walls", <WallsIcon key="i" />],
+    ["niche", "Add niche", <NicheIcon key="i" />],
+    ["draw", "Draw outline", <PencilIcon key="i" />],
+  ] as const;
 
-      <div className="relative min-h-0 flex-1" onKeyDown={onKey} tabIndex={0} aria-label="Room outline editor"
+  return (
+    <div className="relative h-full min-h-0" data-testid="room-builder">
+      <div className="absolute inset-0" onKeyDown={onKey} tabIndex={0} aria-label="Room outline editor"
         role="application" aria-describedby="builder-keys">
         <p id="builder-keys" className="sr-only">
           Tab moves between walls and corners. Arrow keys move the selected wall or corner by 10 mm, with
@@ -378,7 +390,7 @@ export function RoomBuilder({ scene: initial, unit, onDraft, onDone, onCancel }:
           its middle. Plus adds a corner in the middle of the wall. Delete removes the selected corner.
         </p>
         <svg ref={svgRef} className="plan h-full w-full touch-none select-none" data-testid="builder-plan"
-          viewBox={`${frame.x} ${frame.y} ${frame.w} ${frame.h}`}
+          viewBox={`${frame.x} ${frame.y} ${frame.w} ${frame.h}`} style={{ paddingTop: toolsBottom }}
           onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onPointerDown={clickCanvas}
           onPointerLeave={() => setHover(null)}>
           <polygon points={outline} className="fill-wash" stroke="none" />
@@ -427,7 +439,7 @@ export function RoomBuilder({ scene: initial, unit, onDraft, onDone, onCancel }:
                 textAnchor="middle" dominantBaseline="middle" fontSize={12 * px}
                 className="cursor-text fill-ink font-medium" data-testid="builder-length" data-wall={wall.letter}
                 onPointerDown={(e) => e.stopPropagation()}
-                onClick={() => setEditingLength({ index: wall.index, text: formatLength(wall.lengthMm, unit) })}>
+                onClick={() => openLength(wall.index)}>
                 {wallLabel(wall.letter, wall.lengthMm, unit, px)}
               </text>
             );
@@ -453,44 +465,247 @@ export function RoomBuilder({ scene: initial, unit, onDraft, onDone, onCancel }:
             <circle key={`d${i}`} cx={x} cy={y} r={(i === 0 ? 8 : 5) * px} className="fill-wood" pointerEvents="none" />
           ))}
         </svg>
+      </div>
 
-        {editingLength && (
-          <div className="absolute left-1/2 top-3 z-10 flex -translate-x-1/2 items-center gap-2 rounded-sm border border-line bg-sheet p-2 shadow-float">
-            <label className="text-xs font-medium" htmlFor="wall-length">
-              Wall {walls[editingLength.index]?.letter} length ({unit})
+      {/* Tools float over the canvas's top edge, above the drawing, outside the editor's own key handling. */}
+      <div ref={toolsRef} className="pointer-events-none absolute inset-x-3 top-3 z-10 flex flex-col items-start gap-2">
+        <div className="flex w-full flex-wrap items-start justify-between gap-2">
+          <div className="pointer-events-auto">
+            <div className="veil inline-flex rounded-sm p-1" role="group" aria-label="Wall tool">
+              {tools.map(([value, label, icon]) => (
+                <button key={value} type="button" className="segment segment-dark gap-1.5" aria-pressed={tool === value}
+                  disabled={value === "draw" && committed.room.openings.length > 0}
+                  title={value === "draw" && committed.room.openings.length > 0 ? "Remove the doors and windows first: a new outline has no walls for them yet." : undefined}
+                  onClick={() => {
+                    setTool(value);
+                    setDrawn([]);
+                    setNotice(value === "niche" ? "Click a wall where the niche goes." : value === "draw" ? "Click each corner in turn; click the first corner to close the room." : null);
+                  }}>
+                  {icon}
+                  <span>{label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="veil pointer-events-auto flex items-center gap-0.5 rounded-sm p-1">
+            <button type="button" className="tool size-9" onClick={undo} disabled={history.at === 0}
+              aria-label="Undo wall change" data-tip="Undo (Ctrl+Z)" data-tip-side="bottom">
+              <UndoIcon size={18} />
+            </button>
+            <button type="button" className="tool size-9" onClick={redo} disabled={history.at >= history.list.length - 1}
+              aria-label="Redo wall change" data-tip="Redo (Ctrl+Shift+Z)" data-tip-side="bottom">
+              <RedoIcon size={18} />
+            </button>
+            {selection?.kind === "corner" && (
+              <button type="button" className="btn btn-quiet animate-rise" onClick={removeSelected}>Remove corner</button>
+            )}
+            {(onCancel || onDone) && <span aria-hidden className="mx-1 h-6 w-px bg-ink/12" />}
+            {onCancel && <button type="button" className="btn btn-quiet" onClick={onCancel}>Cancel</button>}
+            {onDone && (
+              <button type="button" className="btn btn-primary min-w-20" disabled={!canFinish}
+                onClick={() => onDone(committed)}>
+                Done
+              </button>
+            )}
+          </div>
+        </div>
+        {tool === "niche" && (
+          <div className="veil pointer-events-auto flex animate-rise flex-wrap items-center gap-x-3 gap-y-1.5 rounded-sm px-3 py-2 text-xs">
+            <label className="flex items-center gap-1.5">Width
+              <input className="field figures w-16 py-1" aria-label={`Niche width (${unit})`} inputMode="decimal"
+                value={niche.width} onKeyDown={noSubmit} onChange={(e) => setNiche({ ...niche, width: e.target.value })} />
             </label>
-            <input id="wall-length" className="field w-24 py-1" autoFocus inputMode="decimal" value={editingLength.text}
-              onChange={(e) => setEditingLength({ ...editingLength, text: e.target.value })}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  // Inside the new-room form, Enter must not submit it.
-                  e.preventDefault();
-                  commitLength();
-                }
-                if (e.key === "Escape") setEditingLength(null);
-                e.stopPropagation();
-              }} />
-            <button type="button" className="btn btn-primary" onClick={commitLength}>Set</button>
-            <button type="button" className="btn btn-quiet" onClick={() => setEditingLength(null)}>Cancel</button>
+            <label className="flex items-center gap-1.5">Depth
+              <input className="field figures w-16 py-1" aria-label={`Niche depth (${unit})`} inputMode="decimal"
+                value={niche.depth} onKeyDown={noSubmit} onChange={(e) => setNiche({ ...niche, depth: e.target.value })} />
+            </label>
+            <span className="text-muted">{unit}</span>
+            <label className="flex items-center gap-1.5">
+              <input type="checkbox" className="accent-(--color-accent)" checked={niche.inward}
+                onChange={(e) => setNiche({ ...niche, inward: e.target.checked })} />
+              Into the room (a box or chimney breast)
+            </label>
           </div>
         )}
-
-        <div className="pointer-events-none absolute inset-x-3 bottom-3 space-y-1.5" aria-live="polite">
-          {problems.length > 0 && (
-            <p className="pointer-events-auto rounded-xs bg-conflict-wash px-3 py-2 text-sm text-conflict" data-testid="builder-problem">
-              {problems[0]}
-            </p>
-          )}
-          {problems.length === 0 && hint && (
-            <p className="pointer-events-auto rounded-xs bg-sheet px-3 py-2 text-sm shadow-float" data-testid="builder-notice">{hint}</p>
-          )}
-          {status.outside.length > 0 && (
-            <p className="pointer-events-auto rounded-xs bg-caution-wash px-3 py-2 text-sm text-caution" data-testid="builder-outside">
-              Outside the new walls: {status.outside.join(", ")}. Nothing is moved; the fit check will flag them.
-            </p>
-          )}
-        </div>
       </div>
+
+      {editingLength && (
+        <div
+          className="float-high absolute z-20 flex animate-rise items-center gap-1.5 p-1.5"
+          style={editingLength.at
+            ? { left: editingLength.at.x, top: editingLength.at.y, translate: "-50% -50%" }
+            : { left: "50%", top: 64, translate: "-50% 0" }}>
+          <span aria-hidden className="grid size-7 place-items-center rounded-xs bg-ink text-xs font-semibold text-sheet">
+            {walls[editingLength.index]?.letter}
+          </span>
+          <label className="sr-only" htmlFor="wall-length">
+            Wall {walls[editingLength.index]?.letter} length ({unit})
+          </label>
+          <input id="wall-length" className="field figures w-24 py-1" autoFocus inputMode="decimal" value={editingLength.text}
+            onFocus={(e) => e.currentTarget.select()}
+            onChange={(e) => setEditingLength({ ...editingLength, text: e.target.value })}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                // Inside the new-room form, Enter must not submit it.
+                e.preventDefault();
+                commitLength();
+              }
+              if (e.key === "Escape") setEditingLength(null);
+              e.stopPropagation();
+            }} />
+          <span className="text-xs text-muted">{unit}</span>
+          <button type="button" className="btn btn-primary py-1" onClick={commitLength}>Set</button>
+          <button type="button" className="btn btn-quiet btn-icon size-8" aria-label="Keep the length"
+            onClick={() => setEditingLength(null)}>
+            <CloseIcon />
+          </button>
+        </div>
+      )}
+
+      <div className={`pointer-events-none absolute inset-x-3 flex flex-col items-center gap-1.5 ${bottomInset ? "bottom-20" : "bottom-3"}`}
+        aria-live="polite">
+        {problems.length > 0 && (
+          <p className="pointer-events-auto max-w-xl rounded-sm bg-conflict-wash px-3 py-2 text-sm text-conflict shadow-raise" data-testid="builder-problem">
+            {problems[0]}
+          </p>
+        )}
+        {problems.length === 0 && hint && (
+          <p className="veil pointer-events-auto max-w-xl animate-rise rounded-sm px-3 py-2 text-sm" data-testid="builder-notice">{hint}</p>
+        )}
+        {status.outside.length > 0 && (
+          <p className="pointer-events-auto max-w-xl rounded-sm bg-caution-wash px-3 py-2 text-sm text-caution shadow-raise" data-testid="builder-outside">
+            Outside the new walls: {status.outside.join(", ")}. Nothing is moved; the fit check will flag them.
+          </p>
+        )}
+      </div>
+
+      {panel && createPortal(
+        <WallsPanel walls={walls} verts={verts} unit={unit}
+          selected={selection?.kind === "wall" ? selection.index : null}
+          onSelect={(index) => setSelection({ kind: "wall", index })}
+          onLength={setLengthFromList} />,
+        panel,
+      )}
     </div>
+  );
+}
+
+type LengthEdit = {
+  index: number;
+  text: string;
+  /** Where the wall's label is in the canvas, in pixels; null centres the field. */
+  at: { x: number; y: number } | null;
+};
+
+/** The shoelace area of an outline, in square metres. */
+function floorArea(verts: Corner[]) {
+  let twice = 0;
+  verts.forEach(([x, y], i) => {
+    const [nx, ny] = verts[(i + 1) % verts.length]!;
+    twice += x * ny - nx * y;
+  });
+  return Math.abs(twice) / 2 / 1_000_000;
+}
+
+/**
+ * Beside the plan: what the outline adds up to, and every wall's length as a
+ * field, for the exact figures a tape measure gives. Focusing a wall selects
+ * it on the plan.
+ */
+function WallsPanel({ walls, verts, unit, selected, onSelect, onLength }: {
+  walls: ReturnType<typeof wallInfos>;
+  verts: Corner[];
+  unit: DisplayUnit;
+  selected: number | null;
+  onSelect: (index: number) => void;
+  onLength: (index: number, text: string) => boolean;
+}) {
+  const perimeter = walls.reduce((sum, wall) => sum + wall.lengthMm, 0);
+  return (
+    <div className="space-y-5">
+      <dl className="grid grid-cols-3 gap-2">
+        <Figure label="Floor area">{floorArea(verts).toFixed(1)} m²</Figure>
+        <Figure label="Perimeter">{formatLength(perimeter, "m")} m</Figure>
+        <Figure label="Corners">{verts.length}</Figure>
+      </dl>
+      <section aria-labelledby="walls-list-title" className="space-y-2">
+        <h3 id="walls-list-title" className="section-title">Walls</h3>
+        <ul className="space-y-1">
+          {walls.map((wall) => (
+            <li key={`${wall.letter}:${Math.round(wall.lengthMm)}:${unit}`}>
+              <WallRow letter={wall.letter} lengthMm={wall.lengthMm} unit={unit} selected={selected === wall.index}
+                onFocus={() => onSelect(wall.index)} onCommit={(text) => onLength(wall.index, text)} />
+            </li>
+          ))}
+        </ul>
+      </section>
+      <section aria-labelledby="walls-how-title" className="space-y-2">
+        <h3 id="walls-how-title" className="section-title">On the plan</h3>
+        <ul className="space-y-1.5 text-sm text-muted">
+          <Gesture keys="Drag">a wall or a corner to move it</Gesture>
+          <Gesture keys="Double-click">a wall to add a corner</Gesture>
+          <Gesture keys="Click">a length to type it</Gesture>
+          <Gesture keys="Arrows">nudge 10 mm, with Shift 100 mm</Gesture>
+        </ul>
+        <p className="text-xs text-muted">
+          Doors and windows move with their walls. Done keeps the new shape as one change you can undo.
+        </p>
+      </section>
+    </div>
+  );
+}
+
+function Figure({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="rounded-sm bg-wash px-3 py-2">
+      <dt className="text-xs text-muted">{label}</dt>
+      <dd className="figures text-[15px] font-semibold">{children}</dd>
+    </div>
+  );
+}
+
+function Gesture({ keys, children }: { keys: string; children: ReactNode }) {
+  return (
+    <li className="flex items-baseline gap-2">
+      <kbd className="kbd shrink-0">{keys}</kbd>
+      <span>{children}</span>
+    </li>
+  );
+}
+
+function WallRow({ letter, lengthMm, unit, selected, onFocus, onCommit }: {
+  letter: string;
+  lengthMm: number;
+  unit: DisplayUnit;
+  selected: boolean;
+  onFocus: () => void;
+  onCommit: (text: string) => boolean;
+}) {
+  const [text, setText] = useState(formatLength(lengthMm, unit));
+  const commit = () => {
+    if (!onCommit(text)) setText(formatLength(lengthMm, unit));
+  };
+  return (
+    <label className={`flex items-center gap-2.5 rounded-sm px-2 py-1.5 transition-colors duration-150 ${selected ? "bg-accent-wash" : "hover:bg-wash"}`}>
+      <span aria-hidden className={`grid size-7 shrink-0 place-items-center rounded-xs text-xs font-semibold ${selected ? "bg-accent text-sheet" : "bg-ink/8"}`}>
+        {letter}
+      </span>
+      <span className="sr-only">Wall {letter} ({unit})</span>
+      <input className="field figures min-w-0 flex-1 py-1" inputMode="decimal" value={text}
+        onFocus={(event) => {
+          onFocus();
+          event.currentTarget.select();
+        }}
+        onChange={(event) => setText(event.target.value)}
+        onBlur={commit}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") {
+            event.preventDefault();
+            commit();
+          }
+          if (event.key === "Escape") setText(formatLength(lengthMm, unit));
+        }} />
+      <span aria-hidden className="w-6 text-xs text-muted">{unit}</span>
+    </label>
   );
 }

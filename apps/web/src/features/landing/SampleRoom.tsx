@@ -1,9 +1,9 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
-import { CautionIcon, ConflictIcon } from "@/components/icons";
+import { CautionIcon, CloseIcon, ConflictIcon } from "@/components/icons";
 import { StatusBadge, type Tone } from "@/components/StatusBadge";
 import { useCatalog } from "@/features/catalog/useCatalog";
 import { planFill } from "@/features/studio/colors";
@@ -17,7 +17,7 @@ import samples from "./samples.json";
 
 const RoomView3D = dynamic(() => import("@/features/studio/RoomView3D"), {
   ssr: false,
-  loading: () => <p className="p-6 text-sm text-muted">Loading the 3D view…</p>,
+  loading: () => <p className="p-6 text-sm text-night-muted">Loading the 3D view…</p>,
 });
 
 export type SampleState = {
@@ -58,73 +58,96 @@ function useWide(): boolean {
 }
 
 /**
- * The hero's sample room: a problem and two engine-checked fixes, in plan and
- * in 3D. The arrangement track slides like a screen and the furniture glides to
- * match (instantly with reduced motion). On narrow screens 3D loads only when
- * asked for.
+ * The hero's sample room: a problem and two engine-checked fixes, in 3D on the
+ * graphite stage with the plan floating over its corner. The arrangement switch
+ * slides and the furniture glides to match (instantly with reduced motion). On
+ * narrow screens the plan is the stage and 3D loads only when asked for.
+ * Exploring gives the room the whole stage, until it's closed again.
  */
-export function SampleRoom() {
+export function SampleRoom({ exploring = false, onExit }: {
+  exploring?: boolean;
+  /** Leaves the explore mode. */
+  onExit?: () => void;
+}) {
   const [index, setIndex] = useState(0);
   const [asked3d, setAsked3d] = useState(false);
   const wide = useWide();
-  const show3d = wide || asked3d;
+  const show3d = wide || asked3d || exploring;
   const state = STATES[index]!;
   const status = sampleStatus(state);
   const conflicts = new Set(state.conflict_ids);
 
   return (
-    <figure className="flex h-full flex-col bg-sheet" data-testid="sample-room">
-      <div className={`grid flex-1 gap-px p-4 sm:p-6 ${show3d ? "lg:grid-cols-2" : ""}`}>
-        <div className="relative aspect-[9/8] bg-straw-light lg:aspect-auto lg:min-h-[26rem]">
-          <SamplePlan scene={state.scene} conflictIds={conflicts} messages={state.messages} />
-        </div>
-        {show3d && (
-          <div className="relative aspect-[9/8] border-band bg-paper max-lg:mt-4 lg:aspect-auto lg:min-h-[26rem] lg:border-s-4">
+    <figure className="flex min-w-0 flex-col gap-4" data-testid="sample-room" id="demo"
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && exploring) onExit?.();
+      }}>
+      <div className={`relative overflow-hidden rounded-xl bg-[#232826] shadow-[0_40px_80px_-40px_rgb(0_0_0/0.7)] ring-1 ring-night-line transition-[height] duration-500 ease-[var(--ease-out-expo)] ${
+        exploring
+          ? "h-[calc(100svh-13rem)] min-h-[26rem]"
+          : show3d ? "h-[26rem] sm:h-[30rem] lg:h-[min(38rem,calc(100svh-16rem))] lg:min-h-[26rem]" : "aspect-[9/8]"
+      }`}>
+        {show3d ? (
+          <>
             <RoomView3D scene={state.scene} selectedId={null} conflictIds={conflicts} floor="mats"
-              onSelect={() => undefined} />
+              stage="night" onSelect={() => undefined} />
+            {/* The plan, floating over the stage's corner, its slot tags sized to be read there. */}
+            <div className="pointer-events-none absolute start-3 bottom-3 aspect-[9/8] w-[min(18rem,42%)] overflow-hidden rounded-lg bg-sheet shadow-float sm:start-4 sm:bottom-4">
+              <SamplePlan scene={state.scene} conflictIds={conflicts} messages={state.messages} inset />
+            </div>
+            {exploring && onExit && (
+              <button type="button" onClick={onExit} data-autofocus
+                className="veil absolute start-3 top-3 inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full ps-2.5 pe-3.5 text-sm font-semibold text-ink sm:start-4 sm:top-4">
+                <CloseIcon size={16} /> Close demo
+              </button>
+            )}
+          </>
+        ) : (
+          <div className="absolute inset-0 bg-sheet">
+            <SamplePlan scene={state.scene} conflictIds={conflicts} messages={state.messages} />
           </div>
         )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-3 px-4 pb-4 sm:px-6 sm:pb-5">
+      <div className="flex flex-wrap items-center gap-3">
         <div role="group" aria-label="Arrangement"
-          className="relative grid flex-1 grid-cols-3 border-2 border-band bg-straw-light">
-          <span aria-hidden="true" className="track-panel absolute inset-y-0 start-0 w-1/3 bg-band"
+          className="relative grid min-w-0 flex-1 grid-cols-3 rounded-full bg-night-raised p-1 ring-1 ring-night-line sm:max-w-md">
+          <span aria-hidden="true" className="track-panel absolute inset-y-1 start-1 w-[calc((100%-0.5rem)/3)] rounded-full bg-band-text"
             style={{ transform: `translateX(${index * 100}%)` }} />
           {STATES.map((option, i) => (
             <button key={option.id} type="button" aria-pressed={i === index}
               onClick={() => setIndex(i)}
-              className="relative min-h-11 cursor-pointer px-2 text-sm font-semibold text-ink transition-colors duration-300 aria-pressed:text-band-text">
+              className="relative min-h-10 cursor-pointer rounded-full px-2 text-sm font-semibold text-band-muted transition-colors duration-300 hover:text-band-text aria-pressed:text-night">
               {option.label}
             </button>
           ))}
         </div>
-        {!wide && (
-          <button type="button" className="btn min-h-10" aria-pressed={asked3d}
+        {!wide && !exploring && (
+          <button type="button" className="btn btn-band min-h-11 rounded-full px-4" aria-pressed={asked3d}
             onClick={() => setAsked3d((value) => !value)}>
             {asked3d ? "Hide 3D" : "See it in 3D"}
           </button>
         )}
       </div>
 
-      <figcaption className="space-y-2 border-t border-line px-4 py-4 sm:px-6" aria-live="polite">
+      <figcaption className="space-y-2" aria-live="polite">
         <StatusBadge tone={status.tone} testId="sample-status">{status.text}</StatusBadge>
-        <ul className="space-y-1 text-sm">
+        <ul className="space-y-1 text-sm text-band-text">
           {state.messages.slice(0, 3).map((message) => (
-            <li key={message} className="flex gap-1.5">
-              <span className={`mt-0.5 shrink-0 ${state.errors ? "text-conflict" : "text-caution"}`}>
+            <li key={message} className="flex gap-2">
+              <span className={`mt-0.5 shrink-0 ${state.errors ? "text-conflict-glow" : "text-caution-glow"}`}>
                 {state.errors ? <ConflictIcon size={14} /> : <CautionIcon size={14} />}
               </span>
               {message}
             </li>
           ))}
           {state.messages.length === 0 && (
-            <li className="text-muted">
+            <li className="text-band-muted">
               Collisions, walls, ceiling, door swing, access space and walking routes all checked.
             </li>
           )}
         </ul>
-        <p className="text-xs text-muted">
+        <p className="text-xs text-pretty text-night-muted">
           Real results: these statuses and messages come from RoomFit’s fit engine, and options A
           and B from its layout generator.
         </p>
@@ -137,22 +160,42 @@ function SamplePlan({
   scene,
   conflictIds,
   messages,
+  inset = false,
 }: {
   scene: Scene;
   conflictIds: Set<string>;
   messages: string[];
+  /** Drawn small over the 3D stage: larger lettering, so the slot tags stay legible. */
+  inset?: boolean;
 }) {
   const { catalog } = useCatalog();
   const box = roomBounds(scene.room);
   const span = Math.max(box.maxX - box.minX, box.maxY - box.minY);
   const pad = span * 0.1;
-  const text = span / 30;
+  const view = { w: box.maxX - box.minX + 2 * pad, h: box.maxY - box.minY + 2 * pad };
+  // Lettering is sized from the drawing's size on screen, so labels read at about
+  // 12 px whether the plan fills a phone or floats small over the 3D stage.
+  const svg = useRef<SVGSVGElement>(null);
+  const [drawn, setDrawn] = useState<{ w: number; h: number } | null>(null);
+  useEffect(() => {
+    const node = svg.current;
+    if (!node) return;
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry) setDrawn({ w: entry.contentRect.width, h: entry.contentRect.height });
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+  const scale = drawn && drawn.w > 0 && drawn.h > 0 ? Math.min(drawn.w / view.w, drawn.h / view.h) : null;
+  const text = scale
+    ? Math.min(span / 14, Math.max(span / 40, 12 / 0.8 / scale))
+    : span / (inset ? 20 : 30);
   const outline = scene.room.vertices.map((v) => [v.x_mm, v.y_mm] as [number, number]);
   const order = [...scene.items].sort((a, b) => Number(b.kind === "rug") - Number(a.kind === "rug"));
 
   return (
-    <svg className="plan absolute inset-0 h-full w-full"
-      viewBox={`${box.minX - pad} ${box.minY - pad} ${box.maxX - box.minX + 2 * pad} ${box.maxY - box.minY + 2 * pad}`}
+    <svg ref={svg} className="plan absolute inset-0 h-full w-full"
+      viewBox={`${box.minX - pad} ${box.minY - pad} ${view.w} ${view.h}`}
       role="img" aria-label="Plan of the sample bedroom" preserveAspectRatio="xMidYMid meet">
       <defs>
         {/* Mats laid in running rows, half a mat offset each row. */}

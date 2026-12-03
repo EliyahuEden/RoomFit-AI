@@ -18,7 +18,7 @@ export function NewRoomPage({ fromPhotos = false }: { fromPhotos?: boolean }) {
         <Link href="/" className="btn btn-quiet mb-6 -ms-3">
           <ArrowLeftIcon /> Your rooms
         </Link>
-        <h1 className="display text-4xl">
+        <h1 className="display text-[2.75rem] sm:text-5xl">
           {fromPhotos ? "Start a room from photos" : "Measure a new room"}
         </h1>
         {fromPhotos ? (
@@ -45,7 +45,7 @@ export function NewRoomPage({ fromPhotos = false }: { fromPhotos?: boolean }) {
           </p>
         )}
         {state.status === "signed-in" && (
-          <div className="surface p-6 sm:p-8">
+          <div className="float p-6 sm:p-10">
             {/* Remounted on switching, so estimates never carry over as measurements. */}
             <RoomForm key={String(fromPhotos)} estimated={fromPhotos} />
           </div>

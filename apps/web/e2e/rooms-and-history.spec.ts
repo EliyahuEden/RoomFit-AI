@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { addMeasured, createRoom, openTab, outline, planItem, typeInto } from "./helpers";
+import { addMeasured, createRoom, openTab, outline, roomAction, showItem, typeInto } from "./helpers";
 
 const card = (page: Page, name: string) =>
   page.locator(`[data-testid=room-card][data-name="${name}"]`);
@@ -22,16 +22,16 @@ test("rooms can be renamed, duplicated and deleted from the dashboard", async ({
   await page.getByRole("link", { name: "Rooms" }).click();
 
   await expect(card(page, "E2E dashboard")).toContainText("1 item");
-  await page.getByRole("button", { name: "Rename E2E dashboard" }).click();
+  await roomAction(page, card(page, "E2E dashboard"), "E2E dashboard", "Rename");
   await page.getByLabel("Room name").fill("E2E renamed");
   await page.getByLabel("Room name").press("Enter");
   await expect(card(page, "E2E renamed")).toBeVisible();
   await expect(card(page, "E2E dashboard")).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Duplicate E2E renamed" }).click();
+  await roomAction(page, card(page, "E2E renamed"), "E2E renamed", "Duplicate");
   await expect(card(page, "E2E renamed copy")).toContainText("1 item");
 
-  await page.getByRole("button", { name: "Delete E2E renamed copy" }).click();
+  await roomAction(page, card(page, "E2E renamed copy"), "E2E renamed copy", "Delete");
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText("E2E renamed copy");
   await dialog.getByRole("button", { name: "Delete room" }).click();
@@ -48,7 +48,7 @@ test("an earlier version can be viewed, then restored as a new version", async (
   await addMeasured(page, "Shelf", "80", "30", "180");
   await save(page, 2);
   const first = await outline(page, "Shelf");
-  await planItem(page, "Shelf").focus();
+  await showItem(page, "Shelf");
   await typeInto(page, "Centre from left (cm)", "200");
   await save(page, 3);
   const second = await outline(page, "Shelf");
@@ -60,7 +60,7 @@ test("an earlier version can be viewed, then restored as a new version", async (
   await expect(rows.first()).toContainText("Current");
 
   // Unsaved work blocks restoring, and is kept.
-  await planItem(page, "Shelf").focus();
+  await showItem(page, "Shelf");
   await typeInto(page, "Centre from left (cm)", "250");
   const mine = await outline(page, "Shelf");
   await openTab(page, "History");

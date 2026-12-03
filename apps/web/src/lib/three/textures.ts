@@ -7,6 +7,7 @@
 import {
   BufferGeometry,
   CanvasTexture,
+  ClampToEdgeWrapping,
   NoColorSpace,
   RepeatWrapping,
   SRGBColorSpace,
@@ -181,6 +182,68 @@ export function fabricWeave() {
       }
     }
   }, false, 41);
+}
+
+/** How far a contact shadow reaches past a footprint, in metres. */
+export const CONTACT_REACH_M = 0.16;
+
+/**
+ * The soft, dark pool where a piece meets the floor: its footprint (width by
+ * depth, in metres) blurred out by CONTACT_REACH_M on every side, in alpha
+ * only. Drawn at a fixed pixel density, so the falloff is the same width under
+ * a stool and a wardrobe, and laid on a plane CONTACT_REACH_M bigger all round.
+ */
+export function contactShadow(widthM: number, depthM: number): Texture | null {
+  if (typeof document === "undefined") return null;
+  const planeW = widthM + CONTACT_REACH_M * 2;
+  const planeD = depthM + CONTACT_REACH_M * 2;
+  const perMetre = Math.min(110, 256 / Math.max(planeW, planeD));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(8, Math.ceil(planeW * perMetre));
+  canvas.height = Math.max(8, Math.ceil(planeD * perMetre));
+  const g = canvas.getContext("2d");
+  if (!g) return null;
+  // Only the blurred shadow of the rectangle lands on the canvas: the
+  // rectangle itself is drawn far off to the left and offset back.
+  // The core spreads a little past the footprint, so the pool is darkest right
+  // where the piece meets the floor and fades out over the rest of the reach.
+  const away = canvas.width * 4;
+  const spread = 0.025 * perMetre;
+  g.shadowColor = "rgba(0, 0, 0, 1)";
+  g.shadowBlur = CONTACT_REACH_M * perMetre * 0.7;
+  g.shadowOffsetX = away;
+  g.fillStyle = "#000000";
+  g.fillRect(CONTACT_REACH_M * perMetre - spread - away, CONTACT_REACH_M * perMetre - spread,
+    widthM * perMetre + spread * 2, depthM * perMetre + spread * 2);
+  const texture = new CanvasTexture(canvas);
+  texture.colorSpace = NoColorSpace;
+  texture.wrapS = texture.wrapT = ClampToEdgeWrapping;
+  return texture;
+}
+
+/**
+ * The shade where floor meets wall, across a strip laid along the wall: darkest
+ * at the wall (the canvas top) and gone a hand's width out, in alpha only.
+ */
+export function wallShade(): Texture | null {
+  if (typeof document === "undefined") return null;
+  const canvas = document.createElement("canvas");
+  canvas.width = 4;
+  canvas.height = 64;
+  const g = canvas.getContext("2d");
+  if (!g) return null;
+  const fade = g.createLinearGradient(0, 0, 0, 64);
+  // Held dark past the skirting board's depth, then eased out.
+  fade.addColorStop(0, "rgba(0, 0, 0, 1)");
+  fade.addColorStop(0.28, "rgba(0, 0, 0, 0.62)");
+  fade.addColorStop(0.62, "rgba(0, 0, 0, 0.18)");
+  fade.addColorStop(1, "rgba(0, 0, 0, 0)");
+  g.fillStyle = fade;
+  g.fillRect(0, 0, 4, 64);
+  const texture = new CanvasTexture(canvas);
+  texture.colorSpace = NoColorSpace;
+  texture.wrapS = texture.wrapT = ClampToEdgeWrapping;
+  return texture;
 }
 
 /**

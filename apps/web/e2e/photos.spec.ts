@@ -4,7 +4,7 @@
  */
 import { expect, test } from "@playwright/test";
 
-import { jpeg } from "./helpers";
+import { jpeg, openTab } from "./helpers";
 
 test("an estimated room with photos passes only once measured", async ({ page }) => {
   await page.goto("/new");
@@ -22,7 +22,11 @@ test("an estimated room with photos passes only once measured", async ({ page })
   await expect(notice).toHaveAttribute("data-status", "estimated");
   await expect(notice).toContainText("Room size: Estimated");
   await expect(page.getByTestId("fit-status")).toHaveText(/partly checked/);
+  // The engine's reasons are in the fit check.
+  await openTab(page, "Fit");
   await expect(page.getByText("The room's size is estimated.")).toBeVisible();
+  // Back to the room's panel: on this screen the two drawers take turns.
+  await page.getByRole("button", { name: "Room", exact: true }).click();
 
   // A photo is cleaned in the background, then shown.
   await page.getByLabel("Choose room photos").setInputFiles({
@@ -47,6 +51,8 @@ test("an estimated room with photos passes only once measured", async ({ page })
   await notice.getByRole("checkbox").click();
   await expect(notice).toHaveAttribute("data-status", "measured");
   await expect(notice.getByRole("checkbox")).toHaveCount(0);
+  await openTab(page, "Fit");
+  await expect(page.getByRole("tabpanel", { name: "Fit" })).toBeVisible();
   await expect(page.getByText("The room's size is estimated.")).toBeHidden();
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByTestId("save-state")).toHaveText("Saved · version 2");

@@ -5,9 +5,11 @@
  */
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-import { addMeasured, createRoom, planItem, status, typeInto } from "./helpers";
+import { addMeasured, createRoom, showItem, status, typeInto } from "./helpers";
 
+// Scrolled into view first, as a person would: on the new-room page the drawing sits below the form.
 const centre = async (locator: Locator) => {
+  await locator.scrollIntoViewIfNeeded();
   const box = (await locator.boundingBox())!;
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 };
@@ -46,7 +48,7 @@ test("draw the brief's room: a niche in the top wall, with a wardrobe in it", as
 
   // A 78 cm wardrobe stands in the niche (its back against the niche's back wall).
   await addMeasured(page, "Wardrobe", "78", "60", "200");
-  await planItem(page, "Wardrobe").focus();
+  await showItem(page, "Wardrobe");
   await typeInto(page, "Centre from left (cm)", "200");
   await typeInto(page, "Centre from top (cm)", "30");
   await expect(status(page)).toContainText(/No conflicts/);
@@ -65,7 +67,7 @@ test("draw the brief's room: a niche in the top wall, with a wardrobe in it", as
   await expect(page.getByText(/Saved · version/)).toBeVisible();
   await page.reload();
   expect(await floorCorners(page)).toBe(8);
-  await planItem(page, "Wardrobe").focus();
+  await showItem(page, "Wardrobe");
   await expect(page.getByLabel("Centre from left (cm)")).toHaveValue("200");
 });
 

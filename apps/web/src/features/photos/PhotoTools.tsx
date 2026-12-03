@@ -237,7 +237,7 @@ function PatchMarker({ projectId, photo, unit, target, onMade }: {
             onPointerCancel={() => setDragging(null)}>
             <polygon points={points} fill="rgb(255 255 255 / 0.18)" stroke="white" strokeWidth={3}
               vectorEffect="non-scaling-stroke" />
-            <polygon points={points} fill="none" stroke="#303532" strokeWidth={1} strokeDasharray="6 4"
+            <polygon points={points} fill="none" stroke="#292e2c" strokeWidth={1} strokeDasharray="6 4"
               vectorEffect="non-scaling-stroke" />
             {corners.map(([x, y], index) => (
               <circle key={index} cx={x * 1000} cy={(y * 1000) / aspect} r={14} tabIndex={0} role="slider"

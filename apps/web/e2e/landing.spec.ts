@@ -5,7 +5,7 @@ test.use({ storageState: { cookies: [], origins: [] } });
 
 test("the sample room shows a problem and two checked fixes", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Know what fits before you move it." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your space. Reimagined." })).toBeVisible();
   const sample = page.getByTestId("sample-room");
   await expect(sample.getByTestId("sample-status")).toHaveText("3 conflicts");
   await expect(sample).toContainText("Wardrobe stops Door");
@@ -19,10 +19,25 @@ test("the sample room shows a problem and two checked fixes", async ({ page }) =
   await expect(sample.getByRole("img", { name: /3D view of the room/ })).toBeVisible();
 
   await expect(page.getByTestId("band-sign-in")).toBeVisible();
-  const starts = page.getByRole("link", { name: "Plan your room" });
+  const starts = page.getByRole("link", { name: "Start designing" });
   await expect(starts).toHaveCount(2);
   for (const start of await starts.all()) await expect(start).toHaveAttribute("href", /\/api\/auth\/login/);
   await expect(page.getByRole("heading", { name: "What it checks, and what it doesn’t" })).toBeVisible();
+});
+
+test("explore demo gives the sample room the stage, and Escape gives it back", async ({ page }) => {
+  await page.goto("/");
+  const sample = page.getByTestId("sample-room");
+  await page.getByRole("button", { name: "Explore demo" }).last().click();
+  const close = sample.getByRole("button", { name: "Close demo" });
+  await expect(close).toBeFocused();
+  await expect(page.getByRole("heading", { name: "Your space. Reimagined." })).toBeHidden();
+  // The engine's results stay with the room while exploring.
+  await sample.getByRole("button", { name: "Option B" }).click();
+  await expect(sample.getByTestId("sample-status")).toHaveText("Passed all checks");
+  await close.press("Escape");
+  await expect(page.getByRole("heading", { name: "Your space. Reimagined." })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Start designing" }).first()).toBeFocused();
 });
 
 test("walking through the sample room stops at the walls", async ({ page }) => {

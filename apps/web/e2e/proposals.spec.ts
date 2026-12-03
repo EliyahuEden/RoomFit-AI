@@ -4,7 +4,7 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 
-import { addMeasured, createRoom, openTab, outline, planItem, status, typeInto } from "./helpers";
+import { addMeasured, createRoom, openTab, outline, planItem, showItem, status, typeInto } from "./helpers";
 
 type Operation = Record<string, unknown>;
 
@@ -101,6 +101,8 @@ test("a preview cannot be edited by mouse, keys or shortcuts", async ({ page }) 
   for (const name of ["Undo", "Redo", "Save", "m", "mm"]) {
     await expect(button(page, name)).toBeDisabled();
   }
+  // Asking for the furniture drawer during a preview still offers nothing to add.
+  await page.getByRole("button", { name: "Furniture", exact: true }).click();
   await expect(page.getByRole("button", { name: "Add to room" })).toBeHidden();
   await button(page, "Close preview").click();
   expect(await outline(page, "Shelf")).toBe(ORIGINAL);
@@ -127,7 +129,7 @@ test("remaining conflicts have to be accepted on purpose", async ({ page }) => {
 test("unsaved work blocks applying and survives the preview", async ({ page }) => {
   const { projectId, shelf } = await savedRoom(page, "E2E unsaved");
   await suggest(page, projectId, "Move later", [move(shelf, 2000, 2000)]);
-  await planItem(page, "Shelf").focus();
+  await showItem(page, "Shelf");
   await typeInto(page, "Centre from left (cm)", "120");
   const mine = await outline(page, "Shelf");
 

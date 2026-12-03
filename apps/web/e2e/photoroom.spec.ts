@@ -5,7 +5,7 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 
-import { createRoom, jpeg } from "./helpers";
+import { createRoom, jpeg, openTab } from "./helpers";
 
 async function addPhoto(page: Page) {
   await page.getByLabel("Choose room photos").setInputFiles({
@@ -39,7 +39,10 @@ test("a traced room is scaled from one measured wall, then confirmed measured", 
   await expect(status).toHaveAttribute("data-status", "calibrated");
   await expect(status.getByRole("status")).toContainText("wall A is 380 cm");
   await expect(page.getByTestId("room-status-badge")).toHaveText("Room: Scaled from one wall");
+  // The engine's reasons are in the fit check; then back to the room's panel.
+  await openTab(page, "Fit");
   await expect(page.getByText("scaled from one measured wall")).toBeVisible();
+  await openRoomTab(page);
   await expect(status.getByLabel("Wall", { exact: true })).toContainText("A · 380");
 
   // A photo is tagged with the walls it shows; the room says which still need one.
@@ -62,6 +65,8 @@ test("a traced room is scaled from one measured wall, then confirmed measured", 
   // Confirming every wall is measured, saved and kept.
   await status.getByRole("checkbox").click();
   await expect(status).toHaveAttribute("data-status", "measured");
+  await openTab(page, "Fit");
+  await expect(page.getByRole("tabpanel", { name: "Fit" })).toBeVisible();
   await expect(page.getByText("scaled from one measured wall")).toBeHidden();
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByTestId("save-state")).toHaveText("Saved · version 2");

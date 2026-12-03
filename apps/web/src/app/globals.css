@@ -1,24 +1,26 @@
 @import "tailwindcss";
 
-/* Stone & Wood on a mat module. Ivory paper panels in a pale wood lattice,
-   sandstone straw floors with olive seams, charcoal mat-edge bands as the
-   identity rail, natural wood for furniture and frames. Status colours are reserved for status and always come
-   with an icon. Text tokens meet 4.5:1 on paper and sheet: checked by
+/* Architectural Cinema. The room is the interface: it sits on a softly lit
+   limestone stage, and porcelain panels float above it with soft shadows.
+   Graphite carries ink, pressed tools and primary actions; sage marks
+   selection and focus; oak is the warm accent and the furniture. Status
+   colours are reserved for check results and always come with an icon.
+   Text tokens meet 4.5:1 on paper, sheet and wash: checked by
    src/lib/design-tokens.test.ts. */
 @theme {
-  --color-paper: #f5f1e9; /* warm ivory: page */
-  --color-sheet: #fcfaf5; /* panels, cards, plan paper */
-  --color-wash: #ece5da; /* hover, quiet fills */
-  --color-line: #d9ccbb; /* sandstone: borders */
-  --color-ink: #303532; /* charcoal: text, primary actions */
-  --color-muted: #5e625c; /* secondary text */
+  --color-paper: #f5f1ea; /* porcelain: page ground */
+  --color-sheet: #fbf9f5; /* floating panels, cards, plan paper */
+  --color-wash: #eee8de; /* hover, quiet fills, segment tracks */
+  --color-line: #e0d6c7; /* hairlines and borders */
+  --color-ink: #292e2c; /* deep graphite: text, primary actions */
+  --color-muted: #5b615d; /* secondary text */
 
-  --color-accent: #55634a; /* olive ink: selection, focus, links */
-  --color-accent-wash: #e6eadf;
-  --color-olive: #7d8b70; /* fills and large text only */
-  --color-wood: #a17c57; /* fills and large text only */
-  --color-wood-ink: #7a5a3a;
-  --color-wood-wash: #efe5d8;
+  --color-accent: #47604f; /* sage ink: selection, focus, links */
+  --color-accent-wash: #e2eae4;
+  --color-olive: #748f82; /* muted sage: fills and large text only */
+  --color-wood: #ad805f; /* natural oak: fills and large text only */
+  --color-wood-ink: #7a5539;
+  --color-wood-wash: #f2e8dc;
 
   --color-conflict: #a3361f;
   --color-conflict-wash: #f6e3dc;
@@ -27,43 +29,103 @@
   --color-valid: #2e6b45;
   --color-valid-wash: #e1eee5;
 
-  /* The charcoal band: header rail, section joints, the closing field. */
-  --color-band: #303532;
-  --color-band-text: #f5f1e9;
-  --color-band-muted: #c9c1b3;
-  /* Floors: woven straw with olive seams at every mat module. */
-  --color-straw: #d9ccbb;
-  --color-straw-light: #e6dccd;
-  --color-seam: #7d8b70;
+  /* Graphite surfaces: the top of the landing stage, pressed tools. */
+  --color-band: #292e2c;
+  --color-band-text: #f5f1ea;
+  --color-band-muted: #c2bbaf;
+  /* The stage the room stands on, and the night stage of the landing page. */
+  --color-stage: #e7e0d4;
+  --color-night: #1d2120;
+  --color-night-raised: #2a2f2d;
+  --color-night-line: #3b413e;
+  --color-night-muted: #aaa497;
+  /* Status read on graphite: the same meanings, lifted to stay legible. */
+  --color-conflict-glow: #f0a08b;
+  --color-caution-glow: #e7c27e;
+  /* Limestone: the floor field on plans and quiet fields. */
+  --color-straw: #d9c8b0;
+  --color-straw-light: #e8dccb;
+  --color-seam: #748f82;
 
   --font-sans: var(--font-ui), ui-sans-serif, system-ui, sans-serif;
-  /* Wide display face: page titles and marketing only, never controls or data. */
-  --font-display: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  /* Display face: page titles and marketing only, never controls or data. */
+  --font-display: var(--font-jost), ui-sans-serif, system-ui, sans-serif;
 
-  --shadow-float: 0 8px 24px -12px rgb(48 53 50 / 0.28), 0 2px 6px -2px rgb(48 53 50 / 0.12);
+  /* Controls 6 px, cards 10 px, floating panels 14 px. */
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius-md: 12px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+
+  /* Depth: graphite-tinted, offset, soft. A panel resting on the stage. */
+  --shadow-raise: 0 1px 2px rgb(41 46 44 / 0.06), 0 10px 28px -14px rgb(41 46 44 / 0.28);
+  /* Something lifted above the work: popovers, menus, dialogs, the dock. */
+  --shadow-float: 0 2px 6px -2px rgb(41 46 44 / 0.12), 0 22px 48px -18px rgb(41 46 44 / 0.36);
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-rise: rise 220ms var(--ease-out-expo) both;
+  --animate-drawer-start: drawer-start 260ms var(--ease-out-expo) both;
+  --animate-drawer-end: drawer-end 260ms var(--ease-out-expo) both;
+  --animate-fade: fade 400ms var(--ease-out-expo) both;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@keyframes drawer-start {
+  from {
+    opacity: 0;
+    transform: translateX(-12px);
+  }
+}
+@keyframes drawer-end {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
 }
 
 html {
   color-scheme: light;
   accent-color: var(--color-accent);
   caret-color: var(--color-accent);
-  scrollbar-color: var(--color-line) transparent;
+  scrollbar-color: color-mix(in srgb, var(--color-ink) 22%, transparent) transparent;
+  scrollbar-width: thin;
 }
 
 body {
   background: var(--color-paper);
   color: var(--color-ink);
+  font-size: 0.9375rem;
+  line-height: 1.5;
 }
 
-/* Aligned figures where numbers line up: plans, tables, inputs. Not in prose:
-   this face spaces its commas and full stops like digits under tabular-nums. */
-:where(.plan text, table, input, output) {
+/* Aligned figures where numbers line up: plans, tables, inputs, outputs. */
+:where(.plan text, table, input, output, .figures) {
   font-variant-numeric: tabular-nums;
 }
 
 ::selection {
   background: var(--color-accent-wash);
   color: var(--color-ink);
+}
+:where(.night, .band) ::selection {
+  background: var(--color-wood);
+  color: var(--color-night);
 }
 
 :focus-visible {
@@ -72,48 +134,66 @@ body {
 }
 
 a {
-  text-underline-offset: 0.2em;
+  text-underline-offset: 0.22em;
+  text-decoration-thickness: 1px;
+}
+
+kbd {
+  font-family: inherit;
 }
 
 @layer components {
-  /* Display lettering: Archivo at its widest. */
+  /* Display lettering: Jost, light and tightly set. Titles only. */
   .display {
     font-family: var(--font-display);
-    font-variation-settings: "wdth" 125;
-    font-weight: 600;
-    letter-spacing: -0.02em;
-    line-height: 1.02;
+    font-weight: 300;
+    letter-spacing: -0.03em;
+    line-height: 1;
     text-wrap: balance;
   }
-  /* The charcoal mat-edge band: the identity rail carried across every surface. */
-  .band {
-    background: var(--color-band);
+  /* Graphite surfaces. */
+  .band,
+  .night {
     color: var(--color-band-text);
   }
-  .band :focus-visible {
+  .band {
+    background: var(--color-band);
+  }
+  .night {
+    background: var(--color-night);
+  }
+  :where(.band, .night) :focus-visible {
     outline-color: var(--color-band-text);
   }
+
   .btn {
-    @apply inline-flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-xs border border-line bg-sheet px-3 text-sm font-medium transition-colors duration-150 hover:border-muted hover:bg-wash active:bg-line/60 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:border-line disabled:hover:bg-sheet;
+    @apply inline-flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-xs border border-line bg-sheet px-3 text-sm font-medium whitespace-nowrap transition-[background-color,border-color,color,box-shadow] duration-150 hover:border-ink/25 hover:bg-wash active:bg-line/70 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:border-line disabled:hover:bg-sheet;
   }
   .btn-primary {
-    @apply border-ink bg-ink text-sheet hover:border-accent hover:bg-accent active:bg-accent disabled:hover:border-ink disabled:hover:bg-ink;
+    @apply border-ink bg-ink text-sheet hover:border-[#3a413e] hover:bg-[#3a413e] active:bg-ink disabled:hover:border-ink disabled:hover:bg-ink;
+  }
+  /* The warm call to action: oak with graphite lettering. */
+  .btn-accent {
+    @apply border-wood bg-wood text-night hover:border-[#bd916f] hover:bg-[#bd916f] active:bg-wood disabled:hover:bg-wood;
   }
   .btn-quiet {
-    @apply border-transparent bg-transparent hover:border-transparent;
+    @apply border-transparent bg-transparent hover:border-transparent hover:bg-ink/6;
   }
-  /* On the band; after .btn so their colours win. */
+  /* On graphite; after .btn so their colours win. */
   .btn-band {
-    @apply border-band-text/40 bg-transparent text-band-text hover:border-band-text hover:bg-band-text/10 active:bg-band-text/15;
+    @apply border-band-text/25 bg-transparent text-band-text hover:border-band-text/60 hover:bg-band-text/8 active:bg-band-text/12;
   }
   .btn-paper {
-    @apply border-band-text bg-band-text text-ink hover:border-straw hover:bg-straw;
+    @apply border-band-text bg-band-text text-ink hover:border-straw hover:bg-straw-light;
   }
   .btn-icon {
     @apply min-w-9 px-0;
   }
+  .btn-lg {
+    @apply min-h-12 rounded-sm px-5 text-base;
+  }
   .field {
-    @apply min-h-9 w-full rounded-xs border border-line bg-sheet px-2.5 text-sm transition-colors duration-150 placeholder:text-muted hover:border-muted aria-[invalid=true]:border-conflict;
+    @apply min-h-9 w-full rounded-xs border border-line bg-sheet px-2.5 text-sm transition-[border-color,box-shadow] duration-150 placeholder:text-muted hover:border-ink/25 focus-visible:border-accent aria-[invalid=true]:border-conflict;
   }
   .label {
     @apply mb-1 block text-xs font-medium text-muted;
@@ -123,10 +203,101 @@ a {
     @apply text-sm font-semibold text-ink;
   }
   .segment {
-    @apply inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-xs px-2.5 text-xs font-semibold text-muted transition-colors duration-150 hover:text-ink disabled:cursor-not-allowed disabled:opacity-45 aria-pressed:bg-band aria-pressed:text-band-text aria-pressed:hover:text-band-text;
+    @apply inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-xs px-2.5 text-xs font-semibold text-muted transition-[background-color,color,box-shadow] duration-150 hover:text-ink disabled:cursor-not-allowed disabled:opacity-45 aria-pressed:bg-sheet aria-pressed:text-ink aria-pressed:shadow-[0_1px_2px_rgb(41_46_44/0.14),0_0_0_1px_rgb(41_46_44/0.06)] aria-pressed:hover:text-ink;
+  }
+  /* A segment that presses into graphite: modes on the dock and the tool rail. */
+  .segment-dark {
+    @apply aria-pressed:bg-ink aria-pressed:text-sheet aria-pressed:shadow-none aria-pressed:hover:text-sheet;
   }
   .surface {
     @apply rounded-sm border border-line bg-sheet;
+  }
+  /* A panel floating above the stage. Elevation by shadow, no border. */
+  .float {
+    @apply rounded-lg bg-sheet shadow-[var(--shadow-raise)];
+  }
+  .float-high {
+    @apply rounded-lg bg-sheet shadow-[var(--shadow-float)];
+  }
+  /* Controlled transparency, only for small controls over the live canvas. */
+  .veil {
+    background: color-mix(in srgb, var(--color-sheet) 88%, transparent);
+    backdrop-filter: blur(14px) saturate(1.2);
+    box-shadow: var(--shadow-float);
+  }
+  /* A tool on the rail or the dock: 40 px square, icon first. */
+  .tool {
+    @apply relative inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-sm text-ink/75 transition-[background-color,color] duration-150 hover:bg-ink/7 hover:text-ink disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent aria-pressed:bg-ink aria-pressed:text-sheet aria-pressed:hover:bg-ink;
+  }
+  .chip {
+    @apply inline-flex min-h-7 items-center gap-1.5 rounded-full border border-line bg-sheet px-2.5 text-xs font-medium text-ink transition-colors duration-150;
+  }
+  .kbd {
+    @apply inline-flex min-w-5 items-center justify-center rounded-[4px] border border-line bg-wash px-1 text-[11px] font-medium text-muted;
+  }
+  .skeleton {
+    background: linear-gradient(90deg, var(--color-wash) 0%, var(--color-sheet) 40%, var(--color-wash) 80%);
+    background-size: 200% 100%;
+    animation: shimmer 1.6s linear infinite;
+  }
+  /* A one-line visual label for icon controls. The accessible name is on the
+     control itself; this only shows it to pointer and keyboard users. */
+  [data-tip] {
+    position: relative;
+  }
+  [data-tip]::after {
+    content: attr(data-tip);
+    position: absolute;
+    z-index: 60;
+    pointer-events: none;
+    white-space: nowrap;
+    padding: 4px 8px;
+    border-radius: 6px;
+    background: var(--color-ink);
+    color: var(--color-sheet);
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 16px;
+    opacity: 0;
+    transition: opacity 120ms ease 0ms;
+    inset-inline-start: calc(100% + 10px);
+    top: 50%;
+    translate: 0 -50%;
+  }
+  [data-tip][data-tip-side="top"]::after {
+    inset-inline-start: 50%;
+    top: auto;
+    bottom: calc(100% + 8px);
+    translate: -50% 0;
+  }
+  [data-tip][data-tip-side="bottom"]::after {
+    inset-inline-start: 50%;
+    top: calc(100% + 8px);
+    translate: -50% 0;
+  }
+  [data-tip][data-tip-side="start"]::after {
+    inset-inline-start: auto;
+    inset-inline-end: calc(100% + 10px);
+  }
+  [data-tip]:focus-visible::after {
+    opacity: 1;
+    transition-delay: 350ms;
+  }
+  /* Hover only where there is one: on touch screens a tap would leave the tip stuck on. */
+  @media (hover: hover) {
+    [data-tip]:hover::after {
+      opacity: 1;
+      transition-delay: 350ms;
+    }
+    [data-tip][aria-pressed="true"]:hover::after {
+      transition-delay: 700ms;
+    }
+  }
+  /* Only where the control's visible label is hidden (narrow screens). */
+  @media (width >= 64rem) {
+    [data-tip-narrow]::after {
+      display: none;
+    }
   }
 }
 
@@ -146,22 +317,28 @@ a {
   stroke: var(--color-accent);
   stroke-width: 4;
 }
+/* Layout previews: furniture glides to where the option puts it. */
+.plan-glide .plan-item {
+  transition: transform 700ms var(--ease-out-expo);
+}
 
 @media (prefers-reduced-motion: reduce) {
   * {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
 }
 /* The same, chosen in Account preferences on a device that doesn't ask for it. */
 :root[data-motion="reduce"] * {
   animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
   transition-duration: 0.01ms !important;
 }
 
-/* The arrangement track: its charcoal panel slides like a screen. */
+/* The arrangement switch: its panel slides under the chosen option. */
 .track-panel {
-  transition: transform 600ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 600ms var(--ease-out-expo);
 }
 @media (prefers-reduced-motion: reduce) {
   .track-panel {
@@ -172,7 +349,7 @@ a {
 /* The landing sample: furniture glides between arrangements. Never while
    reduced motion is asked for. */
 .sample-item {
-  transition: transform 750ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 750ms var(--ease-out-expo);
 }
 @media (prefers-reduced-motion: reduce) {
   .sample-item {

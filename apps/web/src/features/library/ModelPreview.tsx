@@ -182,11 +182,11 @@ function FrontEdge({ widthMm, depthMm }: { widthMm: number; depthMm: number }) {
     <group>
       <mesh position={[0, 0.001, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[w * 1.6, d * 1.6]} />
-        <meshStandardMaterial color="#e6dccd" roughness={0.9} />
+        <meshStandardMaterial color="#e8dccb" roughness={0.9} />
       </mesh>
       <mesh position={[0, 0.002, d / 2 + 0.03]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[w, 0.02]} />
-        <meshStandardMaterial color="#303532" />
+        <meshStandardMaterial color="#292e2c" />
       </mesh>
     </group>
   );

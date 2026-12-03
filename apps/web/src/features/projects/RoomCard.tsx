@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useCallback, useRef, useState } from "react";
 
-import { ArchiveIcon, CopyIcon, PencilIcon, PlanIcon, TrashIcon } from "@/components/icons";
+import { ActionMenu, type MenuEntry } from "@/components/ActionMenu";
+import { ArchiveIcon, ArrowRightIcon, CloseIcon, CopyIcon, MoreIcon, PencilIcon, PlanIcon, TrashIcon } from "@/components/icons";
 import { StatusBadge, type Tone } from "@/components/StatusBadge";
 import type { ProjectCard } from "@/lib/api";
 import { LIMITS } from "@/lib/scene/types";
@@ -36,6 +38,7 @@ type Props = {
 export function RoomCard({
   project, busy, onRename, onDuplicate, onArchive, onDelete, onLeave, onHome, homes,
 }: Props) {
+  const router = useRouter();
   const owner = project.role === "owner";
   const [choosingHome, setChoosingHome] = useState(false);
   const [homeDraft, setHomeDraft] = useState(project.home ?? "");
@@ -47,6 +50,8 @@ export function RoomCard({
   };
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(project.name);
+  const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null);
+  const more = useRef<HTMLButtonElement>(null);
   const status = STATUS[project.status];
   const href = `/studio/${project.id}`;
 
@@ -56,14 +61,67 @@ export function RoomCard({
     setEditing(false);
   };
 
+  const closeMenu = useCallback((restoreFocus: boolean) => {
+    setMenuAt(null);
+    if (restoreFocus) more.current?.focus();
+  }, []);
+
+  const entries: MenuEntry[] = owner
+    ? [
+        { label: "Open", icon: <ArrowRightIcon />, onSelect: () => router.push(href) },
+        {
+          label: "Rename", icon: <PencilIcon />, disabled: busy,
+          onSelect: () => {
+            setDraft(project.name);
+            setEditing(true);
+          },
+        },
+        { label: "Duplicate", icon: <CopyIcon />, disabled: busy, onSelect: onDuplicate },
+        {
+          label: project.home ? "Change its home" : "Put in a home", icon: <PlanIcon />, disabled: busy,
+          onSelect: () => {
+            setHomeDraft(project.home ?? "");
+            setChoosingHome(true);
+          },
+        },
+        {
+          label: project.archived ? "Restore" : "Archive", icon: <ArchiveIcon />,
+          disabled: busy, onSelect: onArchive,
+        },
+        "separator",
+        { label: "Delete…", icon: <TrashIcon />, danger: true, disabled: busy, onSelect: onDelete },
+      ]
+    : [
+        { label: "Open", icon: <ArrowRightIcon />, onSelect: () => router.push(href) },
+        { label: "Make your own copy", icon: <CopyIcon />, disabled: busy, onSelect: onDuplicate },
+        "separator",
+        { label: "Leave this room…", icon: <CloseIcon />, danger: true, disabled: busy, onSelect: onLeave },
+      ];
+
   return (
-    <li className="surface group flex flex-col overflow-hidden transition-shadow duration-200 hover:shadow-float"
-      data-testid="room-card" data-name={project.name}>
+    <li className="group relative flex flex-col" data-testid="room-card" data-name={project.name}
+      onContextMenu={(event) => {
+        // Right-click anywhere on the card opens its actions where the pointer is.
+        if (editing || choosingHome || event.target instanceof HTMLInputElement) return;
+        event.preventDefault();
+        setMenuAt({ x: event.clientX, y: event.clientY });
+      }}>
       <Link href={href} tabIndex={-1} aria-hidden="true"
-        className="block aspect-[4/3] bg-paper p-4">
+        className="relative block aspect-[4/3] overflow-hidden rounded-lg bg-sheet p-5 shadow-[var(--shadow-raise)] transition-[box-shadow,translate] duration-200 ease-out group-hover:-translate-y-0.5 group-hover:shadow-[var(--shadow-float)]">
         <PlanThumbnail plan={project.preview} label={`Plan of ${project.name}`} />
       </Link>
-      <div className="flex flex-1 flex-col gap-2 border-t border-line p-4">
+      <button ref={more} type="button" aria-label={`Actions for ${project.name}`} aria-haspopup="menu"
+        aria-expanded={menuAt !== null} data-tip={menuAt ? undefined : "Actions"} data-tip-side="bottom"
+        onClick={(event) => {
+          const box = event.currentTarget.getBoundingClientRect();
+          setMenuAt(menuAt ? null : { x: box.right - 192, y: box.bottom + 6 });
+        }}
+        className="veil absolute end-2.5 top-2.5 inline-flex size-9 cursor-pointer items-center justify-center rounded-full text-ink transition-opacity duration-150 group-focus-within:opacity-100 group-hover:opacity-100 aria-expanded:opacity-100 [@media(hover:hover)]:opacity-0">
+        <MoreIcon size={18} />
+      </button>
+      <ActionMenu label={`Actions for ${project.name}`} entries={entries} at={menuAt} onClose={closeMenu} />
+
+      <div className="flex flex-1 flex-col gap-1.5 px-1 pt-3.5">
         {editing ? (
           <input
             className="field"
@@ -82,13 +140,13 @@ export function RoomCard({
             }}
           />
         ) : (
-          <h3 className="min-w-0 truncate text-base font-semibold">
-            <Link href={href} className="hover:underline">
+          <h3 className="min-w-0 truncate text-base font-semibold tracking-[-0.01em]">
+            <Link href={href} className="rounded-xs hover:underline hover:underline-offset-4">
               {project.name}
             </Link>
           </h3>
         )}
-        <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs text-muted">
           <StatusBadge tone={status.tone}>{status.text}</StatusBadge>
           <span>
             {project.item_count} {project.item_count === 1 ? "item" : "items"}
@@ -100,9 +158,16 @@ export function RoomCard({
             </span>
           )}
         </div>
-        <p className="text-xs text-muted">Edited {dateFormat.format(new Date(project.updated_at))}</p>
+        <p className="text-xs text-muted">
+          Edited {dateFormat.format(new Date(project.updated_at))}
+          {!owner && (
+            <span className="font-medium text-accent">
+              {" "}· Shared with you, {project.role === "editor" ? "can edit" : "can view"}
+            </span>
+          )}
+        </p>
         {choosingHome && (
-          <div>
+          <div className="pt-1">
             <input className="field" aria-label={`Home for ${project.name}`} list={homeList} autoFocus
               placeholder="e.g. New flat" maxLength={80} value={homeDraft}
               onChange={(event) => setHomeDraft(event.target.value)}
@@ -117,52 +182,6 @@ export function RoomCard({
             <p className="mt-1 text-xs text-muted">Leave empty to take it out of its home.</p>
           </div>
         )}
-        {!owner && (
-          <p className="text-xs font-medium text-accent">
-            Shared with you · {project.role === "editor" ? "can edit" : "can view"}
-          </p>
-        )}
-        <div className="mt-auto flex gap-1 pt-1">
-          {owner ? (<>
-          <button type="button" className="btn btn-quiet btn-icon" disabled={busy}
-            aria-label={`Rename ${project.name}`} title="Rename"
-            onClick={() => {
-              setDraft(project.name);
-              setEditing(true);
-            }}>
-            <PencilIcon />
-          </button>
-          <button type="button" className="btn btn-quiet btn-icon" disabled={busy}
-            aria-label={`Duplicate ${project.name}`} title="Duplicate" onClick={onDuplicate}>
-            <CopyIcon />
-          </button>
-          <button type="button" className="btn btn-quiet btn-icon" disabled={busy}
-            aria-label={`Put ${project.name} in a home`} title="Group into a home"
-            onClick={() => {
-              setHomeDraft(project.home ?? "");
-              setChoosingHome(true);
-            }}>
-            <PlanIcon />
-          </button>
-          <button type="button" className="btn btn-quiet btn-icon" disabled={busy}
-            aria-label={`${project.archived ? "Restore" : "Archive"} ${project.name}`}
-            title={project.archived ? "Move back to your rooms" : "Archive"} onClick={onArchive}>
-            <ArchiveIcon />
-          </button>
-          <button type="button" className="btn btn-quiet btn-icon ms-auto hover:!text-conflict"
-            disabled={busy} aria-label={`Delete ${project.name}`} title="Delete" onClick={onDelete}>
-            <TrashIcon />
-          </button>
-          </>) : (<>
-          <button type="button" className="btn btn-quiet btn-icon" disabled={busy}
-            aria-label={`Duplicate ${project.name}`} title="Make your own copy" onClick={onDuplicate}>
-            <CopyIcon />
-          </button>
-          <button type="button" className="btn btn-quiet ms-auto text-xs" disabled={busy} onClick={onLeave}>
-            Leave
-          </button>
-          </>)}
-        </div>
       </div>
     </li>
   );

@@ -52,7 +52,7 @@ export function RoomStatus({ scene, dispatch }: { scene: Scene; dispatch: Dispat
   };
 
   return (
-    <section aria-labelledby="room-status-title" data-testid="room-status" data-status={status}
+    <section id="room-status" aria-labelledby="room-status-title" data-testid="room-status" data-status={status}
       className={`space-y-3 rounded-sm p-3 text-sm ${status === "measured" ? "border border-line bg-sheet" : "bg-caution-wash"}`}>
       <h2 id="room-status-title" className={`flex items-center gap-2 font-semibold ${status === "measured" ? "text-ink" : "text-caution"}`}>
         <span className="shrink-0">{status === "measured" ? <CheckIcon size={14} /> : <CautionIcon size={14} />}</span>
@@ -128,7 +128,7 @@ export function RoomStatusBadge({ scene, onOpen }: { scene: Scene; onOpen: () =>
       title={STATUS_TEXT[status].detail}
       className={`inline-flex min-h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium ${status === "measured" ? "bg-wash text-muted" : "bg-caution-wash text-caution"}`}>
       {status === "measured" ? <CheckIcon size={12} /> : <CautionIcon size={12} />}
-      Room: {STATUS_TEXT[status].label}
+      <span className="max-sm:sr-only">Room: </span>{STATUS_TEXT[status].label}
     </button>
   );
 }
