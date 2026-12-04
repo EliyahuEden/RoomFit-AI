@@ -7,7 +7,7 @@ const card = (page: Page, name: string) =>
 
 const save = async (page: Page, version: number) => {
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByTestId("save-state")).toHaveText(`Saved · version ${version}`);
+  await expect(page.getByTestId("save-state")).toHaveText(`Saved as version ${version}`);
 };
 
 const roomTab = (page: Page) =>
@@ -82,7 +82,7 @@ test("an earlier version can be viewed, then restored as a new version", async (
   await expect(page.getByTestId("save-state")).toHaveText("Previewing");
 
   await review.getByRole("button", { name: "Restore as a new version" }).click();
-  await expect(page.getByTestId("save-state")).toHaveText("Saved · version 4");
+  await expect(page.getByTestId("save-state")).toHaveText("Saved as version 4");
   expect(await outline(page, "Shelf")).toBe(first);
   await expect(review).toHaveCount(0);
 

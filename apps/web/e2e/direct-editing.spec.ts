@@ -130,7 +130,7 @@ test("drag doors and windows onto walls, slide them, and refuse bad spots", asyn
   expect(Number(await doorHit.getAttribute("data-width"))).toBeGreaterThan(800);
 
   await page.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByText(/Saved · version/)).toBeVisible();
+  await expect(page.getByText(/Saved as version/)).toBeVisible();
   await page.reload();
   await expect(page.locator('[data-testid=opening-hit][data-name="Window 1"]')).toHaveAttribute("data-wall", "A");
   await expect(page.locator('[data-testid=opening-hit][data-name="Door 1"]')).toHaveAttribute("data-wall", "C");

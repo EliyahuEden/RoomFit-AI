@@ -1,4 +1,5 @@
 import { ITEM_FILLS } from "@/features/studio/colors";
+import { PlanSymbol, placementOf } from "@/features/studio/PlanSymbol";
 import type { ItemKind } from "@/lib/scene/types";
 
 export type ThumbnailPlan = {
@@ -36,11 +37,19 @@ export function PlanThumbnail({ plan, label }: { plan: ThumbnailPlan; label: str
           y2={opening.to[1]} strokeWidth={stroke * 4} strokeLinecap="butt"
           stroke={opening.kind === "door" ? "var(--color-wood)" : "#a9c3cf"} />
       ))}
-      {plan.items.map((item, index) => (
-        <polygon key={index} points={points(item.corners)}
-          fill={ITEM_FILLS[item.kind as ItemKind] ?? ITEM_FILLS.other}
-          stroke="var(--color-muted)" strokeWidth={stroke * 0.6} />
-      ))}
+      {plan.items.map((item, index) => {
+        const at = placementOf(item.corners);
+        return (
+          <g key={index}>
+            <polygon points={points(item.corners)}
+              fill={ITEM_FILLS[item.kind as ItemKind] ?? ITEM_FILLS.other}
+              stroke="var(--color-muted)" strokeWidth={stroke * 0.6} />
+            <g transform={`translate(${at.x} ${at.y}) rotate(${at.deg})`}>
+              <PlanSymbol kind={item.kind} width={at.width} depth={at.depth} line={stroke * 0.5} />
+            </g>
+          </g>
+        );
+      })}
     </svg>
   );
 }

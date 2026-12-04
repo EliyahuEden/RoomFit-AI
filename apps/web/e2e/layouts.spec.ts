@@ -12,7 +12,7 @@ async function furnishedRoom(page: Page, name: string) {
   await addMeasured(page, "Desk", "120", "60", "75");
   await addMeasured(page, "Shelf", "80", "30", "180");
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByTestId("save-state")).toHaveText("Saved · version 2");
+  await expect(page.getByTestId("save-state")).toHaveText("Saved as version 2");
   await openTab(page, "Suggestions");
 }
 
@@ -71,7 +71,7 @@ test("compare layouts, preview one, then apply it only on approval", async ({ pa
   }
   await apply.click();
 
-  await expect(page.getByTestId("save-state")).toHaveText("Saved · version 3");
+  await expect(page.getByTestId("save-state")).toHaveText("Saved as version 3");
   expect(await outline(page, "Bed")).toBe(previewed);
   await page.reload();
   expect(await outline(page, "Bed")).toBe(previewed);
@@ -83,7 +83,7 @@ test("compare layouts, preview one, then apply it only on approval", async ({ pa
     .filter({ hasText: "Layout option A" })
     .getByRole("button", { name: "Undo this change" })
     .click();
-  await expect(page.getByTestId("save-state")).toHaveText("Saved · version 4");
+  await expect(page.getByTestId("save-state")).toHaveText("Saved as version 4");
   expect(await outline(page, "Bed")).toBe(before.bed);
   expect(await outline(page, "Desk")).toBe(before.desk);
   expect(await outline(page, "Shelf")).toBe(before.shelf);
@@ -103,7 +103,7 @@ test("a room where nothing can work says why, and offers nothing", async ({ page
   // Taller than the 260 cm ceiling, wherever it stands.
   await addMeasured(page, "Tall cupboard", "100", "50", "270");
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByTestId("save-state")).toHaveText("Saved · version 2");
+  await expect(page.getByTestId("save-state")).toHaveText("Saved as version 2");
   await openTab(page, "Suggestions");
 
   await page.getByRole("button", { name: "Show layout options" }).click();
@@ -115,5 +115,5 @@ test("a room where nothing can work says why, and offers nothing", async ({ page
   await expect(options(page)).toHaveCount(0);
   await page.getByRole("button", { name: "Back to my room" }).click();
   await expect(comparison(page)).toHaveCount(0);
-  await expect(page.getByTestId("save-state")).toHaveText("Saved · version 2");
+  await expect(page.getByTestId("save-state")).toHaveText("Saved as version 2");
 });

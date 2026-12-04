@@ -74,11 +74,12 @@ export function SharedRoomPage({ token }: { token: string }) {
               <div className="no-print float h-[60vh] overflow-hidden">
                 <RoomView3D scene={room.scene} selectedId={selected}
                   conflictIds={new Set(room.report.issues.filter((i) => i.severity === "error").flatMap((i) => i.item_ids))}
+                  conflicts={room.report.issues.filter((i) => i.severity === "error")}
                   onSelect={setSelected} />
               </div>
             )}
             <RoomSheet name={room.name} revision={room.revision} scene={room.scene} report={room.report}
-              note={`shared ${formatDate(room.shared_at)} · link works until ${formatDate(room.expires_at)}`} />
+              note={`shared ${formatDate(room.shared_at)}, link works until ${formatDate(room.expires_at)}`} />
             <p className="no-print border-t border-line pt-4 text-sm text-muted">
               Made with RoomFit, which checks real measurements: collisions, door swings, access
               space and walking routes. <Link href="/" className="text-accent underline">Plan your own room</Link>

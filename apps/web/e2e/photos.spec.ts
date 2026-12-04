@@ -55,7 +55,7 @@ test("an estimated room with photos passes only once measured", async ({ page })
   await expect(page.getByRole("tabpanel", { name: "Fit" })).toBeVisible();
   await expect(page.getByText("The room's size is estimated.")).toBeHidden();
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByTestId("save-state")).toHaveText("Saved · version 2");
+  await expect(page.getByTestId("save-state")).toHaveText("Saved as version 2");
   await page.reload();
   await page.getByRole("button", { name: "Room", exact: true }).click();
   await expect(page.getByTestId("room-status")).toHaveAttribute("data-status", "measured");

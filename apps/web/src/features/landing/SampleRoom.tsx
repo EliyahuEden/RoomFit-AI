@@ -8,7 +8,9 @@ import { StatusBadge, type Tone } from "@/components/StatusBadge";
 import { useCatalog } from "@/features/catalog/useCatalog";
 import { planFill } from "@/features/studio/colors";
 import { Openings, points } from "@/features/studio/PlanFeatures";
+import { FACING_SYMBOLS, PlanSymbol } from "@/features/studio/PlanSymbol";
 import { roomBounds } from "@/lib/scene/footprint";
+import { slotReason } from "@/lib/scene/slotReason";
 import type { Scene } from "@/lib/scene/types";
 import { withUnit } from "@/lib/scene/units";
 import { wallInfos } from "@/lib/scene/openings";
@@ -41,7 +43,7 @@ export function sampleStatus(state: SampleState): { text: string; tone: Tone } {
     return { text: `${state.errors} ${state.errors === 1 ? "conflict" : "conflicts"}`, tone: "conflict" };
   }
   if (state.status === "valid") return { text: "Passed all checks", tone: "ok" };
-  return { text: "No conflicts · partly checked", tone: "caution" };
+  return { text: "No conflicts, partly checked", tone: "caution" };
 }
 
 const WIDE = "(min-width: 1024px)";
@@ -244,16 +246,20 @@ function SamplePlan({
                   className="stroke-conflict" strokeWidth={2} strokeDasharray="6 4" />
               </>
             ) : (
-              <rect x={-w / 2} y={-d / 2} width={w} height={d} fill={planFill(item, catalog)}
-                className="stroke-ink" strokeWidth={1.2} />
+              <>
+                <rect x={-w / 2} y={-d / 2} width={w} height={d} fill={planFill(item, catalog)}
+                  className="stroke-ink" strokeWidth={1.2} />
+                <PlanSymbol kind={item.kind} width={w} depth={d} line={1} />
+              </>
             )}
             {/* The front edge, so you can see which way it faces. */}
-            <line x1={-w / 2 + w * 0.15} y1={d / 2 - Math.min(d * 0.12, text * 0.5)}
+            {!FACING_SYMBOLS.has(item.kind) && <line x1={-w / 2 + w * 0.15} y1={d / 2 - Math.min(d * 0.12, text * 0.5)}
               x2={w / 2 - w * 0.15} y2={d / 2 - Math.min(d * 0.12, text * 0.5)}
-              className="stroke-ink/35" strokeWidth={2} />
+              className="stroke-ink/35" strokeWidth={2} />}
             {label && (
               <text x={0} y={0} fontSize={text * 0.8} textAnchor="middle" dominantBaseline="central"
-                className="fill-ink font-medium"
+                className="fill-ink font-medium" stroke={planFill(item, catalog)} strokeWidth={text * 0.25}
+                strokeLinejoin="round" paintOrder="stroke"
                 style={{ transform: `rotate(${-item.rotation_deg}deg)` }}>
                 {item.name}
               </text>
@@ -285,11 +291,8 @@ function SlotTag(props: {
   box: { minX: number; maxX: number; minY: number; maxY: number };
 }) {
   const { x, y, size, name, reason, more, box } = props;
-  // "Wardrobe needs 600 mm clear in front. Only 200 mm is free…" -> "needs 600 mm, 200 mm free"
-  const need = reason.match(/needs (\d[\d\s]*mm)/)?.[1];
-  const free = reason.match(/Only (\d[\d\s]*mm) is free/)?.[1];
-  const lines = [name, need && free ? `needs ${need}, ${free} free` : "can't stand here"];
-  if (more) lines[0] += ` · +${more}`;
+  const lines = [name, slotReason(name, reason)];
+  if (more) lines[0] += ` (+${more} more)`;
   // Both lines at the plan label size or larger: the reason is the point of the tag.
   const font = size * 0.95;
   const width = Math.max(...lines.map((l) => l.length)) * font * 0.56 + size;

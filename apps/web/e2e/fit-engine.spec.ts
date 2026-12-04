@@ -41,13 +41,13 @@ test("a layout passes all checks only after every input is in, and it persists",
   await showItem(page, "Bed");
   await page.getByRole("button", { name: "Add access space" }).click();
   await page.getByLabel("Side 1").selectOption({ label: "Left or right side" });
-  await expect(status(page)).toHaveText(/No conflicts · partly checked/);
+  await expect(status(page)).toHaveText(/No conflicts, partly checked/);
   await expect(page.getByTestId("skipped-checks")).toContainText("No door has been added.");
 
   await addDoor(page, { from: "290", hingeAt: "The right end" });
   await expect(page.getByTestId("plan-door")).toHaveCount(1);
   // Still not complete: the user has not said the list of features is complete.
-  await expect(status(page)).toHaveText(/No conflicts · partly checked/);
+  await expect(status(page)).toHaveText(/No conflicts, partly checked/);
 
   await confirmFeatures(page).check();
   await expect(status(page)).toHaveText(/Passed all checks/);
@@ -64,7 +64,7 @@ test("a layout passes all checks only after every input is in, and it persists",
   await expect(status(page)).toHaveText(/Passed all checks/);
 
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByTestId("save-state")).toHaveText("Saved · version 2");
+  await expect(page.getByTestId("save-state")).toHaveText("Saved as version 2");
   await page.reload();
   await expect(status(page)).toHaveText(/Passed all checks/);
   await expect(page.getByTestId("plan-door")).toHaveCount(1);

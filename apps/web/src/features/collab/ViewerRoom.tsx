@@ -48,7 +48,7 @@ export function ViewerRoom({ project }: { project: ProjectDetail }) {
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-5 py-3 sm:px-8">
           <Link href="/" className="btn btn-quiet -ms-2"><ArrowLeftIcon /> Rooms</Link>
           <span className="rounded-full bg-wash px-2.5 py-0.5 text-xs font-medium text-muted" data-testid="viewer-badge">
-            Shared with you · can view and comment
+            Shared with you, can view and comment
           </span>
           <div className="ms-auto flex flex-wrap gap-1.5">
             <button type="button" className="btn" aria-pressed={show3d} onClick={() => setShow3d((v) => !v)}>

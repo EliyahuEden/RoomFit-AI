@@ -260,7 +260,7 @@ Porcelain and limestone grounds, graphite ink and pressed tools, oak for the war
 
 ### Status (reserved)
 - **Conflict** (#a3361f on #f6e3dc): collisions and failed checks; the hatched empty slot and its tag.
-- **Conflict in 3D** (#c4553a, `conflict-3d`): tints a conflicted piece, door or obstacle in the 3D view.
+- **Conflict in 3D** (#c4553a, `conflict-3d`): a conflicted piece keeps its own finish, tinted a fifth of the way toward this colour, with an outline in it, its problem regions hatched on the floor and a graphite tag above it giving the reason, as on the plan. Doors and obstacles are still drawn in it.
 - **Caution** (#8a5a00 on #f5ead3): partly checked or estimated.
 - **Valid** (#2e6b45 on #e1eee5): passed all checks.
 

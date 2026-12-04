@@ -122,7 +122,6 @@ function Rooms() {
           {projects !== null && count > 0 && (
             <p className="mt-2 text-sm text-muted">
               {count} {count === 1 ? "room" : "rooms"}
-              <span className="hidden [@media(hover:hover)]:inline"> · right-click a room for its actions</span>
             </p>
           )}
         </div>

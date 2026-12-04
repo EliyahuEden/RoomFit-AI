@@ -27,7 +27,8 @@ export function FitPanel({ report, freshness, onRetry, onSelect }: Props) {
 
   return (
     <section aria-labelledby="fit-title" className="space-y-3">
-      <h2 id="fit-title" className="section-title">
+      {/* The drawer already shows "Fit check" as its title; this names the section for screen readers. */}
+      <h2 id="fit-title" className="sr-only">
         Fit check
       </h2>
       <StatusBadge tone={summary.tone} size="md">

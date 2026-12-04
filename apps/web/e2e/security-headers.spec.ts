@@ -45,7 +45,7 @@ test("the studio, 3D view, sharing and print run with nothing blocked", async ({
   await createRoom(page, "E2E policy room");
   await addMeasured(page, "Bed", "140", "200", "50");
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByTestId("save-state")).toHaveText("Saved · version 2");
+  await expect(page.getByTestId("save-state")).toHaveText("Saved as version 2");
   await page.getByRole("button", { name: "3D", exact: true }).click();
   await expect(page.getByRole("img", { name: /3D view of the room/ })).toBeVisible();
 

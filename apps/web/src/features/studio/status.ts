@@ -28,8 +28,8 @@ export function headline(report: Report, freshness: Freshness): { text: string; 
     case "partially_verified":
       // Never "fits": either something was not checked or a warning needs attention.
       return report.checks_not_performed.length
-        ? { text: "No conflicts · partly checked", tone: "caution" }
-        : { text: "No conflicts · needs review", tone: "caution" };
+        ? { text: "No conflicts, partly checked", tone: "caution" }
+        : { text: "No conflicts, needs review", tone: "caution" };
     case "valid":
       return { text: "Passed all checks", tone: "ok" };
     case "unknown":

@@ -38,7 +38,7 @@ export async function typeInto(page: Page, label: string, value: string) {
 }
 
 export const status = (page: Page) => page.getByTestId("fit-status");
-export const NO_COLLISIONS = /No conflicts · partly checked/;
+export const NO_COLLISIONS = /No conflicts, partly checked/;
 
 /** The studio's right panel is tabbed: Fit, Item, Suggestions, History. */
 export const openTab = (page: Page, name: "Fit" | "Item" | "Suggestions" | "History") =>

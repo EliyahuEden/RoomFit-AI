@@ -103,7 +103,9 @@ export function StudioHeader(props: Props) {
         <span aria-hidden className="mx-1 hidden h-6 w-px bg-line lg:block" />
       </div>
       {props.share && <div className="order-[70] ms-auto flex items-center lg:order-[60] lg:ms-0">{props.share}</div>}
-      <button type="button" className="btn btn-primary order-[40] min-w-20 lg:order-[70]" disabled={!props.canSave}
+      {/* Graphite only when there is something to save; otherwise a quiet word, not a dead block. */}
+      <button type="button" disabled={!props.canSave}
+        className={`btn order-[40] min-w-20 lg:order-[70] ${props.canSave ? "btn-primary" : "btn-quiet"}`}
         title="Save (Ctrl+S)" onClick={props.onSave}>
         Save
       </button>

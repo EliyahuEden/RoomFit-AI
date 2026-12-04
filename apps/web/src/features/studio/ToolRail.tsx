@@ -41,13 +41,13 @@ export function ToolRail(props: Props) {
   const selecting = !placing && !props.wallEditing;
   return (
     <nav aria-label="Tools"
-      className="float flex shrink-0 items-center gap-1 overflow-x-auto p-1.5 lg:flex-col lg:overflow-visible">
+      className="float flex shrink-0 items-center gap-1 p-1.5 max-lg:overflow-x-clip lg:flex-col">
       <Tool label="Select" short="Select" pressed={selecting} disabled={disabled}
         onClick={() => props.onPlace(null)}>
         <SelectIcon size={18} />
       </Tool>
       <Divider />
-      <div role="group" aria-label="Edit" className="flex items-center gap-1 lg:flex-col">
+      <div role="group" aria-label="Edit" className="flex min-w-0 flex-[2.2] items-center gap-1 lg:flex-none lg:flex-col">
         <Tool label="Furniture" short="Furniture" pressed={panel === "furniture"} onClick={() => props.onPanel("furniture")}>
           <SofaIcon size={18} />
         </Tool>
@@ -76,11 +76,16 @@ export function ToolRail(props: Props) {
   );
 }
 
-/** A rail tool: icon over a short label on wide screens, icon alone on narrow ones. */
-const RAIL_TOOL = "tool lg:h-[3.25rem] lg:w-14 lg:flex-col lg:gap-1";
+/**
+ * A rail tool: icon over its short word at every width. On narrow screens the
+ * tools share the row equally, so all seven stay named without scrolling.
+ */
+const RAIL_TOOL = "tool h-[3.25rem] w-auto min-w-0 flex-1 flex-col gap-1 px-0.5 lg:w-14 lg:flex-none";
+// Never cut: on the narrowest phones a long word may use a pixel of the gap beside it.
+const RAIL_WORD = "whitespace-nowrap text-[10.5px] leading-none font-medium max-sm:text-[10px] max-sm:tracking-[-0.01em]";
 
 function Divider() {
-  return <span aria-hidden className="mx-1 h-6 w-px shrink-0 bg-line lg:mx-0 lg:my-1 lg:h-px lg:w-6" />;
+  return <span aria-hidden className="mx-0.5 h-6 w-px shrink-0 bg-line max-sm:hidden lg:mx-0 lg:my-1 lg:h-px lg:w-6" />;
 }
 
 function Tool({ label, short, tip, pressed, disabled, onClick, children }: {
@@ -97,7 +102,7 @@ function Tool({ label, short, tip, pressed, disabled, onClick, children }: {
       // Wide screens print the label under the icon: a tooltip saying it again only covers the drawer.
       data-tip={tip ?? label} data-tip-narrow={tip ? undefined : ""} onClick={onClick}>
       {children}
-      <span aria-hidden className="hidden text-[10.5px] leading-none font-medium lg:block">{short}</span>
+      <span aria-hidden className={RAIL_WORD}>{short}</span>
     </button>
   );
 }
@@ -127,7 +132,7 @@ function OpeningTool({ template, label, short, placing, onPlace, disabled, child
         draggedTemplate.current = null;
       }}>
       {children}
-      <span aria-hidden className="hidden text-[10.5px] leading-none font-medium lg:block">{short}</span>
+      <span aria-hidden className={RAIL_WORD}>{short}</span>
     </button>
   );
 }

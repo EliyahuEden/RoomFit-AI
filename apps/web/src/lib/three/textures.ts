@@ -270,3 +270,20 @@ export function metreUVs(geometry: BufferGeometry, origin: [number, number, numb
   uv.needsUpdate = true;
   return geometry;
 }
+
+/**
+ * The plan's conflict hatch on the floor: diagonal strokes in `colour` on
+ * nothing, one to a 12 cm tile, so the floor shows through between them.
+ */
+export function conflictHatch(colour: string): Texture | null {
+  return canvasTexture(64, 0.12, (g, size) => {
+    g.strokeStyle = colour;
+    g.lineWidth = size * 0.11;
+    g.beginPath();
+    for (const offset of [-size, 0, size]) {
+      g.moveTo(offset, size);
+      g.lineTo(offset + size, 0);
+    }
+    g.stroke();
+  }, true);
+}

@@ -1,0 +1,38 @@
+{
+  "enabledPlugins": {
+    "astryx@astryx": true,
+    "hallmark@hallmark": true,
+    "21st@21st-dev": true,
+    "unslop@heydamir": true
+  },
+  "extraKnownMarketplaces": {
+    "astryx": {
+      "source": {
+        "source": "github",
+        "repo": "meta/astryx",
+        "sparsePaths": [
+          ".claude-plugin",
+          "plugins"
+        ]
+      }
+    },
+    "hallmark": {
+      "source": {
+        "source": "github",
+        "repo": "nutlope/hallmark"
+      }
+    },
+    "21st-dev": {
+      "source": {
+        "source": "github",
+        "repo": "21st-dev/magic-mcp"
+      }
+    },
+    "heydamir": {
+      "source": {
+        "source": "github",
+        "repo": "heydamir/unslop"
+      }
+    }
+  }
+}

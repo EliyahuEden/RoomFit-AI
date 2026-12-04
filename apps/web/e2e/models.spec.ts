@@ -85,7 +85,7 @@ test("an uploaded model is checked, turned, sized and approved before use", asyn
   await piece.getByRole("button", { name: "Add to room" }).click();
   await expect(planItem(page, "E2E model sideboard")).toHaveCount(1);
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByText("Saved · version 2")).toBeVisible();
+  await expect(page.getByText("Saved as version 2")).toBeVisible();
   const roomId = page.url().split("/studio/")[1]!;
   const room = await (await page.request.get(`/api/v1/projects/${roomId}`)).json();
   const item = room.scene.items.find((i: { name: string }) => i.name === "E2E model sideboard");

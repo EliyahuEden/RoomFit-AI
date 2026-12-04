@@ -13,7 +13,7 @@ async function savedRoom(page: Page, name: string) {
   await createRoom(page, name);
   await addMeasured(page, "Shelf", "80", "30", "180");
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByTestId("save-state")).toHaveText("Saved · version 2");
+  await expect(page.getByTestId("save-state")).toHaveText("Saved as version 2");
   const projectId = page.url().split("/").pop()!;
   const project = await (await page.request.get(`/api/v1/projects/${projectId}`)).json();
   return { projectId, shelf: project.scene.items[0].id as string };
@@ -64,7 +64,7 @@ test("preview, apply, undo: nothing changes until approved", async ({ page }) =>
   await card(page, "Move the shelf").getByRole("button", { name: "Review" }).click();
   await button(page, "Apply to my room").click();
 
-  await expect(page.getByTestId("save-state")).toHaveText("Saved · version 3");
+  await expect(page.getByTestId("save-state")).toHaveText("Saved as version 3");
   expect(await outline(page, "Shelf")).toBe(MOVED);
   await expect(card(page, "Move the shelf")).toContainText("Applied");
   await page.reload();
@@ -73,7 +73,7 @@ test("preview, apply, undo: nothing changes until approved", async ({ page }) =>
   await openTab(page, "Suggestions");
   await card(page, "Move the shelf").getByRole("button", { name: "Undo this change" }).click();
 
-  await expect(page.getByTestId("save-state")).toHaveText("Saved · version 4");
+  await expect(page.getByTestId("save-state")).toHaveText("Saved as version 4");
   expect(await outline(page, "Shelf")).toBe(ORIGINAL);
   await expect(card(page, "Move the shelf")).toContainText("Undone");
   await page.reload();
@@ -106,7 +106,7 @@ test("a preview cannot be edited by mouse, keys or shortcuts", async ({ page }) 
   await expect(page.getByRole("button", { name: "Add to room" })).toBeHidden();
   await button(page, "Close preview").click();
   expect(await outline(page, "Shelf")).toBe(ORIGINAL);
-  await expect(page.getByTestId("save-state")).toHaveText("Saved · version 2");
+  await expect(page.getByTestId("save-state")).toHaveText("Saved as version 2");
 });
 
 test("remaining conflicts have to be accepted on purpose", async ({ page }) => {
@@ -122,7 +122,7 @@ test("remaining conflicts have to be accepted on purpose", async ({ page }) => {
   await page.getByLabel(/Apply even though 1 conflict remains/).check();
   await apply.click();
 
-  await expect(page.getByTestId("save-state")).toHaveText("Saved · version 3");
+  await expect(page.getByTestId("save-state")).toHaveText("Saved as version 3");
   await expect(status(page)).toHaveText(/1 conflict/);
 });
 
@@ -144,7 +144,7 @@ test("unsaved work blocks applying and survives the preview", async ({ page }) =
 
   // Saving makes the suggestion out of date.
   await button(page, "Save").click();
-  await expect(page.getByTestId("save-state")).toHaveText("Saved · version 3");
+  await expect(page.getByTestId("save-state")).toHaveText("Saved as version 3");
   await expect(card(page, "Move later")).toContainText("Out of date");
   await expect(card(page, "Move later").getByRole("button", { name: "Review" })).toHaveCount(0);
 });
@@ -176,7 +176,7 @@ test("if the room changed elsewhere, applying is refused and says so", async ({
   await other.goto(page.url());
   await addMeasured(other, "From the other tab", "50", "50", "50");
   await button(other, "Save").click();
-  await expect(other.getByTestId("save-state")).toHaveText("Saved · version 3");
+  await expect(other.getByTestId("save-state")).toHaveText("Saved as version 3");
 
   await button(page, "Apply to my room").click();
 

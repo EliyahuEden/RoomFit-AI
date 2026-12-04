@@ -293,11 +293,9 @@ kbd {
       transition-delay: 700ms;
     }
   }
-  /* Only where the control's visible label is hidden (narrow screens). */
-  @media (width >= 64rem) {
-    [data-tip-narrow]::after {
-      display: none;
-    }
+  /* The rail prints each tool's word under its icon at every width; a tip saying it again only covers the drawer. */
+  [data-tip-narrow]::after {
+    display: none;
   }
 }
 

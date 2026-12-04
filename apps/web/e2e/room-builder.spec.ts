@@ -64,7 +64,7 @@ test("draw the brief's room: a niche in the top wall, with a wardrobe in it", as
   await page.getByRole("button", { name: "Plan", exact: true }).click();
 
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByText(/Saved · version/)).toBeVisible();
+  await expect(page.getByText(/Saved as version/)).toBeVisible();
   await page.reload();
   expect(await floorCorners(page)).toBe(8);
   await showItem(page, "Wardrobe");

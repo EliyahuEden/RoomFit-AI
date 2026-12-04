@@ -69,7 +69,7 @@ test("a traced room is scaled from one measured wall, then confirmed measured", 
   await expect(page.getByRole("tabpanel", { name: "Fit" })).toBeVisible();
   await expect(page.getByText("scaled from one measured wall")).toBeHidden();
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByTestId("save-state")).toHaveText("Saved · version 2");
+  await expect(page.getByTestId("save-state")).toHaveText("Saved as version 2");
   await page.reload();
   await expect(page.getByTestId("room-status-badge")).toHaveText("Room: Measured");
 });
@@ -101,7 +101,7 @@ test("wall colours and a floor texture come from a photo and show in 3D", async 
   await expect(floor.getByRole("img", { name: "Floor texture" })).toBeVisible();
 
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByTestId("save-state")).toHaveText("Saved · version 2");
+  await expect(page.getByTestId("save-state")).toHaveText("Saved as version 2");
   await page.reload();
   await openRoomTab(page);
   await expect(page.getByTestId("look-floor")).toContainText("repeats every 60 cm × 60 cm");

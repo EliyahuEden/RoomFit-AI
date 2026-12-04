@@ -2,16 +2,22 @@
 
 import { useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Mesh, MeshStandardMaterial, type Object3D } from "three";
+import { Color, type Material, Mesh, type Object3D } from "three";
 
 import { fitted, loadModel } from "@/lib/three/glb";
+import { CONFLICT_TINT } from "@/lib/three/materials";
 
-const tinted = new Map<string, MeshStandardMaterial>();
-function tint(color: string) {
-  let material = tinted.get(color);
+/** Lightly tinted copies of a model's materials, one per original and conflict colour. */
+const tinted = new WeakMap<Material, Map<string, Material>>();
+function tint(original: Material, color: string): Material {
+  let byColor = tinted.get(original);
+  if (!byColor) tinted.set(original, (byColor = new Map()));
+  let material = byColor.get(color);
   if (!material) {
-    material = new MeshStandardMaterial({ color, roughness: 0.8 });
-    tinted.set(color, material);
+    material = original.clone();
+    const own = (material as Material & { color?: Color }).color;
+    if (own instanceof Color) own.lerp(new Color(color), CONFLICT_TINT);
+    byColor.set(color, material);
   }
   return material;
 }
@@ -20,8 +26,8 @@ function tint(color: string) {
  * A piece drawn with its model from the furniture library, stretched to the
  * item's measured size. Until the model loads, or if it can't be loaded (only
  * its owner can load it), `fallback` is drawn instead: the family's own model.
- * A piece with a problem is drawn all in `conflict`, so a model's own colours
- * never hide it.
+ * A piece with a problem keeps its own materials, lightly tinted toward
+ * `conflict`; the view outlines it and hatches the floor as well.
  */
 export function GlbLook({
   assetId,
@@ -69,7 +75,11 @@ export function GlbLook({
     const { object: placed } = fitted(scene, frontDeg, widthMm, depthMm, heightMm);
     if (conflict) {
       placed.traverse((node) => {
-        if (node instanceof Mesh) node.material = tint(conflict);
+        if (node instanceof Mesh) {
+          node.material = Array.isArray(node.material)
+            ? node.material.map((m: Material) => tint(m, conflict))
+            : tint(node.material, conflict);
+        }
       });
     }
     return placed;

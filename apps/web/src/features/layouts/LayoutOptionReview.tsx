@@ -49,7 +49,7 @@ export function LayoutOptionReview({ option, unit, busy, failure, blocked, onCho
         </h2>
         <p className="text-sm font-medium">{option.profile_label}</p>
         <p className="mt-0.5 text-xs text-muted">
-          Layout option · preview only. Dashed outlines show where things are now.
+          Layout option, preview only. Dashed outlines show where things are now.
         </p>
       </div>
       <StatusBadge tone={status.tone}>{status.text}</StatusBadge>

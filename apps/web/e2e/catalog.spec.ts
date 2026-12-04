@@ -46,7 +46,7 @@ test("search, choose a size and finish, add, and keep the look after reload", as
   await expect(page.getByTestId("fit-status")).toHaveText(status!);
 
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByTestId("save-state")).toHaveText("Saved · version 2");
+  await expect(page.getByTestId("save-state")).toHaveText("Saved as version 2");
   await page.reload();
   await desk.click();
   await openTab(page, "Item");

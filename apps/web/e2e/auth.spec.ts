@@ -77,7 +77,7 @@ test("losing the session mid-edit keeps the unsaved work", async ({ browser }) =
 
   await expect(planItem(page, "Unsaved shelf")).toBeVisible();
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByTestId("save-state")).toHaveText("Saved · version 2");
+  await expect(page.getByTestId("save-state")).toHaveText("Saved as version 2");
   await page.reload();
   await expect(planItem(page, "Unsaved shelf")).toBeVisible();
   await context.close();

@@ -15,6 +15,7 @@ import type { Report, Scene } from "@/lib/scene/types";
 import { wallLabel } from "@/lib/scene/wallLabel";
 import { withUnit } from "@/lib/scene/units";
 import { formatMoney, summarise } from "@/lib/money";
+import { PlanSymbol } from "@/features/studio/PlanSymbol";
 
 type Props = {
   name: string;
@@ -49,7 +50,7 @@ export function RoomSheet({ name, revision, scene, report, note }: Props) {
           </h1>
           <p className="mt-1 text-sm text-muted">
             Version {revision}
-            {note ? ` · ${note}` : ""}
+            {note ? `, ${note}` : ""}
           </p>
         </div>
         <StatusBadge tone={status.tone} testId="sheet-status">
@@ -254,6 +255,9 @@ function SheetPlan({
               className={conflicted ? "stroke-conflict" : "stroke-ink"}
               strokeWidth={conflicted ? 2 : 1.1}
               strokeDasharray={item.dimension_source === "unconfirmed" ? "5 3" : undefined} />
+            <g transform={`translate(${item.x_mm} ${item.y_mm}) rotate(${item.rotation_deg})`}>
+              <PlanSymbol kind={item.kind} width={item.width_mm} depth={item.depth_mm} line={0.9} />
+            </g>
             {conflicted && <polygon points={points(corners)} fill="url(#sheet-hatch)" />}
             <circle cx={item.x_mm} cy={item.y_mm} r={r} className="fill-sheet stroke-ink"
               strokeWidth={1} />

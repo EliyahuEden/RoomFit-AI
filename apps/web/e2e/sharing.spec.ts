@@ -11,7 +11,7 @@ async function savedRoom(page: Page, name: string) {
   await addMeasured(page, "Bed", "140", "200", "50");
   await addMeasured(page, "Desk", "120", "60", "75");
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByTestId("save-state")).toHaveText("Saved · version 2");
+  await expect(page.getByTestId("save-state")).toHaveText("Saved as version 2");
 }
 
 async function makeLink(page: Page): Promise<string> {
@@ -47,7 +47,7 @@ test("a visitor sees the shared version only, until the link is turned off", asy
   await page.keyboard.press("Escape");
   await addMeasured(page, "Shelf", "80", "30", "180");
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByTestId("save-state")).toHaveText("Saved · version 3");
+  await expect(page.getByTestId("save-state")).toHaveText("Saved as version 3");
   await guest.reload();
   await expect(guest.getByTestId("sheet-item")).toHaveCount(2);
 

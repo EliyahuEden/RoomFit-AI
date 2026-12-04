@@ -46,7 +46,7 @@ export function ProposalReview(props: Props) {
         <h2 id="review-title" ref={heading} tabIndex={-1} className="text-lg font-semibold">
           {proposal.title}
         </h2>
-        <p className="mt-0.5 text-xs text-muted">Suggested change · preview only</p>
+        <p className="mt-0.5 text-xs text-muted">Preview of a suggested change</p>
         {proposal.source === "assistant" && (
           <p className="text-xs text-muted">
             Suggested by the assistant. What changes and what fits are calculated by RoomFit;

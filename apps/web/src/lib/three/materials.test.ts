@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { mix, surfaceOf } from "./materials";
+import { CONFLICT_TINT, mix, surfaceOf } from "./materials";
 import { furnitureParts, SHAPES } from "./model";
 import { paintOrder, thumbnail } from "./thumbnail";
 
@@ -30,18 +30,18 @@ describe("surfaces", () => {
     expect(surfaceOf("main", "#6f7f8d", "fabric").roughness).toBeGreaterThan(0.9);
   });
 
-  it("a conflict tints every part, fixed materials too, close to the conflict colour", () => {
-    const distance = (a: string, b: string) => {
-      const c = (hex: string) => [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16));
-      return Math.hypot(...c(a).map((v, i) => v - c(b)[i]!));
-    };
+  it("a conflict lightly tints every part, fixed materials too, keeping the finish", () => {
     for (const tone of ["main", "shade", "bedding", "metal", "lampshade"] as const) {
       for (const base of ["#c9a57d", "#eeebe3", "#40443f"]) {
-        const color = surfaceOf(tone, base, "wood", "#c4553a").color;
-        expect(distance(color, "#c4553a")).toBeLessThan(0.3 * distance(base, "#c4553a") + 60);
-        expect(color).not.toBe(surfaceOf(tone, base, "wood").color);
+        const plain = surfaceOf(tone, base, "wood");
+        const tinted = surfaceOf(tone, base, "wood", "#c4553a");
+        expect(tinted.color).toBe(mix(plain.color, "#c4553a", CONFLICT_TINT));
+        expect(tinted.color).not.toBe(plain.color);
+        expect(tinted.roughness).toBe(plain.roughness);
       }
     }
+    expect(CONFLICT_TINT).toBeGreaterThan(0.15);
+    expect(CONFLICT_TINT).toBeLessThan(0.4);
   });
 });
 

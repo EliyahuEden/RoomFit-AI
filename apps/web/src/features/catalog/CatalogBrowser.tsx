@@ -153,7 +153,7 @@ export function CatalogBrowser({ unit, full, onAdd }: Props) {
       <p className="text-xs text-muted" aria-live="polite">
         {results.length === 1 ? "1 piece" : `${results.length} pieces`}
         {filter.category === "recent" && " added recently in this browser"}
-        <span className="hidden lg:inline"> · drag one onto the plan to place it</span>
+        <span className="hidden lg:inline">. Drag one onto the plan to place it.</span>
       </p>
 
       {results.length === 0 ? (
@@ -246,7 +246,7 @@ function FamilyCard({
         </span>
         <span className="mt-1.5 px-0.5 text-xs leading-tight font-semibold">{family.name}</span>
         <span className="px-0.5 text-[0.6875rem] text-muted">
-          {sizes === 1 ? "1 size" : `${sizes} sizes`} · {family.finishes.length} finishes
+          {sizes === 1 ? "1 size" : `${sizes} sizes`}, {family.finishes.length} finishes
         </span>
       </button>
       <button

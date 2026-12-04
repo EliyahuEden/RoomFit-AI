@@ -61,7 +61,7 @@ export function SelectionBar({ item, room, unit, full, onChange, onDuplicate, on
         <p className="max-w-44 truncate text-sm font-semibold">{item.name}</p>
         <p className="figures text-xs whitespace-nowrap text-muted">
           {formatLength(item.width_mm, unit)} × {formatLength(item.depth_mm, unit)} {unit}
-          {item.rotation_deg ? ` · ${Math.round(item.rotation_deg)}°` : ""}
+          {item.rotation_deg ? `, turned ${Math.round(item.rotation_deg)}°` : ""}
         </p>
       </div>
       <span aria-hidden className="mx-0.5 h-7 w-px shrink-0 bg-ink/12" />

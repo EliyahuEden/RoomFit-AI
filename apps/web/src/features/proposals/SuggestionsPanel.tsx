@@ -65,9 +65,14 @@ export function SuggestionsPanel(props: Props) {
       </div>
       {failure && <p className="text-xs text-conflict">{failure}</p>}
       {!failure && proposals.length === 0 && (
-        <p className="text-xs text-muted">
-          None. A suggestion never changes your room until you approve it.
-        </p>
+        // An empty list says where suggestions come from, not just that there are none.
+        <div className="rounded-sm bg-wash px-3 py-2.5 text-xs text-muted">
+          <p className="font-medium text-ink">No suggestions yet</p>
+          <p className="mt-0.5">
+            Show layout options above to see your own furniture arranged to pass every check.
+            Nothing here changes your room until you approve it.
+          </p>
+        </div>
       )}
       <ul className="space-y-1.5">
         {proposals.map((proposal) => {

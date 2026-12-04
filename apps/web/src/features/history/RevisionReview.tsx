@@ -30,7 +30,7 @@ export function RevisionReview({ detail, busy, failure, blocked, onRestore, onCl
           <HistoryIcon size={18} /> Version {detail.revision}
         </h2>
         <p className="mt-0.5 text-xs text-muted">
-          An earlier version · view only. Dashed outlines show where things are now.
+          An earlier version, view only. Dashed outlines show where things are now.
         </p>
       </div>
       <StatusBadge tone={summary.tone}>{summary.text}</StatusBadge>

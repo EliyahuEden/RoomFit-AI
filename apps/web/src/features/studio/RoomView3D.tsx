@@ -1,7 +1,7 @@
 "use client";
 
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Component, useEffect, useMemo, useRef, useState, type Dispatch, type MutableRefObject, type ReactNode } from "react";
+import { Component, useEffect, useMemo, useRef, useState, type Dispatch, type MutableRefObject, type ReactNode, type RefObject } from "react";
 import {
   BoxGeometry,
   BufferGeometry,
@@ -9,6 +9,8 @@ import {
   DoubleSide,
   EdgesGeometry,
   LineBasicMaterial,
+  LineDashedMaterial,
+  LineLoop,
   type Mesh,
   MeshStandardMaterial,
   NeutralToneMapping,
@@ -17,6 +19,8 @@ import {
   PlaneGeometry,
   PMREMGenerator,
   Shape,
+  ShapeGeometry,
+  Vector2,
   Vector3,
   type DirectionalLight,
   type Texture,
@@ -27,15 +31,17 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 
 import { finishOf, type Catalog } from "@/lib/catalog";
-import { roomBounds, walls, type Corner } from "@/lib/scene/footprint";
+import { footprint, roomBounds, walls, type Corner } from "@/lib/scene/footprint";
 import { onWall, wallInfos } from "@/lib/scene/openings";
 import type { Action } from "@/lib/scene/store";
-import type { Item, Obstacle, Room, Scene } from "@/lib/scene/types";
+import { slotTagLines } from "@/lib/scene/slotReason";
+import type { Issue, Item, Obstacle, Room, Scene } from "@/lib/scene/types";
 import { surfaceOf, type Surface } from "@/lib/three/materials";
 import { builtParts } from "@/lib/three/built";
 import { framingDistance, furnitureParts, itemTransform, MM, type Part, type Tone } from "@/lib/three/model";
 import {
   CONTACT_REACH_M,
+  conflictHatch,
   contactShadow,
   fabricWeave,
   metreUVs,
@@ -68,6 +74,12 @@ type Props = {
   scene: Scene;
   selectedId: string | null;
   conflictIds: Set<string>;
+  /**
+   * The fit check's problems, when known: their regions are hatched on the
+   * floor and each conflicted piece carries a tag with the reason. Without
+   * them a conflicted piece's own footprint is hatched.
+   */
+  conflicts?: Issue[];
   onSelect: (id: string | null) => void;
   /** When given, the selected piece can be moved and turned with a gizmo. */
   dispatch?: Dispatch<Action>;
@@ -103,7 +115,7 @@ type WalkInput = {
   nudge: { forward: number; turn: number };
 };
 
-export default function RoomView3D({ scene, selectedId, conflictIds, onSelect, dispatch, floor = "oak", surfaceUrl, stage = "light" }: Props) {
+export default function RoomView3D({ scene, selectedId, conflictIds, conflicts = [], onSelect, dispatch, floor = "oak", surfaceUrl, stage = "light" }: Props) {
   // Changing the key remounts the camera and controls at the chosen pose.
   const [camera, setCamera] = useState<{ preset: CameraPreset; n: number }>({
     preset: "overview",
@@ -116,6 +128,9 @@ export default function RoomView3D({ scene, selectedId, conflictIds, onSelect, d
   const height = scene.room.ceiling_height_mm * MM;
   const middle = { x: ((box.minX + box.maxX) / 2) * MM, z: ((box.minY + box.maxY) / 2) * MM };
   const reach = Math.max(width, depth, 3);
+  const hatched = useMemo(() => conflictAreas(scene, conflictIds, conflicts), [scene, conflictIds, conflicts]);
+  const tags = useMemo(() => conflictTags(scene, conflicts), [scene, conflicts]);
+  const tagHost = useRef<HTMLDivElement>(null);
   const [mode, setMode] = useState<GizmoMode>("translate");
   /** True while the gizmo has the pointer, so that press doesn't count as a click on empty space. */
   const gizmoBusy = useRef(false);
@@ -202,11 +217,24 @@ export default function RoomView3D({ scene, selectedId, conflictIds, onSelect, d
               onSelect={onSelect}
             />
           ))}
+          <ConflictHatch areas={hatched} />
+          <TagProjector host={tagHost} layout={tags.map((tag) => tag.id + tag.at.join()).join("|")} />
           {movable && dispatch && (
             <ItemGizmo key={`${movable.id}-${mode}`} item={movable} mode={mode} dispatch={dispatch}
               busy={gizmoBusy} />
           )}
         </Canvas>
+        {/* Each conflicted piece's tag, as on the plan, placed over the piece every frame. */}
+        <div ref={tagHost} className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
+          {tags.map((tag) => (
+            <div key={tag.id} data-testid="slot-tag-3d" data-x={tag.at[0]} data-y={tag.at[1]} data-z={tag.at[2]}
+              style={{ visibility: "hidden" }}
+              className="band absolute left-0 top-0 rounded-sm px-2 py-1 text-center text-[11px] leading-tight whitespace-nowrap shadow-float">
+              <div className="font-semibold">{tag.lines[0]}</div>
+              <div>{tag.lines[1]}</div>
+            </div>
+          ))}
+        </div>
         {dispatch && selected && (
           <div className="veil absolute start-3 top-3 inline-flex animate-rise items-center gap-0.5 rounded-sm p-1"
             role="group" aria-label="3D handles">
@@ -916,7 +944,7 @@ function Furniture({
       key={index}
       part={part}
       surface={surfaceOf(part.tone, part.color ?? base, material, conflict, built ? null : item.appearance?.accent_color ?? null)}
-      grain={conflict ? null : grainOf(part.tone, material, item.kind)}
+      grain={grainOf(part.tone, material, item.kind)}
       edge={selected ? ACCENT_COLOR : EDGE_COLOR}
       highlighted={selected}
       hovered={hovered && !selected}
@@ -954,12 +982,120 @@ function Furniture({
           )}
         </>
       ) : solids}
+      {/* A conflicted piece is outlined in the conflict colour; the selected outline wins. */}
+      {conflicted && !selected && (
+        <lineSegments geometry={UNIT_EDGES} material={lineFor(CONFLICT_COLOR, true)}
+          position={[0, (item.height_mm * MM) / 2, 0]}
+          scale={[item.width_mm * MM + 0.012, item.height_mm * MM + 0.006, item.depth_mm * MM + 0.012]}
+          raycast={() => null} />
+      )}
       {/* Rugs lie flat, and a raised piece (a wall shelf) doesn't touch the floor. */}
       {item.kind !== "rug" && !(item.elevation_mm > 0) && (
         <ContactShadow widthMm={item.width_mm} depthMm={item.depth_mm} />
       )}
     </group>
   );
+}
+
+type Area = { x_mm: number; y_mm: number }[];
+
+/**
+ * Where the floor is hatched: each problem's regions, and the footprint of a
+ * conflicted piece no region covers (a piece being dragged into trouble, say).
+ */
+function conflictAreas(scene: Scene, conflictIds: Set<string>, conflicts: Issue[]): Area[] {
+  const areas: Area[] = conflicts.flatMap((issue) => issue.regions);
+  const covered = new Set(conflicts.filter((issue) => issue.regions.length > 0).flatMap((issue) => issue.item_ids));
+  for (const item of scene.items) {
+    if (!conflictIds.has(item.id) || covered.has(item.id)) continue;
+    areas.push(footprint(item).map(([x, y]) => ({ x_mm: x, y_mm: y })));
+  }
+  return areas;
+}
+
+/** A tag over each conflicted piece: two lines, anchored a little above its top. */
+function conflictTags(scene: Scene, conflicts: Issue[]) {
+  return scene.items.flatMap((item) => {
+    const lines = slotTagLines(item.name,
+      conflicts.filter((issue) => issue.item_ids.includes(item.id)).map((issue) => issue.message));
+    if (!lines) return [];
+    const top = ((item.elevation_mm ?? 0) + item.height_mm) * MM + 0.08;
+    return [{ id: item.id, lines, at: [item.x_mm * MM, top, item.y_mm * MM] as const }];
+  });
+}
+
+let hatchTexture: Texture | null | undefined;
+function hatchMap() {
+  if (hatchTexture === undefined) hatchTexture = conflictHatch(CONFLICT_COLOR);
+  return hatchTexture;
+}
+const hatchEdge = new LineDashedMaterial({ color: CONFLICT_COLOR, dashSize: 0.06, gapSize: 0.04 });
+
+/** The hatched areas on the floor, each with a dashed edge: the plan's hatch, in the room. */
+function ConflictHatch({ areas }: { areas: Area[] }) {
+  const map = hatchMap();
+  const drawn = useMemo(() => areas.filter((area) => area.length >= 3).map((area) => {
+    // Plan y runs into the room; the shape lies in x/y and is turned flat, so y is flipped.
+    const shape = new Shape(area.map((p) => new Vector2(p.x_mm * MM, -p.y_mm * MM)));
+    const fill = new ShapeGeometry(shape);
+    const edge = new LineLoop(
+      new BufferGeometry().setFromPoints(area.map((p) => new Vector3(p.x_mm * MM, 0.006, p.y_mm * MM))),
+      hatchEdge,
+    );
+    edge.computeLineDistances();
+    edge.raycast = () => undefined;
+    return { fill, edge };
+  }), [areas]);
+  useEffect(() => () => {
+    for (const { fill, edge } of drawn) {
+      fill.dispose();
+      edge.geometry.dispose();
+    }
+  }, [drawn]);
+  return (
+    <group>
+      {drawn.map(({ fill, edge }, index) => (
+        <group key={index}>
+          {map && (
+            <mesh geometry={fill} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.005, 0]} raycast={() => null}>
+              <meshBasicMaterial map={map} transparent opacity={0.85} depthWrite={false}
+                polygonOffset polygonOffsetFactor={-2} toneMapped={false} />
+            </mesh>
+          )}
+          <primitive object={edge} />
+        </group>
+      ))}
+    </group>
+  );
+}
+
+/**
+ * Moves each tag in `host` over its anchor (its data-x/y/z, in metres) on
+ * every frame the view draws, and hides it when the anchor is behind the
+ * camera or off screen. `layout` changes when tags come or go or move.
+ */
+function TagProjector({ host, layout }: { host: RefObject<HTMLDivElement | null>; layout: string }) {
+  const point = useMemo(() => new Vector3(), []);
+  const invalidate = useThree((state) => state.invalidate);
+  // The tags are drawn by the page's own tree, which may commit after this one: draw once they're there.
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => invalidate());
+    return () => cancelAnimationFrame(frame);
+  }, [layout, invalidate]);
+  useFrame(({ camera, size }) => {
+    const root = host.current;
+    if (!root) return;
+    for (const tag of Array.from(root.children) as HTMLElement[]) {
+      point.set(Number(tag.dataset.x), Number(tag.dataset.y), Number(tag.dataset.z)).project(camera);
+      const shown = point.z < 1 && Math.abs(point.x) <= 1.05 && Math.abs(point.y) <= 1.05;
+      tag.style.visibility = shown ? "visible" : "hidden";
+      if (!shown) continue;
+      const x = ((point.x + 1) / 2) * size.width;
+      const y = ((1 - point.y) / 2) * size.height;
+      tag.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
+    }
+  });
+  return null;
 }
 
 /** Contact shadow textures, shared by footprint size to 2 cm; the oldest go past 64. */

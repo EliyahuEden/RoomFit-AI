@@ -61,10 +61,10 @@ test("measure, furnish, collide, fix, undo, save and reload", async ({ page }) =
 
   const bedOutline = await outline(page, "Bed");
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByTestId("save-state")).toHaveText("Saved · version 2");
+  await expect(page.getByTestId("save-state")).toHaveText("Saved as version 2");
 
   await page.reload();
-  await expect(page.getByTestId("save-state")).toHaveText("Saved · version 2");
+  await expect(page.getByTestId("save-state")).toHaveText("Saved as version 2");
   // On a wide screen the 3D view opens by itself, without a click.
   await expect(page.locator("canvas")).toBeVisible({ timeout: 5_000 });
   expect(await outline(page, "Desk")).toBe(dropped);
@@ -160,7 +160,7 @@ test("a stale save is refused and overwrites nothing", async ({ page, context })
 
   await addMeasured(page, "First", "100", "50", "50");
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByTestId("save-state")).toHaveText("Saved · version 2");
+  await expect(page.getByTestId("save-state")).toHaveText("Saved as version 2");
 
   await addMeasured(other, "Second", "100", "50", "50");
   await other.getByRole("button", { name: "Save", exact: true }).click();
@@ -190,13 +190,13 @@ test("Ctrl+S saves a measurement that is still being typed", async ({ page }) =>
   await createRoom(page, "E2E shortcut");
   await addMeasured(page, "Box", "100", "50", "50");
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByTestId("save-state")).toHaveText("Saved · version 2");
+  await expect(page.getByTestId("save-state")).toHaveText("Saved as version 2");
 
   await showItem(page, "Box");
   await page.getByLabel("Centre from left (cm)").fill("250");
   await page.keyboard.press("Control+s");
 
-  await expect(page.getByTestId("save-state")).toHaveText("Saved · version 3");
+  await expect(page.getByTestId("save-state")).toHaveText("Saved as version 3");
   await page.reload();
   await expect(planItem(page, "Box")).toBeVisible();
   expect(await outline(page, "Box")).toContain("2000,0 3000,0");

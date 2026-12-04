@@ -186,7 +186,7 @@ export function AssistantPanel(props: Props) {
           )}
           {run.status === "no_proposal" && (
             <>
-              <p className="text-xs font-medium text-muted">The assistant’s reply · not a fit check</p>
+              <p className="text-xs font-medium text-muted">The assistant’s reply, not a fit check</p>
               <p className="mt-1 whitespace-pre-wrap">{run.reply || "No suggestion was made."}</p>
             </>
           )}
@@ -207,7 +207,7 @@ export function AssistantPanel(props: Props) {
           )}
           {!WORKING.has(run.status) && (
             <p className="mt-2 text-xs text-muted">
-              {run.model_calls} model {run.model_calls === 1 ? "call" : "calls"} · estimated cost{" "}
+              {run.model_calls} model {run.model_calls === 1 ? "call" : "calls"}, estimated cost{" "}
               {formatRunCost(run.cost_microusd)}
             </p>
           )}

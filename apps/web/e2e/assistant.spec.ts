@@ -14,7 +14,7 @@ async function savedRoom(page: Page, name: string) {
   await createRoom(page, name);
   await addMeasured(page, "Shelf", "80", "30", "180");
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByTestId("save-state")).toHaveText("Saved · version 2");
+  await expect(page.getByTestId("save-state")).toHaveText("Saved as version 2");
   await openTab(page, "Suggestions");
 }
 
@@ -36,7 +36,7 @@ test("ask, review with reasons, and apply only on approval", async ({ page }) =>
   // The script tried to delete furniture. There is no such tool.
   await panel(page).getByText(/^Steps \(4\)/).click();
   await expect(panel(page)).toContainText("Tried an unavailable action (refused)");
-  await expect(panel(page)).toContainText(/4 model calls · estimated cost (under )?\$\d/);
+  await expect(panel(page)).toContainText(/4 model calls, estimated cost (under )?\$\d/);
 
   await panel(page).getByRole("button", { name: "Review it" }).click();
   const review = page.getByTestId("proposal-review");
@@ -53,7 +53,7 @@ test("ask, review with reasons, and apply only on approval", async ({ page }) =>
   }
 
   await page.getByRole("button", { name: "Apply to my room" }).click();
-  await expect(page.getByTestId("save-state")).toHaveText("Saved · version 3");
+  await expect(page.getByTestId("save-state")).toHaveText("Saved as version 3");
   await page.reload();
   expect(await outline(page, "Shelf")).toBe(MOVED);
 });
@@ -76,7 +76,7 @@ test("a model failure is explained and changes nothing", async ({ page }) => {
 
   await expect(panel(page)).toContainText("The assistant service is busy.");
   expect(await outline(page, "Shelf")).toBe(ORIGINAL);
-  await expect(page.getByTestId("save-state")).toHaveText("Saved · version 2");
+  await expect(page.getByTestId("save-state")).toHaveText("Saved as version 2");
 });
 
 test("a request can be cancelled while it is working", async ({ page }) => {
@@ -100,7 +100,7 @@ test("unsaved changes block a request, and a locked item is saved", async ({ pag
   await expect(panel(page).getByRole("button", { name: "Ask", exact: true })).toBeDisabled();
 
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByTestId("save-state")).toHaveText("Saved · version 3");
+  await expect(page.getByTestId("save-state")).toHaveText("Saved as version 3");
   await ask(page, "Move the shelf out of the corner");
 
   // The script goes on to move it; every attempt is refused, so nothing is suggested.

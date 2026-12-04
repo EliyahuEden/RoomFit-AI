@@ -25,7 +25,7 @@ type Props = {
 const wallOptions = (walls: WallInfo[], unit: DisplayUnit) =>
   walls.map((wall) => ({
     value: String(wall.index),
-    label: `Wall ${wall.letter} · ${wall.side} · ${withUnit(wall.lengthMm, unit)}`,
+    label: `Wall ${wall.letter}, ${wall.side}, ${withUnit(wall.lengthMm, unit)}`,
   }));
 
 const DOOR_TYPES: { value: Door["door_type"]; label: string }[] = [

@@ -165,7 +165,7 @@ function ShareBody({ projectId, revision, dirty }: Props) {
             {links.map((link) => (
               <li key={link.id} className="flex items-center justify-between gap-2 text-xs">
                 <span>
-                  Version {link.revision} · until {formatDate(link.expires_at)}
+                  Version {link.revision}, works until {formatDate(link.expires_at)}
                 </span>
                 <button type="button" className="btn btn-quiet min-h-7 !px-2 text-xs !text-conflict"
                   onClick={() => revoke(link.id)}>

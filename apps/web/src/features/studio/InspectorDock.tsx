@@ -109,11 +109,12 @@ export function InspectorDock<T extends string>({
               tabIndex={selected ? 0 : -1}
               // Named explicitly: the tooltip's generated text must not join the name.
               aria-label={tab.label}
-              data-tip={tab.title}
+              // The open drawer shows this title already; a tip saying it again would sit on its first field.
+              data-tip={selected && open && override === undefined ? undefined : tab.title}
               data-tip-side="start"
               onClick={() => onChange(tab.value)}
               onKeyDown={(event) => move(event, index)}
-              className={`relative flex min-h-12 w-[4.25rem] shrink-0 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-sm text-[11px] font-medium transition-colors duration-150 ${
+              className={`relative flex min-h-12 w-[4.25rem] shrink-0 max-lg:w-auto max-lg:min-w-0 max-lg:flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-sm text-[11px] font-medium transition-colors duration-150 ${
                 selected && open && override === undefined
                   ? "bg-ink text-sheet"
                   : "text-ink/70 hover:bg-ink/7 hover:text-ink"

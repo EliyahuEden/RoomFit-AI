@@ -30,11 +30,13 @@ import { snapWithGuides, type Guide } from "@/lib/scene/snap";
 import { ClearanceLayer } from "./ClearanceLayer";
 import type { Action } from "@/lib/scene/store";
 import type { Issue, Item, Opening, Scene } from "@/lib/scene/types";
-import { formatLength } from "@/lib/scene/units";
+import { formatLength, withUnit } from "@/lib/scene/units";
+import { slotTagLines } from "@/lib/scene/slotReason";
 import { wallLabel } from "@/lib/scene/wallLabel";
 
 import { useCatalog } from "../catalog/useCatalog";
 import { planFill } from "./colors";
+import { FACING_SYMBOLS, PlanSymbol } from "./PlanSymbol";
 import { OpeningToolbar } from "./OpeningToolbar";
 import { OPENING_DRAG_TYPE, draggedTemplate } from "./OpeningPalette";
 import { FURNITURE_DRAG_TYPE, draggedFurniture } from "../catalog/furnitureDrag";
@@ -42,6 +44,8 @@ import type { NewItem } from "./Library";
 import { AccessZones, Ghosts, Obstacles, Openings, points } from "./PlanFeatures";
 
 const PADDING_MM = 450;
+/** Screen height the floating view dock takes at the plan's bottom edge. */
+const DOCK_PX = 64;
 const GRID_MM = 500;
 const SNAP_GRID_MM = 50;
 const SNAP_PIXELS = 8;
@@ -72,6 +76,8 @@ type Props = {
   /** A door or window chosen in the palette, waiting for a click on a wall. */
   placing?: OpeningTemplate | null;
   onPlaced?: () => void;
+  /** Whether a door or window's editor is open on the plan. */
+  onOpeningEditor?: (open: boolean) => void;
   /** A piece dragged from the furniture lists, dropped at a point on the plan. */
   onDropItem?: (item: NewItem, at: { x_mm: number; y_mm: number }) => void;
 };
@@ -161,12 +167,24 @@ export function PlanView(props: Props) {
     }),
     room,
   );
-  const frame: Frame = {
+  const padded = {
     x: framed.minX - PADDING_MM,
     y: framed.minY - PADDING_MM,
     width: framed.maxX - framed.minX + PADDING_MM * 2,
     height: framed.maxY - framed.minY + PADDING_MM * 2,
   };
+  // The view dock and zoom float over the plan's bottom edge: keep that strip clear
+  // of the room by framing it into the space above, matched to the plan's shape.
+  const clearBelow = props.readOnly || size.height < DOCK_PX * 4 ? 0 : DOCK_PX;
+  const fitPx = Math.max(padded.width / (size.width || 1), padded.height / Math.max(1, size.height - clearBelow));
+  const frame: Frame = clearBelow
+    ? {
+        x: padded.x + padded.width / 2 - (size.width * fitPx) / 2,
+        y: padded.y + padded.height / 2 - ((size.height - clearBelow) * fitPx) / 2,
+        width: size.width * fitPx,
+        height: size.height * fitPx,
+      }
+    : padded;
   const view = viewOf(frame, camera);
   /** Millimetres per screen pixel; used to size text and handles consistently. */
   const px = Math.max(view.width / (size.width || 1), view.height / (size.height || 1));
@@ -515,6 +533,11 @@ export function PlanView(props: Props) {
   const liveTrouble = live !== null && (live.outside || live.overlaps.length > 0);
   const overlapping = new Set(live?.overlaps ?? []);
   const shownOpening = scene.room.openings.find((o) => o.id === selectedOpening) ?? null;
+  const openingEditorOpen = shownOpening !== null;
+  const { onOpeningEditor } = props;
+  useEffect(() => {
+    onOpeningEditor?.(openingEditorOpen);
+  }, [openingEditorOpen, onOpeningEditor]);
   const wallsInfo = wallInfos(scene.room);
   const editable = !props.readOnly;
 
@@ -673,6 +696,23 @@ export function PlanView(props: Props) {
       {selected && <AccessZones item={selected} />}
       <Openings room={scene.room} conflictIds={conflictIds} />
 
+      {/* Where a check failed, hatched under the furniture so names and sizes stay readable. */}
+      <g className="pointer-events-none">
+        {conflicts.flatMap((issue, issueIndex) =>
+          issue.regions.map((region, index) => (
+            <polygon
+              key={`${issueIndex}-${index}`}
+              data-testid="conflict-region"
+              points={region.map((p) => `${p.x_mm},${p.y_mm}`).join(" ")}
+              fill="url(#hatch)"
+              className="stroke-conflict"
+              strokeWidth={1.5}
+              strokeDasharray="6 4"
+            />
+          )),
+        )}
+      </g>
+
       {/* Doors and windows can be grabbed and slid along their wall. */}
       <g data-testid="opening-handles">
         {scene.room.openings.map((opening) => (
@@ -743,17 +783,28 @@ export function PlanView(props: Props) {
               strokeWidth={isSelected ? 3 : conflicted ? 2.5 : 1.25}
               strokeDasharray={item.dimension_source === "unconfirmed" ? "6 4" : undefined}
             />
-            <line
-              x1={frontA[0]}
-              y1={frontA[1]}
-              x2={frontB[0]}
-              y2={frontB[1]}
-              className="stroke-ink/35"
-              strokeWidth={2}
-            />
+            <g className="pointer-events-none"
+              transform={`translate(${item.x_mm} ${item.y_mm}) rotate(${item.rotation_deg})`}>
+              <PlanSymbol kind={item.kind} width={item.width_mm} depth={item.depth_mm} line={1} />
+            </g>
+            {!FACING_SYMBOLS.has(item.kind) && (
+              <line
+                x1={frontA[0]}
+                y1={frontA[1]}
+                x2={frontB[0]}
+                y2={frontB[1]}
+                className="stroke-ink/35"
+                strokeWidth={2}
+              />
+            )}
             {roomForText && (
               <text
                 className="pointer-events-none fill-ink"
+                // A halo of the piece's own colour keeps the name readable over its symbol.
+                stroke={planFill(item, catalog)}
+                strokeWidth={px * 3.5}
+                strokeLinejoin="round"
+                paintOrder="stroke"
                 textAnchor="middle"
                 x={item.x_mm}
                 y={item.y_mm - px * 3}
@@ -778,6 +829,34 @@ export function PlanView(props: Props) {
       <Obstacles obstacles={scene.obstacles} conflictIds={conflictIds} px={px}
         onShowRoom={props.onShowRoom} />
 
+      {/* Each conflicted piece carries a tag: its name and the measured reason, kept inside the room. */}
+      <g className="pointer-events-none">
+        {scene.items.map((item) => {
+          if (item.id === liveId) return null;
+          const lines = slotTagLines(item.name,
+            conflicts.filter((issue) => issue.item_ids.includes(item.id)).map((issue) => issue.message));
+          if (!lines) return null;
+          const font = px * 12;
+          const width = Math.max(...lines.map((line) => line.length)) * font * 0.58 + px * 16;
+          const height = font * 2.9;
+          const inset = px * 6;
+          const left = Math.min(Math.max(item.x_mm - width / 2, room.minX + inset), room.maxX - width - inset);
+          const top = Math.min(Math.max(item.y_mm - height / 2, room.minY + inset), room.maxY - height - inset);
+          return (
+            <g key={item.id} data-testid="slot-tag" transform={`translate(${left} ${top})`}>
+              <rect width={width} height={height} rx={px * 4} className="fill-band" />
+              {lines.map((line, index) => (
+                <text key={index} x={width / 2} y={font * (1.05 + index * 1.15)} fontSize={font}
+                  textAnchor="middle" dominantBaseline="central"
+                  className={index ? "fill-band-text" : "fill-band-text font-semibold"}>
+                  {line}
+                </text>
+              ))}
+            </g>
+          );
+        })}
+      </g>
+
       {selected && editable && (
         selected.locked ? (
           <LockBadge item={selected} px={px}
@@ -798,22 +877,10 @@ export function PlanView(props: Props) {
             y2={guide.axis === "x" ? guide.to : guide.at}
             className="stroke-wood" strokeWidth={1.25} strokeDasharray="6 4" />
         ))}
-        {conflicts.flatMap((issue, issueIndex) =>
-          issue.regions.map((region, index) => (
-            <polygon
-              key={`${issueIndex}-${index}`}
-              data-testid="conflict-region"
-              points={region.map((p) => `${p.x_mm},${p.y_mm}`).join(" ")}
-              fill="url(#hatch)"
-              className="stroke-conflict"
-              strokeWidth={1.5}
-            />
-          )),
-        )}
         {gaps.map((gap) => {
           const x = (gap.from[0] + gap.to[0]) / 2;
           const y = (gap.from[1] + gap.to[1]) / 2;
-          const label = formatLength(gap.distanceMm, unit);
+          const label = withUnit(gap.distanceMm, unit);
           const width = px * (label.length * 7 + 10);
           return (
             <g key={gap.side} data-testid={`gap-${gap.side}`}>

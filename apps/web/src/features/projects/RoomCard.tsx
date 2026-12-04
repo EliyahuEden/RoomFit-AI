@@ -110,15 +110,6 @@ export function RoomCard({
         className="relative block aspect-[4/3] overflow-hidden rounded-lg bg-sheet p-5 shadow-[var(--shadow-raise)] transition-[box-shadow,translate] duration-200 ease-out group-hover:-translate-y-0.5 group-hover:shadow-[var(--shadow-float)]">
         <PlanThumbnail plan={project.preview} label={`Plan of ${project.name}`} />
       </Link>
-      <button ref={more} type="button" aria-label={`Actions for ${project.name}`} aria-haspopup="menu"
-        aria-expanded={menuAt !== null} data-tip={menuAt ? undefined : "Actions"} data-tip-side="bottom"
-        onClick={(event) => {
-          const box = event.currentTarget.getBoundingClientRect();
-          setMenuAt(menuAt ? null : { x: box.right - 192, y: box.bottom + 6 });
-        }}
-        className="veil absolute end-2.5 top-2.5 inline-flex size-9 cursor-pointer items-center justify-center rounded-full text-ink transition-opacity duration-150 group-focus-within:opacity-100 group-hover:opacity-100 aria-expanded:opacity-100 [@media(hover:hover)]:opacity-0">
-        <MoreIcon size={18} />
-      </button>
       <ActionMenu label={`Actions for ${project.name}`} entries={entries} at={menuAt} onClose={closeMenu} />
 
       <div className="flex flex-1 flex-col gap-1.5 px-1 pt-3.5">
@@ -140,17 +131,29 @@ export function RoomCard({
             }}
           />
         ) : (
-          <h3 className="min-w-0 truncate text-base font-semibold tracking-[-0.01em]">
-            <Link href={href} className="rounded-xs hover:underline hover:underline-offset-4">
-              {project.name}
-            </Link>
-          </h3>
+          <div className="flex items-center gap-1">
+            <h3 className="min-w-0 flex-1 truncate text-base font-semibold tracking-[-0.01em]">
+              <Link href={href} className="rounded-xs hover:underline hover:underline-offset-4">
+                {project.name}
+              </Link>
+            </h3>
+            {/* Always shown, so the actions are found without knowing about right-click. */}
+            <button ref={more} type="button" aria-label={`Actions for ${project.name}`} aria-haspopup="menu"
+              aria-expanded={menuAt !== null} data-tip={menuAt ? undefined : "Actions"} data-tip-side="bottom"
+              onClick={(event) => {
+                const box = event.currentTarget.getBoundingClientRect();
+                setMenuAt(menuAt ? null : { x: box.right - 192, y: box.bottom + 6 });
+              }}
+              className="btn btn-quiet btn-icon -me-1.5 shrink-0 text-muted hover:text-ink aria-expanded:bg-wash aria-expanded:text-ink">
+              <MoreIcon size={18} />
+            </button>
+          </div>
         )}
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs text-muted">
           <StatusBadge tone={status.tone}>{status.text}</StatusBadge>
           <span>
             {project.item_count} {project.item_count === 1 ? "item" : "items"}
-            {project.unconfirmed_count > 0 && ` · ${project.unconfirmed_count} unmeasured`}
+            {project.unconfirmed_count > 0 && `, ${project.unconfirmed_count} unmeasured`}
           </span>
           {project.geometry_status !== "measured" && (
             <span className="rounded-full bg-caution-wash px-2 py-0.5 text-caution" data-testid="card-room-status">

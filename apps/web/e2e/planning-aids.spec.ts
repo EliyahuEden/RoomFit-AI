@@ -41,7 +41,7 @@ test("the shopping list totals what is still to buy against the budget", async (
   await expect(page.getByLabel("Before you buy")).toContainText("Shelf: check the product’s real sizes");
 
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByTestId("save-state")).toHaveText("Saved · version 2");
+  await expect(page.getByTestId("save-state")).toHaveText("Saved as version 2");
   await openTab(page, "Fit");
   await page.getByRole("button", { name: "Share" }).click();
   await page.getByRole("link", { name: "Printable plan of version 2" }).click();

@@ -11,7 +11,7 @@ test("an invited viewer comments, becomes an editor, and loses access when remov
   await createRoom(page, "E2E shared with Ben");
   await addMeasured(page, "Desk", "120", "60", "75");
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByTestId("save-state")).toHaveText("Saved · version 2");
+  await expect(page.getByTestId("save-state")).toHaveText("Saved as version 2");
   const room = page.url();
 
   await page.getByRole("button", { name: "Share" }).click();
@@ -50,7 +50,7 @@ test("an invited viewer comments, becomes an editor, and loses access when remov
 
   await ben.goto(room);
   await expect(ben.getByRole("button", { name: "Save", exact: true })).toBeVisible();
-  await expect(ben.getByText("Shared with you · editor")).toBeVisible();
+  await expect(ben.getByText("Shared with you, can edit")).toBeVisible();
   await expect(ben.getByRole("button", { name: "Share" })).toHaveCount(0);
 
   // The panel is still open from changing Ben's role.

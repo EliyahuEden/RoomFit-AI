@@ -77,8 +77,8 @@ export function HistoryPanel({ projectId, revision, busy, onView }: Props) {
                     )}
                   </p>
                   <p className="text-xs text-muted">
-                    {ORIGIN_LABELS[row.origin] ?? "Saved"} · {timeFormat.format(new Date(row.created_at))}
-                    {" · "}
+                    {ORIGIN_LABELS[row.origin] ?? "Saved"} on {timeFormat.format(new Date(row.created_at))}
+                    {", "}
                     {row.item_count} {row.item_count === 1 ? "item" : "items"}
                   </p>
                 </div>

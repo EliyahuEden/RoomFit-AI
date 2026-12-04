@@ -188,6 +188,8 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
   // "Edit walls": the room builder replaces the plan; 3D previews its draft.
   const [wallEditing, setWallEditing] = useState(false);
   const [showIntro, markIntroSeen] = useFirstUse("studio-canvas");
+  // A door or window being edited on the plan needs the space the hint would take.
+  const [openingEditor, setOpeningEditor] = useState(false);
   /** The walls drawer's body, where the builder lists the walls. */
   const [wallPanel, setWallPanel] = useState<HTMLDivElement | null>(null);
   const [wallDraft, setWallDraft] = useState<RoomEditResult | null>(null);
@@ -545,7 +547,7 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
       ? "Saving…"
       : dirty
         ? "Unsaved changes"
-        : `Saved · version ${state.revision}`;
+        : `Saved as version ${state.revision}`;
 
   const closeWalls = () => {
     setWallEditing(false);
@@ -582,6 +584,7 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
         onShowRoom={() => setLeftTab("room")}
         placing={previewing ? null : placing}
         onPlaced={() => setPlacing(null)}
+        onOpeningEditor={setOpeningEditor}
         onDropItem={full ? undefined : add}
       />
     </div>
@@ -589,7 +592,8 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
   const threeD = (
     <div className="absolute inset-0">
       <RoomView3D scene={wallEditing && wallDraft ? wallDraft.scene : drawn} selectedId={selectedId}
-        conflictIds={liveConflictIds} onSelect={selectItem}
+        conflictIds={liveConflictIds} conflicts={freshness === "current" && !state.gestureStart ? errors : []}
+        onSelect={selectItem}
         dispatch={previewing || wallEditing ? undefined : dispatch}
         surfaceUrl={(id) => surfaceUrl(project.id, id)} />
     </div>
@@ -778,7 +782,7 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
         // Links and people are the owner's to manage.
         share={project.role === "owner"
           ? <SharePanel projectId={project.id} revision={state.revision} dirty={dirty} />
-          : <span className="me-1 rounded-full bg-wash px-2 py-0.5 text-xs text-muted">Shared with you · editor</span>}
+          : <span className="me-1 rounded-full bg-wash px-2 py-0.5 text-xs text-muted">Shared with you, can edit</span>}
         onCommands={() => setPaletteOpen(true)}
         assistant={assistantOn}
       />
@@ -938,7 +942,8 @@ export function Studio({ project, onReload }: { project: ProjectDetail; onReload
                       : `Preview of layout option ${viewing.option.label}. Your room has not changed, and editing is paused. Dashed outlines show where things are now.`}
                 </p>
               )}
-              {!selected && !previewing && !wallEditing && (scene.items.length === 0 || showIntro) && (
+              {!selected && !previewing && !wallEditing && !openingEditor && !placing
+                && (scene.items.length === 0 || showIntro) && (
                 // Never in the way: it takes no clicks, so the plan under it stays usable.
                 <p role="note" data-testid="canvas-hint"
                   className="veil pointer-events-none max-w-md animate-rise rounded-lg px-4 py-2.5 text-center text-sm text-pretty">

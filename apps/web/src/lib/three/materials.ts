@@ -45,12 +45,16 @@ export function mix(hex: string, target: string, amount: number): string {
 
 /**
  * The surface of one part. `base` is the finish's colour, or the kind's plan
- * colour for items with no finish. A conflict tints every part strongly toward
- * the conflict colour, fixed materials too, so a problem is never hidden; the
- * plan's hatching and the fit list say the same without relying on colour.
+ * colour for items with no finish. A conflict lightly tints every part toward
+ * the conflict colour, fixed materials too, so the real finish still reads; the
+ * 3D view adds an outline, the floor hatch and a tag, so the problem never
+ * rests on colour alone.
  * `accent`, a second colour from the user's photo, replaces the darker
  * structural parts (legs, plinths, frames, backs).
  */
+/** How far a conflicted part leans toward the conflict colour: a tint, not a repaint. */
+export const CONFLICT_TINT = 0.2;
+
 export function surfaceOf(
   tone: Tone | undefined,
   base: string,
@@ -60,10 +64,8 @@ export function surfaceOf(
 ): Surface {
   const quality = material ? BY_MATERIAL[material] : { roughness: 0.8, metalness: 0 };
   if (conflict) {
-    const own = tone === "bedding" || tone === "metal" || tone === "lampshade"
-      ? FIXED[tone].color
-      : tone === "shade" && accent ? accent : base;
-    return { color: mix(own, conflict, 0.72), roughness: 0.8, metalness: 0 };
+    const plain = surfaceOf(tone, base, material, null, accent);
+    return { ...plain, color: mix(plain.color, conflict, CONFLICT_TINT) };
   }
   switch (tone) {
     case "bedding":
