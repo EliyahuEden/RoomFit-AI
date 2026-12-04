@@ -33,6 +33,8 @@ export type SampleState = {
 };
 
 export const STATES = samples.states as unknown as SampleState[];
+/** The hero's three ways to arrange the room, each passing every check with nothing to warn about. */
+export const OPTIONS = STATES.filter((state) => state.errors === 0 && state.messages.length === 0);
 
 /** One mat module, in millimetres: the floor is drawn laid with them. */
 const MAT = { long: 1800, short: 900 };
@@ -60,8 +62,8 @@ function useWide(): boolean {
 }
 
 /**
- * The hero's sample room: a problem and two engine-checked fixes, in 3D on the
- * graphite stage with the plan floating over its corner. The arrangement switch
+ * The hero's sample room: one room arranged three ways, each checked by the
+ * engine and passing, in 3D on the graphite stage with the plan floating over its corner. The arrangement switch
  * slides and the furniture glides to match (instantly with reduced motion). On
  * narrow screens the plan is the stage and 3D loads only when asked for.
  * Exploring gives the room the whole stage, until it's closed again.
@@ -75,7 +77,7 @@ export function SampleRoom({ exploring = false, onExit }: {
   const [asked3d, setAsked3d] = useState(false);
   const wide = useWide();
   const show3d = wide || asked3d || exploring;
-  const state = STATES[index]!;
+  const state = OPTIONS[index]!;
   const status = sampleStatus(state);
   const conflicts = new Set(state.conflict_ids);
 
@@ -116,7 +118,7 @@ export function SampleRoom({ exploring = false, onExit }: {
           className="relative grid min-w-0 flex-1 grid-cols-3 rounded-full bg-night-raised p-1 ring-1 ring-night-line sm:max-w-md">
           <span aria-hidden="true" className="track-panel absolute inset-y-1 start-1 w-[calc((100%-0.5rem)/3)] rounded-full bg-band-text"
             style={{ transform: `translateX(${index * 100}%)` }} />
-          {STATES.map((option, i) => (
+          {OPTIONS.map((option, i) => (
             <button key={option.id} type="button" aria-pressed={i === index}
               onClick={() => setIndex(i)}
               className="relative min-h-10 cursor-pointer rounded-full px-2 text-sm font-semibold text-band-muted transition-colors duration-300 hover:text-band-text aria-pressed:text-night">
@@ -150,8 +152,8 @@ export function SampleRoom({ exploring = false, onExit }: {
           )}
         </ul>
         <p className="text-xs text-pretty text-night-muted">
-          Real results: these statuses and messages come from RoomFit’s fit engine, and options A
-          and B from its layout generator.
+          Real results: the same room and furniture, arranged three ways by RoomFit’s layout
+          generator, each checked by its fit engine.
         </p>
       </figcaption>
     </figure>

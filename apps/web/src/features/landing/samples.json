@@ -52,7 +52,10 @@
        "track_depth_mm": 0
       }
      ],
-     "features_confirmed": true
+     "features_confirmed": true,
+     "size_estimated": false,
+     "geometry_status": null,
+     "look": null
     },
     "items": [
      {
@@ -79,8 +82,12 @@
       "locked": false,
       "appearance": {
        "family_id": "panel-bed",
-       "finish_id": "oak"
-      }
+       "finish_id": "oak",
+       "color": null,
+       "accent_color": null,
+       "model": null
+      },
+      "shopping": null
      },
      {
       "id": "wardrobe",
@@ -105,8 +112,12 @@
       "locked": false,
       "appearance": {
        "family_id": "hinged-wardrobe",
-       "finish_id": "white"
-      }
+       "finish_id": "white",
+       "color": null,
+       "accent_color": null,
+       "model": null
+      },
+      "shopping": null
      },
      {
       "id": "desk",
@@ -131,8 +142,12 @@
       "locked": false,
       "appearance": {
        "family_id": "four-leg-desk",
-       "finish_id": "walnut"
-      }
+       "finish_id": "walnut",
+       "color": null,
+       "accent_color": null,
+       "model": null
+      },
+      "shopping": null
      },
      {
       "id": "chair",
@@ -150,8 +165,12 @@
       "locked": false,
       "appearance": {
        "family_id": "office-chair",
-       "finish_id": "slate"
-      }
+       "finish_id": "slate",
+       "color": null,
+       "accent_color": null,
+       "model": null
+      },
+      "shopping": null
      },
      {
       "id": "rug",
@@ -169,8 +188,12 @@
       "locked": false,
       "appearance": {
        "family_id": "rug",
-       "finish_id": "sand"
-      }
+       "finish_id": "sand",
+       "color": null,
+       "accent_color": null,
+       "model": null
+      },
+      "shopping": null
      }
     ],
     "obstacles": [],
@@ -178,7 +201,8 @@
      "walkway_width_mm": 600,
      "fit_margin_mm": 10,
      "window_clearance_mm": 100
-    }
+    },
+    "budget": null
    },
    "status": "invalid",
    "errors": 3,
@@ -244,7 +268,10 @@
        "track_depth_mm": 0
       }
      ],
-     "features_confirmed": true
+     "features_confirmed": true,
+     "size_estimated": false,
+     "geometry_status": null,
+     "look": null
     },
     "items": [
      {
@@ -255,9 +282,9 @@
       "depth_mm": 2050,
       "height_mm": 1000,
       "elevation_mm": 0,
-      "x_mm": 725.0,
-      "y_mm": 2175.0,
-      "rotation_deg": 0,
+      "x_mm": 1025.0,
+      "y_mm": 825.0,
+      "rotation_deg": 270,
       "dimension_source": "user_confirmed",
       "access": [
        {
@@ -271,8 +298,12 @@
       "locked": false,
       "appearance": {
        "family_id": "panel-bed",
-       "finish_id": "oak"
-      }
+       "finish_id": "oak",
+       "color": null,
+       "accent_color": null,
+       "model": null
+      },
+      "shopping": null
      },
      {
       "id": "wardrobe",
@@ -282,9 +313,9 @@
       "depth_mm": 600,
       "height_mm": 2100,
       "elevation_mm": 0,
-      "x_mm": 3100.0,
-      "y_mm": 300.0,
-      "rotation_deg": 0,
+      "x_mm": 500.0,
+      "y_mm": 2900.0,
+      "rotation_deg": 180,
       "dimension_source": "user_confirmed",
       "access": [
        {
@@ -297,8 +328,12 @@
       "locked": false,
       "appearance": {
        "family_id": "hinged-wardrobe",
-       "finish_id": "white"
-      }
+       "finish_id": "white",
+       "color": null,
+       "accent_color": null,
+       "model": null
+      },
+      "shopping": null
      },
      {
       "id": "desk",
@@ -308,9 +343,9 @@
       "depth_mm": 550,
       "height_mm": 750,
       "elevation_mm": 0,
-      "x_mm": 275.0,
-      "y_mm": 500.0,
-      "rotation_deg": 270,
+      "x_mm": 2700.0,
+      "y_mm": 275.0,
+      "rotation_deg": 0,
       "dimension_source": "user_confirmed",
       "access": [
        {
@@ -323,8 +358,12 @@
       "locked": false,
       "appearance": {
        "family_id": "four-leg-desk",
-       "finish_id": "walnut"
-      }
+       "finish_id": "walnut",
+       "color": null,
+       "accent_color": null,
+       "model": null
+      },
+      "shopping": null
      },
      {
       "id": "chair",
@@ -334,16 +373,20 @@
       "depth_mm": 650,
       "height_mm": 1050,
       "elevation_mm": 0,
-      "x_mm": 875.0,
-      "y_mm": 500.0,
-      "rotation_deg": 90,
+      "x_mm": 2700.0,
+      "y_mm": 875.0,
+      "rotation_deg": 180,
       "dimension_source": "user_confirmed",
       "access": [],
       "locked": false,
       "appearance": {
        "family_id": "office-chair",
-       "finish_id": "slate"
-      }
+       "finish_id": "slate",
+       "color": null,
+       "accent_color": null,
+       "model": null
+      },
+      "shopping": null
      },
      {
       "id": "rug",
@@ -361,8 +404,12 @@
       "locked": false,
       "appearance": {
        "family_id": "rug",
-       "finish_id": "sand"
-      }
+       "finish_id": "sand",
+       "color": null,
+       "accent_color": null,
+       "model": null
+      },
+      "shopping": null
      }
     ],
     "obstacles": [],
@@ -370,7 +417,8 @@
      "walkway_width_mm": 600,
      "fit_margin_mm": 10,
      "window_clearance_mm": 100
-    }
+    },
+    "budget": null
    },
    "status": "valid",
    "errors": 0,
@@ -429,7 +477,10 @@
        "track_depth_mm": 0
       }
      ],
-     "features_confirmed": true
+     "features_confirmed": true,
+     "size_estimated": false,
+     "geometry_status": null,
+     "look": null
     },
     "items": [
      {
@@ -441,7 +492,7 @@
       "height_mm": 1000,
       "elevation_mm": 0,
       "x_mm": 725.0,
-      "y_mm": 1025.0,
+      "y_mm": 2175.0,
       "rotation_deg": 0,
       "dimension_source": "user_confirmed",
       "access": [
@@ -456,8 +507,12 @@
       "locked": false,
       "appearance": {
        "family_id": "panel-bed",
-       "finish_id": "oak"
-      }
+       "finish_id": "oak",
+       "color": null,
+       "accent_color": null,
+       "model": null
+      },
+      "shopping": null
      },
      {
       "id": "wardrobe",
@@ -468,7 +523,7 @@
       "height_mm": 2100,
       "elevation_mm": 0,
       "x_mm": 300.0,
-      "y_mm": 2700.0,
+      "y_mm": 500.0,
       "rotation_deg": 270,
       "dimension_source": "user_confirmed",
       "access": [
@@ -482,8 +537,12 @@
       "locked": false,
       "appearance": {
        "family_id": "hinged-wardrobe",
-       "finish_id": "white"
-      }
+       "finish_id": "white",
+       "color": null,
+       "accent_color": null,
+       "model": null
+      },
+      "shopping": null
      },
      {
       "id": "desk",
@@ -493,9 +552,9 @@
       "depth_mm": 550,
       "height_mm": 750,
       "elevation_mm": 0,
-      "x_mm": 3100.0,
-      "y_mm": 275.0,
-      "rotation_deg": 0,
+      "x_mm": 2375.0,
+      "y_mm": 500.0,
+      "rotation_deg": 270,
       "dimension_source": "user_confirmed",
       "access": [
        {
@@ -508,8 +567,12 @@
       "locked": false,
       "appearance": {
        "family_id": "four-leg-desk",
-       "finish_id": "walnut"
-      }
+       "finish_id": "walnut",
+       "color": null,
+       "accent_color": null,
+       "model": null
+      },
+      "shopping": null
      },
      {
       "id": "chair",
@@ -519,16 +582,20 @@
       "depth_mm": 650,
       "height_mm": 1050,
       "elevation_mm": 0,
-      "x_mm": 3100.0,
-      "y_mm": 875.0,
-      "rotation_deg": 180,
+      "x_mm": 2975.0,
+      "y_mm": 500.0,
+      "rotation_deg": 90,
       "dimension_source": "user_confirmed",
       "access": [],
       "locked": false,
       "appearance": {
        "family_id": "office-chair",
-       "finish_id": "slate"
-      }
+       "finish_id": "slate",
+       "color": null,
+       "accent_color": null,
+       "model": null
+      },
+      "shopping": null
      },
      {
       "id": "rug",
@@ -546,8 +613,12 @@
       "locked": false,
       "appearance": {
        "family_id": "rug",
-       "finish_id": "sand"
-      }
+       "finish_id": "sand",
+       "color": null,
+       "accent_color": null,
+       "model": null
+      },
+      "shopping": null
      }
     ],
     "obstacles": [],
@@ -555,13 +626,221 @@
      "walkway_width_mm": 600,
      "fit_margin_mm": 10,
      "window_clearance_mm": 100
-    }
+    },
+    "budget": null
    },
    "status": "valid",
    "errors": 0,
-   "messages": [
-    "Bed stands in front of Window."
-   ],
+   "messages": [],
+   "conflict_ids": []
+  },
+  {
+   "id": "c",
+   "label": "Option C",
+   "scene": {
+    "schema_version": 3,
+    "display_unit": "cm",
+    "room": {
+     "vertices": [
+      {
+       "x_mm": 0,
+       "y_mm": 0
+      },
+      {
+       "x_mm": 3600,
+       "y_mm": 0
+      },
+      {
+       "x_mm": 3600,
+       "y_mm": 3200
+      },
+      {
+       "x_mm": 0,
+       "y_mm": 3200
+      }
+     ],
+     "ceiling_height_mm": 2600,
+     "openings": [
+      {
+       "kind": "window",
+       "id": "window",
+       "name": "Window",
+       "wall_index": 0,
+       "offset_mm": 1300,
+       "width_mm": 1200,
+       "height_mm": 1300,
+       "sill_height_mm": 900
+      },
+      {
+       "kind": "door",
+       "id": "door",
+       "name": "Door",
+       "wall_index": 2,
+       "offset_mm": 2700,
+       "width_mm": 800,
+       "height_mm": 2000,
+       "door_type": "hinged",
+       "hinge": "far",
+       "swing": "inward",
+       "open_angle_deg": 90,
+       "track_depth_mm": 0
+      }
+     ],
+     "features_confirmed": true,
+     "size_estimated": false,
+     "geometry_status": null,
+     "look": null
+    },
+    "items": [
+     {
+      "id": "bed",
+      "name": "Bed",
+      "kind": "bed",
+      "width_mm": 1450,
+      "depth_mm": 2050,
+      "height_mm": 1000,
+      "elevation_mm": 0,
+      "x_mm": 2575.0,
+      "y_mm": 925.0,
+      "rotation_deg": 90,
+      "dimension_source": "user_confirmed",
+      "access": [
+       {
+        "faces": [
+         "left",
+         "right"
+        ],
+        "depth_mm": 600
+       }
+      ],
+      "locked": false,
+      "appearance": {
+       "family_id": "panel-bed",
+       "finish_id": "oak",
+       "color": null,
+       "accent_color": null,
+       "model": null
+      },
+      "shopping": null
+     },
+     {
+      "id": "wardrobe",
+      "name": "Wardrobe",
+      "kind": "wardrobe",
+      "width_mm": 1000,
+      "depth_mm": 600,
+      "height_mm": 2100,
+      "elevation_mm": 0,
+      "x_mm": 500.0,
+      "y_mm": 2900.0,
+      "rotation_deg": 180,
+      "dimension_source": "user_confirmed",
+      "access": [
+       {
+        "faces": [
+         "front"
+        ],
+        "depth_mm": 600
+       }
+      ],
+      "locked": false,
+      "appearance": {
+       "family_id": "hinged-wardrobe",
+       "finish_id": "white",
+       "color": null,
+       "accent_color": null,
+       "model": null
+      },
+      "shopping": null
+     },
+     {
+      "id": "desk",
+      "name": "Desk",
+      "kind": "desk",
+      "width_mm": 1000,
+      "depth_mm": 550,
+      "height_mm": 750,
+      "elevation_mm": 0,
+      "x_mm": 2100.0,
+      "y_mm": 2925.0,
+      "rotation_deg": 180,
+      "dimension_source": "user_confirmed",
+      "access": [
+       {
+        "faces": [
+         "front"
+        ],
+        "depth_mm": 700
+       }
+      ],
+      "locked": false,
+      "appearance": {
+       "family_id": "four-leg-desk",
+       "finish_id": "walnut",
+       "color": null,
+       "accent_color": null,
+       "model": null
+      },
+      "shopping": null
+     },
+     {
+      "id": "chair",
+      "name": "Chair",
+      "kind": "chair",
+      "width_mm": 650,
+      "depth_mm": 650,
+      "height_mm": 1050,
+      "elevation_mm": 0,
+      "x_mm": 2100.0,
+      "y_mm": 2325.0,
+      "rotation_deg": 0,
+      "dimension_source": "user_confirmed",
+      "access": [],
+      "locked": false,
+      "appearance": {
+       "family_id": "office-chair",
+       "finish_id": "slate",
+       "color": null,
+       "accent_color": null,
+       "model": null
+      },
+      "shopping": null
+     },
+     {
+      "id": "rug",
+      "name": "Rug",
+      "kind": "rug",
+      "width_mm": 1200,
+      "depth_mm": 1700,
+      "height_mm": 10,
+      "elevation_mm": 0,
+      "x_mm": 1300.0,
+      "y_mm": 2300.0,
+      "rotation_deg": 90,
+      "dimension_source": "user_confirmed",
+      "access": [],
+      "locked": false,
+      "appearance": {
+       "family_id": "rug",
+       "finish_id": "sand",
+       "color": null,
+       "accent_color": null,
+       "model": null
+      },
+      "shopping": null
+     }
+    ],
+    "obstacles": [],
+    "rules": {
+     "walkway_width_mm": 600,
+     "fit_margin_mm": 10,
+     "window_clearance_mm": 100
+    },
+    "budget": null
+   },
+   "status": "valid",
+   "errors": 0,
+   "messages": [],
    "conflict_ids": []
   }
  ]

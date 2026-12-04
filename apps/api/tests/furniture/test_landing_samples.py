@@ -31,10 +31,15 @@ def test_what_the_landing_page_says_is_what_the_engine_says(state: dict) -> None
     )
 
 
-def test_the_story_is_a_problem_then_two_fixes() -> None:
+def test_the_story_is_a_problem_then_three_fixes() -> None:
     before, *options = STATES
     assert before["status"] == "invalid" and before["errors"] > 0
-    assert len(options) == 2 and all(o["errors"] == 0 for o in options)
+    assert len(options) == 3 and all(o["errors"] == 0 and not o["messages"] for o in options)
+    # Three different arrangements, not one shown three times.
+    placements = [
+        tuple((i["x_mm"], i["y_mm"], i["rotation_deg"]) for i in o["scene"]["items"]) for o in options
+    ]
+    assert len(set(placements)) == 3
     # The options only move furniture that was there.
     ids = {i["id"] for i in before["scene"]["items"]}
     assert all({i["id"] for i in o["scene"]["items"]} == ids for o in options)

@@ -180,7 +180,7 @@ export function LandingPage({ status, signedOut }: Props) {
             </dl>
           </div>
           {/* The same room as it is and arranged two ways, each with its result. */}
-          <ul className="grid gap-4 self-start sm:grid-cols-3" aria-label="The sample bedroom as it is and two layout options">
+          <ul className="grid gap-4 self-start sm:grid-cols-2" aria-label="The sample bedroom as it is and three layout options">
             {STATES.map((state) => (
               <li key={state.id} className="float flex flex-col gap-3 p-3">
                 <div className="relative aspect-[9/8] overflow-hidden rounded-sm bg-sheet">

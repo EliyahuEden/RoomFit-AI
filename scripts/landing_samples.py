@@ -4,7 +4,8 @@ Run from the repository root after changing the sample or the engine:
 
     apps/api/.venv/Scripts/python scripts/landing_samples.py
 
-"As it is" is hand-placed; options A and B come from the layout generator. The
+"As it is" is hand-placed; options A, B and C come from the layout generator.
+The hero shows the three options; the sections below also use "As it is". The
 statuses and messages on the page are the engine's own, and
 tests/furniture/test_landing_samples.py fails if the file stops matching.
 """
@@ -155,19 +156,29 @@ def state(state_id: str, label: str, scene: SceneDocument) -> dict[str, Any]:
 
 def main() -> int:
     start = before()
-    result = generate_layouts(start, seed=0, count=2)
-    if result.outcome is not LayoutOutcome.FOUND or len(result.options) < 2:
-        print(f"the generator found {len(result.options)} options: {result.reasons}")
+    # The hero shows three arrangements with nothing to say against them: no
+    # errors and no warnings. Ask for a few more and keep the first clean three.
+    clean: list[SceneDocument] = []
+    for seed in range(6):
+        result = generate_layouts(start, seed=seed, count=3)
+        if result.outcome is not LayoutOutcome.FOUND:
+            continue
+        for option in result.options:
+            scene = apply_operations(start, option.operations)
+            placed = [(i.x_mm, i.y_mm, i.rotation_deg) for i in scene.items]
+            if validate_scene(scene).issues or any(
+                placed == [(i.x_mm, i.y_mm, i.rotation_deg) for i in c.items] for c in clean
+            ):
+                continue
+            clean.append(scene)
+        if len(clean) >= 3:
+            break
+    if len(clean) < 3:
+        print(f"found only {len(clean)} clean layouts")
         return 1
     states = [state("before", "As it is", start)]
-    for option in result.options[:2]:
-        states.append(
-            state(
-                option.label.lower(),
-                f"Option {option.label}",
-                apply_operations(start, option.operations),
-            )
-        )
+    for label, scene in zip("ABC", clean):
+        states.append(state(label.lower(), f"Option {label}", scene))
     TARGET.write_text(
         json.dumps({"states": states}, indent=1) + "\n", encoding="utf-8", newline="\n"
     )

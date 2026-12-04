@@ -3,14 +3,16 @@ import { expect, test } from "@playwright/test";
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
-test("the sample room shows a problem and two checked fixes", async ({ page }) => {
+test("the sample room shows three checked ways to arrange it", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Your space. Reimagined." })).toBeVisible();
   const sample = page.getByTestId("sample-room");
-  await expect(sample.getByTestId("sample-status")).toHaveText("3 conflicts");
-  await expect(sample).toContainText("Wardrobe stops Door");
+  // The hero shows no problem: every arrangement on it passes.
+  await expect(sample.getByTestId("sample-status")).toHaveText("Passed all checks");
+  await expect(sample).not.toContainText("Wardrobe stops Door");
+  await expect(sample.getByRole("button", { name: "As it is" })).toHaveCount(0);
 
-  for (const option of ["Option A", "Option B"]) {
+  for (const option of ["Option B", "Option C", "Option A"]) {
     await sample.getByRole("button", { name: option }).click();
     await expect(sample.getByTestId("sample-status")).toHaveText("Passed all checks");
   }
