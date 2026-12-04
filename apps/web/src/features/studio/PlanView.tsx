@@ -36,6 +36,7 @@ import { wallLabel } from "@/lib/scene/wallLabel";
 
 import { useCatalog } from "../catalog/useCatalog";
 import { planFill } from "./colors";
+import { useCleared } from "./useCleared";
 import { FACING_SYMBOLS, PlanSymbol } from "./PlanSymbol";
 import { OpeningToolbar } from "./OpeningToolbar";
 import { OPENING_DRAG_TYPE, draggedTemplate } from "./OpeningPalette";
@@ -118,6 +119,7 @@ type OpeningDrag = {
 
 export function PlanView(props: Props) {
   const { scene, frameScene, selectedId, conflictIds, conflicts, snap, dispatch, onSelect } = props;
+  const cleared = useCleared(conflictIds);
   const { catalog } = useCatalog();
   const letters = wallInfos(scene.room).map((wall) => wall.letter);
   const svgRef = useRef<SVGSVGElement>(null);
@@ -852,6 +854,28 @@ export function PlanView(props: Props) {
                   {line}
                 </text>
               ))}
+            </g>
+          );
+        })}
+      </g>
+
+      {/* A fix lands: the piece's tag turns to a green "Fits" for a moment, then fades. */}
+      <g className="pointer-events-none">
+        {cleared.map((id) => {
+          const item = scene.items.find((each) => each.id === id);
+          if (!item || item.id === liveId) return null;
+          const font = px * 12;
+          const width = font * 4.2;
+          const height = font * 1.9;
+          return (
+            <g key={id} data-testid="fits-tag" transform={`translate(${item.x_mm - width / 2} ${item.y_mm - height / 2})`}>
+              <g className="motion-safe:animate-fits">
+                <rect width={width} height={height} rx={px * 4} className="fill-valid-wash stroke-valid" strokeWidth={1} />
+                <path d={`M ${font * 0.75} ${height / 2} l ${font * 0.3} ${font * 0.3} l ${font * 0.55} ${-font * 0.6}`}
+                  className="fill-none stroke-valid" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" />
+                <text x={font * 1.95} y={height / 2} fontSize={font} dominantBaseline="central"
+                  className="fill-valid font-semibold">Fits</text>
+              </g>
             </g>
           );
         })}

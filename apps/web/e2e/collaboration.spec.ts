@@ -32,6 +32,7 @@ test("an invited viewer comments, becomes an editor, and loses access when remov
   await expect(ben.getByTestId("viewer-badge")).toBeVisible();
   await expect(ben.getByTestId("sheet-item")).toHaveCount(1);
   await expect(ben.getByRole("button", { name: "Save" })).toHaveCount(0);
+  await expect(ben.getByRole("button", { name: "Undo", exact: true })).toHaveCount(0);
   await ben.getByLabel("New comment").fill("Could the desk go by the window?");
   await ben.getByRole("button", { name: "Post comment" }).click();
   await expect(ben.getByTestId("comment-list")).toContainText("Could the desk go by the window?");
@@ -49,7 +50,8 @@ test("an invited viewer comments, becomes an editor, and loses access when remov
   await members.getByLabel(`Role of ${BEN}`).selectOption("editor");
 
   await ben.goto(room);
-  await expect(ben.getByRole("button", { name: "Save", exact: true })).toBeVisible();
+  // An editor gets the editing controls; Save itself appears once there is a change.
+  await expect(ben.getByRole("button", { name: "Undo", exact: true })).toBeVisible();
   await expect(ben.getByText("Shared with you, can edit")).toBeVisible();
   await expect(ben.getByRole("button", { name: "Share" })).toHaveCount(0);
 

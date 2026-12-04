@@ -17,7 +17,7 @@ colors:
   band: "#292e2c"
   band-text: "#f5f1ea"
   band-muted: "#c2bbaf"
-  stage: "#e7e0d4"
+  stage: "#ddd4c5"
   night: "#1d2120"
   night-raised: "#2a2f2d"
   night-line: "#3b413e"
@@ -248,7 +248,7 @@ Porcelain and limestone grounds, graphite ink and pressed tools, oak for the war
 - **Wash** (#eee8de, `wash`): hover, quiet fills, segment tracks.
 - **Line** (#e0d6c7, `line`): hairlines and dividers inside panels.
 - **Limestone** (#d9c8b0, `straw`; #e8dccb, `straw-light`): the floor field on plans and quiet limestone sections.
-- **Stage** (#e7e0d4, `stage`): the ground the studio canvas stands on; the 3D background in light is #e9e3d8.
+- **Stage** (#ddd4c5, `stage`): the ground the studio canvas stands on, a step darker than the panels so porcelain and plan paper lift off it; the 3D background in light is #e2dacd. In the studio sage marks the open drawer's tab, and the one oak action is Show layout options.
 - **Muted** (#5b615d, `muted`): secondary text, labels, wall dimensions.
 - **Band Muted** (#c2bbaf, `band-muted`): secondary text on graphite.
 
@@ -260,6 +260,7 @@ Porcelain and limestone grounds, graphite ink and pressed tools, oak for the war
 
 ### Status (reserved)
 - **Conflict** (#a3361f on #f6e3dc): collisions and failed checks; the hatched empty slot and its tag.
+- **Hairline drawings** (class `hairline`): empty states are isometric line drawings in one stroke at four weights, plates filled with the ground, sage for the single highlight. The empty gallery shows a bare room whose footprint follows the pointer. Generated from a Hairline figure; edit the figure, not the geometry file.
 - **Conflict in 3D** (#c4553a, `conflict-3d`): a conflicted piece keeps its own finish, tinted a fifth of the way toward this colour, with an outline in it, its problem regions hatched on the floor and a graphite tag above it giving the reason, as on the plan. Doors and obstacles are still drawn in it.
 - **Caution** (#8a5a00 on #f5ead3): partly checked or estimated.
 - **Valid** (#2e6b45 on #e1eee5): passed all checks.
@@ -298,7 +299,7 @@ Porcelain and limestone grounds, graphite ink and pressed tools, oak for the war
 
 **The studio** is canvas first. The plan or 3D view fills the window under a single header (two rows below 1024 px). Floating over the canvas edges: the tool rail (Select, Furniture, Room, door, window, walls, Arrange), the details dock (a vertical strip of tabs with a drawer beside it, opened only when asked), the view dock at the bottom (Plan / 3D / Split, zoom, units), and the selection bar, which rises over the canvas when a piece is selected. Below 1024 px the same parts stack in task order: canvas, tools, detail tabs, then the open drawer.
 
-**The landing page** opens on the night stage: the wordmark and navigation float at its top edge; the copy column (headline, line, Start designing in oak, Explore demo) sits beside the interactive 3D sample room, which takes nine fourteenths of the width from 1024 px. Explore demo collapses the copy column and gives the stage the whole width. Sections below alternate porcelain, limestone and a closing night band.
+**The landing page** opens on the night stage: the wordmark and navigation float at its top edge; the copy column (headline, line, Start designing in oak, Explore demo) sits beside the interactive 3D sample room, which takes nine fourteenths of the width from 1024 px. Explore demo collapses the copy column and gives the stage the whole width. Sections below alternate porcelain, limestone and a closing night band, and each shows the product rather than describing it: the sample room drawn three times (walls, furniture, the conflict tagged) with the payoff largest, the room as it is beside Options A and B with their results, and the passing plan in the closing band.
 
 **The rooms gallery** is a grid of plan tiles (one to four columns), each with a hover lift and an actions menu on its button or on right-click.
 
@@ -316,7 +317,7 @@ Panels float; the canvas rests. Depth is a graphite-tinted, offset, soft shadow,
 - **Veil** (sheet at 88% with a 14 px backdrop blur, float shadow): only small controls sitting directly on the live canvas (the selection bar, the "Close demo" button). It is the only translucent surface.
 
 ### The 3D world
-The 3D view renders with neutral tone mapping (exposure 0.92) under a room environment light, a warm hemisphere light (#fff9ef over #b8a990) and a warm directional sun (#fff0dc) casting soft shadows sized to the room, on the stage colour (#e9e3d8 light, #232826 night). Floors are oak boards, limestone or mats; walls are plaster with a bump map; furniture carries wood grain or a fabric weave and stands on a contact shadow. A Walk mode moves the camera at eye height and cannot pass through walls.
+The 3D view renders with neutral tone mapping (exposure 0.92) under a room environment light, a warm hemisphere light (#fff9ef over #b8a990) and a warm directional sun (#fff0dc) casting soft shadows sized to the room, on the stage colour (#e2dacd light, #232826 night). Floors are oak boards, limestone or mats; walls are plaster with a bump map; furniture carries wood grain or a fabric weave and stands on a contact shadow. A Walk mode moves the camera at eye height and cannot pass through walls.
 
 ### Named Rules
 **The Shadow-Not-Border Rule.** Floating surfaces separate by shadow. Hairlines appear only inside a panel, between its sections.

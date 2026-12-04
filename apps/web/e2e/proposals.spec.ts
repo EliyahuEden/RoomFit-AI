@@ -98,9 +98,11 @@ test("a preview cannot be edited by mouse, keys or shortcuts", async ({ page }) 
   await page.mouse.up();
 
   expect(await outline(page, "Shelf")).toBe(MOVED);
-  for (const name of ["Undo", "Redo", "Save", "m", "mm"]) {
+  for (const name of ["Undo", "Redo", "m", "mm"]) {
     await expect(button(page, name)).toBeDisabled();
   }
+  // Nothing of the preview can be saved: Save is not offered at all.
+  await expect(button(page, "Save")).toHaveCount(0);
   // Asking for the furniture drawer during a preview still offers nothing to add.
   await page.getByRole("button", { name: "Furniture", exact: true }).click();
   await expect(page.getByRole("button", { name: "Add to room" })).toBeHidden();

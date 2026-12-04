@@ -116,7 +116,7 @@ export function InspectorDock<T extends string>({
               onKeyDown={(event) => move(event, index)}
               className={`relative flex min-h-12 w-[4.25rem] shrink-0 max-lg:w-auto max-lg:min-w-0 max-lg:flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-sm text-[11px] font-medium transition-colors duration-150 ${
                 selected && open && override === undefined
-                  ? "bg-ink text-sheet"
+                  ? "bg-accent text-sheet"
                   : "text-ink/70 hover:bg-ink/7 hover:text-ink"
               }`}
             >

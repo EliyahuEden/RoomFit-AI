@@ -71,7 +71,8 @@ test("a traced room is scaled from one measured wall, then confirmed measured", 
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByTestId("save-state")).toHaveText("Saved as version 2");
   await page.reload();
-  await expect(page.getByTestId("room-status-badge")).toHaveText("Room: Measured");
+  // A measured room needs no chip in the header.
+  await expect(page.getByTestId("room-status-badge")).toHaveCount(0);
 });
 
 test("wall colours and a floor texture come from a photo and show in 3D", async ({ page }) => {
@@ -123,7 +124,8 @@ test("a suggested room opens as an estimated draft and changes nothing until Don
   await expect(page.getByTestId("suggested-room")).toContainText("estimated from your photos");
   await expect(page.getByTestId("photo-reference")).toBeVisible();
   // Nothing has changed yet.
-  await expect(page.getByTestId("room-status-badge")).toHaveText("Room: Measured");
+  // A measured room needs no chip in the header.
+  await expect(page.getByTestId("room-status-badge")).toHaveCount(0);
 
   await page.getByRole("button", { name: "Done" }).click();
   await expect(page.getByTestId("room-status-badge")).toHaveText("Room: Estimated");
@@ -132,5 +134,6 @@ test("a suggested room opens as an estimated draft and changes nothing until Don
 
   // One undo puts the measured room back.
   await page.getByRole("button", { name: "Undo" }).first().click();
-  await expect(page.getByTestId("room-status-badge")).toHaveText("Room: Measured");
+  // A measured room needs no chip in the header.
+  await expect(page.getByTestId("room-status-badge")).toHaveCount(0);
 });

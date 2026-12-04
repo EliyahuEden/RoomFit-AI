@@ -15,6 +15,12 @@ storage:
 web:
   http: 0.0.0.0:5556
 
+# RoomFit's colours and mark on the sign-in pages (infra/dex/theme, mounted by compose.yaml).
+frontend:
+  issuer: RoomFit
+  theme: roomfit
+  dir: /srv/dex/web
+
 oauth2:
   skipApprovalScreen: true
   responseTypes: ["code"]

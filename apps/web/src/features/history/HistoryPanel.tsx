@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 
 import { api, messageOf, type RevisionSummary } from "@/lib/api";
 
-const timeFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short" });
+const timeFormat = new Intl.DateTimeFormat("en-GB", { timeStyle: "short" });
+const dayFormat = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" });
 
 export const ORIGIN_LABELS: Record<string, string> = {
   created: "Room created",
@@ -61,33 +62,46 @@ export function HistoryPanel({ projectId, revision, busy, onView }: Props) {
       )}
       {rows === null && !failure && <p className="text-xs text-muted">Loading…</p>}
       {rows && (
-        <ol className="divide-y divide-line border-y border-line" data-testid="history">
+        // A timeline, newest at the top: the day on the left, a rail of dots, what happened on the right.
+        // (Its structure follows the "Changelog Timeline" block from 21st.dev, in RoomFit's own tokens.)
+        <ol className="pt-1" data-testid="history">
           {rows.map((row) => {
             const current = row.revision === revision;
+            const at = new Date(row.created_at);
             return (
-              <li key={row.revision} className="flex items-center gap-3 py-2.5"
-                data-testid="history-row">
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium">
-                    Version {row.revision}
-                    {current && (
-                      <span className="ms-2 rounded-full bg-accent-wash px-2 py-0.5 text-xs text-accent">
-                        Current
-                      </span>
-                    )}
-                  </p>
-                  <p className="text-xs text-muted">
-                    {ORIGIN_LABELS[row.origin] ?? "Saved"} on {timeFormat.format(new Date(row.created_at))}
-                    {", "}
-                    {row.item_count} {row.item_count === 1 ? "item" : "items"}
-                  </p>
+              <li key={row.revision} className="group flex items-stretch" data-testid="history-row">
+                <div className="w-14 shrink-0 pe-3 pt-0.5 text-end">
+                  <p className="text-xs font-semibold tabular-nums">v{row.revision}</p>
+                  <p className="text-[11px] text-muted tabular-nums">{dayFormat.format(at)}</p>
                 </div>
-                {!current && (
-                  <button type="button" className="btn" disabled={busy}
-                    onClick={() => onView(row.revision)}>
-                    View
-                  </button>
-                )}
+                <div className="relative min-w-0 flex-1 border-s border-line pb-5 ps-5 group-last:border-transparent group-last:pb-1">
+                  <span aria-hidden
+                    className={`absolute top-1.5 -start-px size-2.5 -translate-x-1/2 rounded-full border-2 rtl:translate-x-1/2 ${
+                      current ? "border-accent bg-accent" : "border-ink/35 bg-sheet"
+                    }`} />
+                  <div className="flex items-start gap-2">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-medium">
+                        <span className="sr-only">Version {row.revision}: </span>
+                        {ORIGIN_LABELS[row.origin] ?? "Saved"}
+                        {current && (
+                          <span className="ms-2 rounded-full bg-accent-wash px-2 py-0.5 text-xs text-accent">
+                            Current
+                          </span>
+                        )}
+                      </p>
+                      <p className="text-xs text-muted">
+                        {timeFormat.format(at)}, {row.item_count} {row.item_count === 1 ? "item" : "items"}
+                      </p>
+                    </div>
+                    {!current && (
+                      <button type="button" className="btn min-h-8 px-2.5 text-xs" disabled={busy}
+                        aria-label={`View version ${row.revision}`} onClick={() => onView(row.revision)}>
+                        View
+                      </button>
+                    )}
+                  </div>
+                </div>
               </li>
             );
           })}

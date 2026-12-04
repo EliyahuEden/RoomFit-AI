@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 
 import { CautionIcon, CloseIcon, ConflictIcon } from "@/components/icons";
 import { StatusBadge, type Tone } from "@/components/StatusBadge";
@@ -158,19 +158,23 @@ export function SampleRoom({ exploring = false, onExit }: {
   );
 }
 
-function SamplePlan({
+export function SamplePlan({
   scene,
   conflictIds,
   messages,
   inset = false,
+  label = "Plan of the sample bedroom",
 }: {
   scene: Scene;
   conflictIds: Set<string>;
   messages: string[];
   /** Drawn small over the 3D stage: larger lettering, so the slot tags stay legible. */
   inset?: boolean;
+  label?: string;
 }) {
   const { catalog } = useCatalog();
+  // Several plans share the page: each needs its own pattern ids.
+  const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
   const box = roomBounds(scene.room);
   const span = Math.max(box.maxX - box.minX, box.maxY - box.minY);
   const pad = span * 0.1;
@@ -198,10 +202,10 @@ function SamplePlan({
   return (
     <svg ref={svg} className="plan absolute inset-0 h-full w-full"
       viewBox={`${box.minX - pad} ${box.minY - pad} ${view.w} ${view.h}`}
-      role="img" aria-label="Plan of the sample bedroom" preserveAspectRatio="xMidYMid meet">
+      role="img" aria-label={label} preserveAspectRatio="xMidYMid meet">
       <defs>
         {/* Mats laid in running rows, half a mat offset each row. */}
-        <pattern id="sample-mats" x={box.minX} y={box.minY} width={MAT.long} height={MAT.long}
+        <pattern id={`${uid}-mats`} x={box.minX} y={box.minY} width={MAT.long} height={MAT.long}
           patternUnits="userSpaceOnUse">
           <g fill="none" stroke="var(--color-seam)" strokeOpacity={0.45} strokeWidth={10}>
             <rect x={0} y={0} width={MAT.long} height={MAT.short} />
@@ -209,17 +213,17 @@ function SamplePlan({
             <rect x={MAT.short} y={MAT.short} width={MAT.long} height={MAT.short} />
           </g>
         </pattern>
-        <pattern id="sample-hatch" width={text * 0.55} height={text * 0.55}
+        <pattern id={`${uid}-hatch`} width={text * 0.55} height={text * 0.55}
           patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
           <line x1={0} y1={0} x2={0} y2={text * 0.55} className="stroke-conflict" strokeWidth={1.5} />
         </pattern>
-        <clipPath id="sample-floor">
+        <clipPath id={`${uid}-floor`}>
           <polygon points={points(outline)} />
         </clipPath>
       </defs>
       <polygon points={points(outline)} className="fill-straw" />
       <rect x={box.minX} y={box.minY} width={box.maxX - box.minX} height={box.maxY - box.minY}
-        fill="url(#sample-mats)" clipPath="url(#sample-floor)" />
+        fill={`url(#${uid}-mats)`} clipPath={`url(#${uid}-floor)`} />
       {wallInfos(scene.room).map((wall) => {
         const x = wall.near[0] + (wall.along[0] * wall.lengthMm) / 2 - wall.inward[0] * pad * 0.5;
         const y = wall.near[1] + (wall.along[1] * wall.lengthMm) / 2 - wall.inward[1] * pad * 0.5;
@@ -242,7 +246,7 @@ function SamplePlan({
             {conflicted ? (
               // Absence is information: where it can't stand, an empty slot, hatched.
               <>
-                <rect x={-w / 2} y={-d / 2} width={w} height={d} fill="url(#sample-hatch)"
+                <rect x={-w / 2} y={-d / 2} width={w} height={d} fill={`url(#${uid}-hatch)`}
                   className="stroke-conflict" strokeWidth={2} strokeDasharray="6 4" />
               </>
             ) : (

@@ -123,11 +123,13 @@ export function RoomStatus({ scene, dispatch }: { scene: Scene; dispatch: Dispat
 /** The room's status in the toolbar; opens the room panel where it can be changed. */
 export function RoomStatusBadge({ scene, onOpen }: { scene: Scene; onOpen: () => void }) {
   const status = statusOf(scene.room);
+  // A measured room is the expected case: the header only speaks up when the sizes are less sure.
+  if (status === "measured") return null;
   return (
     <button type="button" onClick={onOpen} data-testid="room-status-badge" data-status={status}
       title={STATUS_TEXT[status].detail}
-      className={`inline-flex min-h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium ${status === "measured" ? "bg-wash text-muted" : "bg-caution-wash text-caution"}`}>
-      {status === "measured" ? <CheckIcon size={12} /> : <CautionIcon size={12} />}
+      className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-caution-wash px-2.5 text-xs font-medium text-caution">
+      <CautionIcon size={12} />
       <span className="max-sm:sr-only">Room: </span>{STATUS_TEXT[status].label}
     </button>
   );

@@ -1,0 +1,157 @@
+/* RoomFit's look for the local test sign-in (Dex), so signing in doesn't feel like
+   leaving the app: porcelain ground, graphite ink, sage focus. LOCAL AND CI ONLY. */
+.theme-body {
+  background-color: #f5f1ea;
+  color: #292e2c;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+}
+
+.theme-navbar {
+  background-color: #fbf9f5;
+  border-bottom: 1px solid #e0d6c7;
+  color: #292e2c;
+  font-size: 13px;
+  font-weight: 400;
+  height: 52px;
+  overflow: hidden;
+  padding: 0 16px;
+}
+
+.theme-navbar__logo-wrap {
+  display: inline-block;
+  height: 100%;
+  overflow: hidden;
+  padding: 12px 15px;
+  width: 300px;
+}
+
+.theme-navbar__logo {
+  height: 100%;
+  max-height: 26px;
+}
+
+.theme-heading {
+  font-size: 20px;
+  font-weight: 600;
+  margin-bottom: 16px;
+  margin-top: 0;
+}
+
+.theme-panel {
+  background-color: #fbf9f5;
+  border: 1px solid #e0d6c7;
+  border-radius: 14px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.06);
+  padding: 32px;
+}
+
+/* A width rather than a minimum: the button has to be the same size whatever
+ * the connector is called, and it has to give way on a screen too narrow to
+ * hold it rather than push out of the panel. */
+.theme-btn-provider {
+  background-color: #fbf9f5;
+  border: 1px solid #e0d6c7;
+  color: #292e2c;
+  max-width: 100%;
+  width: 260px;
+}
+
+.theme-btn-provider:hover {
+  background-color: #eee8de;
+  border-color: #c9bca8;
+  color: #292e2c;
+}
+
+.theme-btn--primary {
+  background-color: #292e2c;
+  border: none;
+  color: #fff;
+  min-width: 200px;
+  padding: 8px 16px;
+}
+
+.theme-btn--primary:hover {
+  background-color: #3a413e;
+  color: #fff;
+}
+
+.theme-btn--success {
+  background-color: #2e6b45;
+  color: #fff;
+  width: 260px;
+}
+
+.theme-btn--success:hover {
+  background-color: #24573a;
+}
+
+.theme-form-row {
+  display: block;
+  margin: 16px auto;
+}
+
+.theme-form-input {
+  border-radius: 6px;
+  border: 1px solid #e0d6c7;
+  color: #292e2c;
+  display: block;
+  font-size: 14px;
+  height: 40px;
+  line-height: 1.5;
+  margin: auto;
+  padding: 8px 12px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  width: 260px;
+}
+
+.theme-form-input:focus,
+.theme-form-input:active {
+  border-color: #47604f;
+  box-shadow: 0 0 0 3px rgba(71, 96, 79, 0.18);
+  outline: none;
+}
+
+.theme-form-label {
+  font-size: 14px;
+  font-weight: 500;
+  margin: 4px auto;
+  position: relative;
+  text-align: left;
+  width: 260px;
+}
+
+.theme-link-back {
+  margin-top: 8px;
+}
+
+.theme-remember-me {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font-size: 14px;
+  width: 260px;
+  margin: 4px auto;
+}
+
+/* Palette the shared stylesheet reads for the home page. */
+.theme-body {
+  --dex-fg: #292e2c;
+  --dex-fg-muted: #5b615d;
+  --dex-border: #e0d6c7;
+  --dex-accent: #47604f;
+}
+
+/* Elevation like the app's floating panels, by shadow rather than a border. */
+.theme-panel {
+  border: none;
+  box-shadow: 0 1px 2px rgb(41 46 44 / 0.06), 0 10px 28px -14px rgb(41 46 44 / 0.28);
+}
+.theme-navbar {
+  background-color: #292e2c;
+  border-bottom: none;
+}
+.theme-btn--primary {
+  border-radius: 6px;
+  font-weight: 600;
+}

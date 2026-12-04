@@ -15,7 +15,7 @@ type Props = {
   status: { text: string; tone: Tone };
   /** Opens the fit check. */
   onStatus?: () => void;
-  /** Measured, scaled or estimated: beside the name. */
+  /** Scaled or estimated: beside the name. Nothing when the room is measured. */
   roomStatus?: ReactNode;
   saveState: string;
   dirty: boolean;
@@ -54,7 +54,7 @@ export function StudioHeader(props: Props) {
         <ArrowLeftIcon size={18} />
       </Link>
       <h1 className="order-[20] min-w-0 flex-1 truncate text-[15px] font-semibold tracking-[-0.01em] lg:flex-none">{name}</h1>
-      {props.roomStatus && <div className="order-[60] lg:order-[30]">{props.roomStatus}</div>}
+      {props.roomStatus && <div className="order-[60] empty:hidden lg:order-[30]">{props.roomStatus}</div>}
       <span role="status" className="order-[50] min-w-0 lg:order-[40]">
         {props.onStatus ? (
           <button type="button" className="cursor-pointer rounded-full transition-[filter] duration-150 hover:brightness-95"
@@ -72,7 +72,7 @@ export function StudioHeader(props: Props) {
       </span>
 
       <div className="order-[30] flex items-center gap-1 lg:order-[50] lg:ms-auto">
-        <span className="me-2 hidden text-xs whitespace-nowrap text-muted md:inline" data-testid="save-state">
+        <span className={`me-2 text-xs whitespace-nowrap text-muted ${dirty ? "hidden md:inline" : ""}`} data-testid="save-state">
           {saveState}
         </span>
         {props.onCommands && (
@@ -103,12 +103,14 @@ export function StudioHeader(props: Props) {
         <span aria-hidden className="mx-1 hidden h-6 w-px bg-line lg:block" />
       </div>
       {props.share && <div className="order-[70] ms-auto flex items-center lg:order-[60] lg:ms-0">{props.share}</div>}
-      {/* Graphite only when there is something to save; otherwise a quiet word, not a dead block. */}
-      <button type="button" disabled={!props.canSave}
-        className={`btn order-[40] min-w-20 lg:order-[70] ${props.canSave ? "btn-primary" : "btn-quiet"}`}
-        title="Save (Ctrl+S)" onClick={props.onSave}>
-        Save
-      </button>
+      {/* Only when there is something to save; until then the saved version, in words, says it all. */}
+      {dirty && (
+        <button type="button" disabled={!props.canSave}
+          className="btn btn-primary order-[40] min-w-20 animate-rise lg:order-[70]"
+          title="Save (Ctrl+S)" onClick={props.onSave}>
+          Save
+        </button>
+      )}
       {/* Ends the first row below lg. */}
       <span aria-hidden className="order-[45] basis-full lg:hidden" />
     </header>

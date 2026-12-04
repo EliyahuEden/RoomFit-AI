@@ -13,6 +13,7 @@ import { STATES } from "@/features/landing/SampleRoom";
 import { api, messageOf, type ProjectCard } from "@/lib/api";
 import { LIMITS } from "@/lib/scene/types";
 
+import { BareRoom } from "./BareRoom";
 import { RoomCard } from "./RoomCard";
 
 const never = () => () => {};
@@ -178,7 +179,8 @@ function Rooms() {
       )}
 
       {projects !== null && count === 0 && !archived && (
-        <section className="float flex flex-col items-start gap-3 p-8 sm:p-12">
+        <section className="float grid items-center gap-x-10 gap-y-6 p-8 sm:p-12 md:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]">
+          <div className="flex flex-col items-start gap-3">
           <h2 className="display text-3xl">Start with one room</h2>
           <p className="max-w-prose text-muted">
             You’ll need its width, depth and ceiling height. Then add your furniture, doors and
@@ -193,6 +195,8 @@ function Rooms() {
             </button>
           </div>
           <p className="text-xs text-muted">The sample is a made-up bedroom with a few problems to fix.</p>
+          </div>
+          <BareRoom className="order-first w-full max-w-80 justify-self-center md:order-none" />
         </section>
       )}
 

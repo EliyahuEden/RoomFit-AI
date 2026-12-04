@@ -291,7 +291,7 @@ export default function RoomView3D({ scene, selectedId, conflictIds, conflicts =
 
 const FOV = 40;
 /** The stage behind the room: limestone, lit. */
-const STAGE_COLOR = "#e9e3d8";
+const STAGE_COLOR = "#e2dacd";
 /** The landing's screening field: graphite, a shade lifted from the page so the room's edge reads. */
 const NIGHT_STAGE_COLOR = "#232826";
 /** Overview direction from the room's centre: above and in front, slightly to the right. */

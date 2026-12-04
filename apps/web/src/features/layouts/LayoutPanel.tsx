@@ -55,7 +55,8 @@ export function LayoutPanel({ projectId, revision, items, blocked, onResult }: P
       {blocked && <p className="text-xs text-caution">{blocked}</p>}
       <button
         type="button"
-        className="btn w-full"
+        // The studio's one oak action: the warm accent that carries the brand inside the app.
+        className="btn btn-accent w-full"
         disabled={busy || blocked !== null || movable.length === 0}
         onClick={() => void ask()}
       >
